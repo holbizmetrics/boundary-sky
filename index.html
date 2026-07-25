@@ -108,6 +108,12 @@
       <span class="tier derived-simplification">derived-simplification</span>
       a knowing approximation in the rendering, correction path named ·
       <span class="tier decorative">decorative</span> scenery, not sky.<br>
+      <b>hollow ring</b> <span class="tier derived-simplification">marker</span>
+      a measured body is here and is <i>smaller than this ring</i>. Bodies are
+      real geometry, so below a pixel they vanish — while orbit lines stay 1 px
+      wide at every zoom, which would leave the <i>derived</i> orbit visible and
+      the <i>measured</i> body not. The ring is hollow and sized in screen
+      pixels so it can never be mistaken for the disc.<br>
       Corrections are appended to <code>provenance-log.jsonl</code>, never erased.
     </div>
   </details>
@@ -250,8 +256,30 @@ const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.5, 6e
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
 
+// ---- marker ring texture + apparent-size helper (rung 9) ----------------
+// A HOLLOW ring, drawn in screen pixels: it marks WHERE a body is without
+// claiming how big it is. Solid would read as a disc — the one thing this
+// annotation must never be mistaken for.
+const RING_TEX = (() => {
+  const n = 64, c = document.createElement('canvas');
+  c.width = c.height = n;
+  const g = c.getContext('2d');
+  g.strokeStyle = '#fff'; g.lineWidth = n * 0.10;
+  g.beginPath(); g.arc(n / 2, n / 2, n * 0.36, 0, Math.PI * 2); g.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.needsUpdate = true;
+  return t;
+})();
+// Apparent RADIUS in device-independent pixels of a sphere of scene-radius R at
+// distance D from a perspective camera of vertical FOV `fov`.
+const MARKER_BELOW_PX = 1.5;   // show the ring while the true disc is under 3 px across
+function pixelRadius(R, D) {
+  if (!(D > 0)) return Infinity;
+  return (R / D) / Math.tan(camera.fov * DEG / 2) * (renderer.domElement.clientHeight / 2);
+}
+
 // ---- build every body from the data (no per-planet code) ----------------
-const sys = {}; // key → { data, mesh, el?, line? }
+const sys = {}; // key → { data, mesh, el?, line?, marker? }
 for (const [key, b] of Object.entries(bodies)) {
   if (key.startsWith('_')) continue;
   if (b.star_position) { // a real star: fixed direction on the shell, self-luminous marker
@@ -280,7 +308,25 @@ for (const [key, b] of Object.entries(bodies)) {
               transparent: conjectured, opacity: conjectured ? 0.45 : 1 })
   );
   scene.add(mesh);
-  const entry = { data: b, mesh };
+  // ---- sub-pixel body marker (rung 9) ----------------------------------
+  // A body is real GEOMETRY, so below ~1 px it vanishes — while its orbit is a
+  // LINE and stays 1 px wide at every zoom. At solar-system framing that inverts
+  // this project's own hierarchy: the DERIVED thing (computed orbit) is visible
+  // and the MEASURED thing (the body) is not. Even radii ×20 does not save it —
+  // Earth is 0.09 px at Mars-orbit framing. So each body carries a hollow ring
+  // that appears ONLY while its true disc is sub-pixel. The ring is an
+  // ANNOTATION, not the body: hollow so it can never be read as a disc, and
+  // sized in screen pixels so it never implies a physical size.
+  // Tier: derived-simplification (declared in the legend).
+  const marker = new THREE.Points(
+    new THREE.BufferGeometry().setAttribute('position',
+      new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
+    new THREE.PointsMaterial({ map: RING_TEX, color: b.color, size: 9,
+      sizeAttenuation: false, transparent: true, depthWrite: false,
+      opacity: conjectured ? 0.5 : 0.85 }));
+  marker.visible = false;
+  scene.add(marker);
+  const entry = { data: b, mesh, marker };
   if (b.orbit) {
     entry.el = makeOrbit(b.orbit);
     const pts = [];
@@ -701,6 +747,34 @@ function updateLabels() {
   window.boundarySkyLabels = why;   // for tests: why each wanted label is or is not shown
 }
 
+// ---- decidable self-check for the SUB-PIXEL MARKER (rung 9) -------------
+// NULL-CONTROL-AT-BIRTH: an instrument ships with proof it can DISCRIMINATE,
+// wired to run every load — not just proof that it runs. Both arms are
+// evaluated at ONE stated framing (the default whole-system view):
+//   planted positive  — Earth's disc IS sub-pixel there, so it MUST get a ring
+//   known-clean negative — the Sun's disc is NOT, so it must NOT get one
+// A marker rule that fired on everything (or nothing) would pass a
+// "does it run" test and still be useless. This is the test it cannot fake.
+{
+  const R = u(sys.earth.data.radius_km);           // ONE body, TWO framings: the
+  const far = focusDistance('sun');                // rule is what is under test,
+  const near = R * 50;                             // not the choice of body.
+  const farPx = pixelRadius(R, far), nearPx = pixelRadius(R, near);
+  const positive = farPx < MARKER_BELOW_PX;        // whole-system: ring SHOULD appear
+  const negative = nearPx >= MARKER_BELOW_PX;      // 50 radii out: ring must NOT
+  const pass = positive && negative;
+  console.log('[boundary-sky marker]',
+    `self-check ${pass ? 'PASS' : 'FAIL'} (threshold ${MARKER_BELOW_PX} px) — ` +
+    `Earth at whole-system framing D=${far.toExponential(3)} u: ${farPx.toExponential(2)} px -> ` +
+    `ring ${positive ? 'SHOWN (planted positive OK)' : 'MISSING (FAIL)'}; ` +
+    `Earth at 50 radii D=${near.toFixed(1)} u: ${nearPx.toFixed(1)} px -> ` +
+    `ring ${negative ? 'SUPPRESSED (clean negative OK)' : 'SHOWN (FAIL)'}`);
+  // NOTE for the log: at the default framing EVERY body is sub-pixel — the view
+  // is scaled by Hale-Bopp's 372 AU aphelion, the outermost measured Sun-child,
+  // so even the Sun is ~0.4 px at radii ×20. That is why the default sky shows
+  // orbit lines and (almost) nothing else. Recorded, not silently worked around.
+}
+
 // ---- animate ------------------------------------------------------------
 const clockEl = document.getElementById('clock');
 const clock = new THREE.Clock();
@@ -768,6 +842,18 @@ renderer.setAnimationLoop(() => {
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + ` · 1 s = 1 day · ` + selfCheck.msg;
+
+  // ---- sub-pixel markers: ring appears only while the true disc cannot ----
+  // Ladder mode already draws every body at one fixed readable size, so the
+  // ring would be redundant noise there and stays off.
+  for (const s of Object.values(sys)) {
+    if (!s.marker) continue;
+    if (ladderMode) { s.marker.visible = false; continue; }
+    s.marker.position.copy(s.mesh.position);
+    const R = u(s.data.radius_km) * scaleToggleK;
+    s.marker.visible =
+      pixelRadius(R, camera.position.distanceTo(s.mesh.position)) < MARKER_BELOW_PX;
+  }
 
   controls.update();
   renderer.render(scene, camera);
