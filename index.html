@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>boundary-sky — the Solar System + one conjecture + two ladder stars, log-laddered (rung 8)</title>
+<title>boundary-sky — the Solar System, log-laddered, with Mercury's apse turning (rung 9)</title>
 <style>
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
                font-family: system-ui, sans-serif; }
@@ -66,7 +66,7 @@
 <body>
 <div id="hud">
   <h1><button id="hud-toggle" aria-controls="hud-body" aria-expanded="true"
-       title="show or hide the controls">☰</button>boundary-sky <span class="note">rung 8 — the ladder's second rung (δ Cephei)</span></h1>
+       title="show or hide the controls">☰</button>boundary-sky <span class="note">rung 9 — the 43 arcsec that broke Newton</span></h1>
   <div id="hud-body">
   <label>camera rides with<select id="focus-select"></select>
     <button id="reset-view" style="margin-left:6px;background:#16202e;color:#e8eef6;
@@ -76,6 +76,19 @@
   </label>
   <div class="note" style="margin-top:8px">Experiment: <a href="borisov.html" style="color:#9fc1e8">2I/Borisov,
     two predictions, one withheld observation</a>. Pick the one you trust, then see where it really was.</div>
+  <label>time rate<select id="rate-select">
+    <option value="1">1 s = 1 day</option>
+    <option value="30">1 s = 1 month</option>
+    <option value="365.25">1 s = 1 year</option>
+    <option value="3652.5">1 s = 10 years</option>
+    <option value="36525">1 s = 1 century</option>
+    <option value="365250">1 s = 10 centuries</option>
+  </select>
+    <div class="note">Time only — no quantity is exaggerated. Mercury's apse
+    line turns 574.5″ per century, so at 1 day/s a century of precession takes
+    ten hours to watch. At speed, orbital positions alias (the body jumps
+    between frames); the ellipse and the apse lines stay exact.</div>
+  </label>
   <label>
     <input type="checkbox" id="scale-toggle">
     radii ×20 <span class="tier derived-simplification">labeled lie</span>
@@ -148,20 +161,34 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 const KM_PER_UNIT = 1000;
 const u = km => km / KM_PER_UNIT;
 // Time: 1 real second = 1 simulated day (month ~27 s, year ~6 min, Neptune year ~17 h).
-const SIM_DAYS_PER_SECOND = 1;
+// Sim rate is now selectable (rung 9). Precession is ~1.6°/century — at the
+// original fixed 1 day/s a full century takes 10 hours of real time, so the
+// effect was correct and unobservable. An unobservable correct result is the
+// same failure as a wrong one; the rate control is what makes it a measurement
+// you can watch instead of a claim you must take on trust. The RATE is honest —
+// nothing is exaggerated, time is just spent faster.
+let SIM_DAYS_PER_SECOND = 1;
 const DEG = Math.PI / 180;
 
 const bodies = await (await fetch('data/bodies.json')).json();
 
 // ---- Kepler machinery (rung 2, generalized) -----------------------------
 function makeOrbit(o) {
+  // wRate (rung 9): apsidal precession, radians per DAY. Zero unless the body's
+  // data declares it — so every other body keeps rung-2 behaviour exactly.
+  const pr = o.precession;
   return {
     a: o.semi_major_axis_km, e: o.eccentricity,
     i: o.inclination_deg * DEG, Om: o.ascending_node_deg * DEG,
     w: o.arg_periapsis_deg * DEG, T: o.sidereal_period_days,
-    parent: o.parent
+    parent: o.parent,
+    wRate: pr ? (pr.arg_periapsis_arcsec_per_century / 3600) * DEG / 36525 : 0
   };
 }
+// The argument of periapsis at sim time t. Apsidal precession rotates the
+// ellipse WITHIN its own plane: a, e and i are untouched, only the apse line
+// turns — which is why the load-time peri/apo self-check still holds unchanged.
+function wAt(el, simDays) { return el.w + el.wRate * simDays; }
 function solveKepler(M, e) {
   // Safeguarded Newton: the root of E - e*sinE = M lies within e of M
   // (since E = M + e*sinE), so [M-e, M+e] is a guaranteed bracket. Plain
@@ -181,8 +208,9 @@ function solveKepler(M, e) {
   }
   return E;
 }
-function keplerPos(el, E) {
-  const { a, e, i, Om, w } = el;
+function keplerPos(el, E, wOverride) {
+  const { a, e, i, Om } = el;
+  const w = wOverride === undefined ? el.w : wOverride;
   const r = a * (1 - e * Math.cos(E));
   const nu = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2),
                             Math.sqrt(1 - e) * Math.cos(E / 2));
@@ -194,7 +222,7 @@ function keplerPos(el, E) {
 }
 function orbitAt(el, simDays) {
   const M = ((simDays / el.T) % 1) * Math.PI * 2;
-  return keplerPos(el, solveKepler(M, el.e));
+  return keplerPos(el, solveKepler(M, el.e), wAt(el, simDays));
 }
 
 // ---- first star (rung 6): a fixed DIRECTION on the decorative shell ------
@@ -346,8 +374,44 @@ for (const [key, b] of Object.entries(bodies)) {
         new THREE.LineBasicMaterial({ color: 0x3a5a7a, transparent: true, opacity: 0.55 }));
     }
     scene.add(entry.line);
+    if (entry.el.wRate) {
+      // The apse-line PAIR is the measurement made visible: one segment frozen
+      // where perihelion sat at J2000, one riding the precessing apse. The angle
+      // that opens between them IS the accumulated advance — nothing exaggerated,
+      // nothing simulated, just the same number the HUD reports in arcsec.
+      const seg = (color, opacity) => {
+        const l = new THREE.Line(
+          new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3()]),
+          new THREE.LineBasicMaterial({ color, transparent: true, opacity }));
+        scene.add(l);
+        return l;
+      };
+      entry.apseEpoch = seg(0x7a5a3a, 0.45); // apse line at epoch (J2000), fixed
+      entry.apseNow   = seg(0xffa257, 0.95); // apse line now, precessing
+    }
   }
   sys[key] = entry;
+}
+
+// Redraw a precessing body's ellipse + its two apse lines for the current w.
+// Buffers are mutated IN PLACE — no per-frame allocation. Only bodies whose
+// data declares a precession block ever reach this.
+function updatePrecessing(s, simDays) {
+  const w = wAt(s.el, simDays);
+  const pos = s.line.geometry.attributes.position;
+  for (let k = 0; k <= 512; k++) {
+    const p = keplerPos(s.el, (k / 512) * Math.PI * 2, w);
+    pos.setXYZ(k, u(p.x), u(p.y), u(p.z));
+  }
+  pos.needsUpdate = true;
+  for (const [line, wv] of [[s.apseEpoch, s.el.w], [s.apseNow, w]]) {
+    const per = keplerPos(s.el, 0, wv), apo = keplerPos(s.el, Math.PI, wv);
+    const a = line.geometry.attributes.position;
+    a.setXYZ(0, u(per.x), u(per.y), u(per.z));
+    a.setXYZ(1, u(apo.x), u(apo.y), u(apo.z));
+    a.needsUpdate = true;
+    line.position.copy(s.line.position); // ride the parent, same as the orbit line
+  }
 }
 
 // light comes FROM the Sun (rung 3): point source at origin, no falloff
@@ -775,7 +839,50 @@ function updateLabels() {
   // orbit lines and (almost) nothing else. Recorded, not silently worked around.
 }
 
+document.getElementById('rate-select').addEventListener('change', e => {
+  SIM_DAYS_PER_SECOND = parseFloat(e.target.value);
+});
+
+// ---- decidable self-check for PRECESSION (rung 9) -----------------------
+// Two arms, because a precession rule that moved EVERY body (or none) would
+// pass a "does it run" test and still be wrong:
+//   planted positive — Mercury's apse must advance by exactly the declared
+//     rate over one Julian century (574.5 arcsec), to under 0.01 arcsec
+//   known-clean negative — Venus declares no precession block, so its apse
+//     must not move AT ALL over the same span
+// Also asserted: precession does not disturb a, e or i, so the rung-2
+// periapsis/apoapsis check remains valid — the apse line turns, the ellipse
+// keeps its shape.
+{
+  const CY = 36525;
+  const arcsec = rad => rad * 180 / Math.PI * 3600;
+  const m = sys.mercury.el, v = sys.venus.el;
+  const declared = bodies.mercury.orbit.precession.arg_periapsis_arcsec_per_century;
+  const got = arcsec(wAt(m, CY) - wAt(m, 0));
+  const venusGot = arcsec(wAt(v, CY) - wAt(v, 0));
+  const rateOK = Math.abs(got - declared) < 0.01;   // planted positive
+  const nullOK = venusGot === 0;                    // known-clean negative
+  // shape invariance: same E, two different w — radius must be identical
+  const r0 = keplerPos(m, 1.0, wAt(m, 0)).r, r1 = keplerPos(m, 1.0, wAt(m, CY)).r;
+  const shapeOK = Math.abs(r1 - r0) < 1e-6;
+  const pass = rateOK && nullOK && shapeOK;
+  console.log('[boundary-sky precession]',
+    `self-check ${pass ? 'PASS' : 'FAIL'} — Mercury advance over 1 Julian century ` +
+    `${got.toFixed(4)}" vs declared ${declared}" (${rateOK ? 'OK' : 'FAIL'}); ` +
+    `Venus (no precession block) ${venusGot.toFixed(6)}" (${nullOK ? 'OK — clean negative' : 'FAIL'}); ` +
+    `radius invariant under apse rotation Δ=${Math.abs(r1 - r0).toExponential(2)} km ` +
+    `(${shapeOK ? 'OK — a, e, i untouched' : 'FAIL'})`);
+}
+
 // ---- animate ------------------------------------------------------------
+const rateLabel = () => {
+  const d = SIM_DAYS_PER_SECOND;
+  if (d < 30) return `${d} day`;
+  if (d < 365) return `${(d / 30).toFixed(0)} month`;
+  const y = d / 365.25;
+  return y < 100 ? `${y.toFixed(0)} year${y > 1 ? 's' : ''}`
+                 : `${(y / 100).toFixed(0)} centur${y / 100 > 1 ? 'ies' : 'y'}`;
+};
 const clockEl = document.getElementById('clock');
 const clock = new THREE.Clock();
 let simDays = 0;
@@ -800,8 +907,10 @@ renderer.setAnimationLoop(() => {
       if (s.line) { // orbit line rides on the parent
         const par = bodyPosKm(s.el.parent, simDays);
         s.line.position.set(u(par.x), u(par.y), u(par.z));
+        if (s.el.wRate) updatePrecessing(s, simDays);
       }
     }
+    if (s.apseEpoch) { const v = !ladderMode; s.apseEpoch.visible = v; s.apseNow.visible = v; }
     if (s.data.rotation_period_hours)
       s.mesh.rotation.y = (simDays * 24 / s.data.rotation_period_hours) * Math.PI * 2;
     if (s.data.pulsation) { // a Cepheid breathes: brightness rides the measured period
@@ -831,6 +940,13 @@ renderer.setAnimationLoop(() => {
   const fName = sys[focusKey].data.name;
   const fr = sys[focusKey].el ? ` · ${fName}→${sys[sys[focusKey].el.parent].data.name} ` +
     `${Math.round(bodyPosKm(focusKey, simDays).r).toLocaleString('en')} km` : '';
+  // accumulated apse advance — the rung-9 measurement, live and in arcsec, so
+  // the claim in the data can be read off the screen instead of trusted
+  let prec = '';
+  for (const s of Object.values(sys))
+    if (s.el && s.el.wRate)
+      prec += ` · ${s.data.name} apse +${(s.el.wRate * simDays * 180 / Math.PI * 3600).toFixed(1)}″` +
+              ` over ${(simDays / 36525).toFixed(2)} cy`;
   // live magnitude readout for any pulsating star (makes the measured range visible)
   let pr = '';
   for (const s of Object.values(sys))
@@ -841,7 +957,7 @@ renderer.setAnimationLoop(() => {
     `sim day ${simDays.toFixed(1)} · Earth year ${(simDays / sys.earth.el.T).toFixed(2)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
-    fr + pr + ` · 1 s = 1 day · ` + selfCheck.msg;
+    fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;
 
   // ---- sub-pixel markers: ring appears only while the true disc cannot ----
   // Ladder mode already draws every body at one fixed readable size, so the
