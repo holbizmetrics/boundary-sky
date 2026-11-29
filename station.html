@@ -24,8 +24,8 @@
 <main>
 <p class="note"><a href="index.html">← back to the 3D sky</a></p>
 <h1>The station</h1>
-<p>A lab you can place anywhere in the solar system and look out from: from outside, to see it in
-its surroundings, or from inside, to see the sky as it looks from there.</p>
+<p>A lab you can place anywhere, in the solar system or on the way to a star, and look out from:
+from outside, to see it in its surroundings, or from inside, to see the sky as it looks from there.</p>
 
 <div class="box">
 <b>What it is, honestly.</b> The station is a <b>viewpoint</b>, not a physical object. It is drawn
@@ -45,6 +45,9 @@ time and energy; that is what the ship will be for.
         A distance inside the body is refused.</li>
       <li><b>Here</b>: exactly where your camera is now, fixed in space. The planets move on; the
         station stays.</li>
+      <li><b>Toward a star…</b>: on the straight line from the Sun to a star, at a distance in
+        light-years. Halfway to Proxima Centauri is 2.12 light-years. A distance at or beyond the star
+        is refused.</li>
     </ul></li>
   <li><b>deploy</b>. The view switches to the station from outside.</li>
   <li><b>view</b> cycles: outside → inside → off (back to following a body).
@@ -55,6 +58,22 @@ time and energy; that is what the ship will be for.
 middle-click) near a body or label to fly there, or point and press <kbd>G</kbd>. This works for
 bodies far smaller than a pixel too, and for the station's dot.</p>
 
+<h2>The sky from out there</h2>
+<p>While you are at the station (inside or outside), the stars are drawn <b>from the station</b>,
+using their real 3D positions: the catalog direction times the distance measured by parallax.
+Three things follow, and you can see them:</p>
+<ul>
+  <li><b>The Sun becomes a star.</b> Far out it is a small point with its label. Heading to a star,
+    the inside view starts by looking back at it.</li>
+  <li><b>Near stars move, far stars barely do.</b> Halfway to Proxima, Proxima's direction has not
+    changed at all (you are flying straight at it), while δ Cephei, 890 light-years away, has moved by
+    only 0.066°.</li>
+  <li><b>This is parallax</b>, the same effect astronomers use to measure star distances. Move 1 AU
+    sideways and Proxima shifts by 768 thousandths of an arcsecond: exactly its measured parallax.</li>
+</ul>
+<p class="note">The faint background points are decorative scenery with no distances. They stay
+fixed around you wherever you go, so they show no parallax; only the named stars are real.</p>
+
 <h2>How you can trust the numbers</h2>
 <p>Every time the page loads it checks itself, and each check can fail:</p>
 <ul>
@@ -64,8 +83,13 @@ bodies far smaller than a pixel too, and for the station's dot.</p>
     instead of 27.3.</li>
   <li>A station in orbit keeps its distance exactly, and a quarter period turns it exactly 90°.</li>
   <li>A station placed "here" does not ride along with Earth.</li>
+  <li>From the Sun, every star's 3D position points exactly at its catalog direction.</li>
+  <li>Moving the observer 1 AU sideways shifts each star by its <b>measured</b> parallax (Gaia DR3 for
+    Proxima: 768.07 mas; HST for δ Cephei: 3.66 mas) within 0.5%. Halfway to Proxima, Proxima's
+    direction must not change and the Sun must sit exactly behind you.</li>
 </ul>
-<p class="note">Open the browser console to read the line starting <code>[boundary-sky station]</code>.</p>
+<p class="note">Open the browser console to read the lines starting <code>[boundary-sky station]</code>
+and <code>[boundary-sky parallax]</code>.</p>
 
 <h2>Simplifications you should know about</h2>
 <ul>
@@ -73,17 +97,16 @@ bodies far smaller than a pixel too, and for the station's dot.</p>
     be tilted and oval.</li>
   <li>Only the chosen body pulls on the station. The Sun's and other bodies' pull is ignored.</li>
   <li>The station is hidden in the distance-ladder view, whose log scale would put it somewhere false.</li>
+  <li>The stars do not move over time here (their own motion through space is not modelled).</li>
   <li>Anything closer than 500 km to the eye is not drawn (the renderer's near limit).</li>
 </ul>
 
 <div class="box planned">
 <h2>Planned, not built yet</h2>
 <ul>
-  <li><b>Leaving the solar system.</b> The stars here are painted on a sphere about 1,700 AU from
-    the Sun. Seen from inside the solar system, their directions are right (from Mars, off by
-    about 0.05°). Seen from far out, they would be wrong. Before the station can travel toward
-    Proxima, the stars need their real 3D positions from their measured distances. Then you will
-    see the nearby stars shift against the far ones: parallax.</li>
+  <li><b>More real stars.</b> Today the sky has two real stars, Proxima Centauri and δ Cephei. With
+    a catalog of the nearest stars (measured parallaxes, e.g. Gaia), the shift of near stars against
+    far ones would show everywhere you go, not only for these two.</li>
   <li><b>Moving the station along a course</b>, and tilted or oval orbits.</li>
   <li><b>The ship</b>, which carries the station's lab and travels with a real drive.
     It will get its own page.</li>
