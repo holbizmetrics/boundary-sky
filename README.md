@@ -71,7 +71,13 @@ on five dates in `bodies.json`). Measured against JPL from 1979 to 2026: planets
 within 0.27°; the Galilean moons within 2°; Ceres within 2.5° and the Moon within 11° (bodies a
 fixed ellipse cannot follow). Titan and Triton are within 6.7° and 4.8° since their orbit planes were
 **corrected on 2026-11-29**: they had been drawn up to 28° and 69° off (planet-equator elements used in
-the ecliptic frame; the record is in `provenance-log.jsonl`). On Voyager 1's flyby day, 5 March 1979,
+the ecliptic frame; the record is in `provenance-log.jsonl`).
+
+**The 24 large moons** (radius ≥ 100 km, added 2026-11-29 from JPL): orbit planes from JPL; each moon's
+MEAN period and start point are fitted to JPL positions 1975–2030 (the period at one instant drifts over
+thousands of orbits). 13 of the 17 new ones stay within 2.7° (Miranda 8.6°) from 1979 to 2026. Mimas,
+Enceladus, Hyperion and Janus cannot be followed by a fixed ellipse (resonances, Titan's pull, Janus'
+orbit swap; for Enceladus the cause is not established) and say so in their data and in the page's check. On Voyager 1's flyby day, 5 March 1979,
 the probe passes the app's Jupiter at 1.7 million km (JPL: 0.35).
 
 ## Tests
