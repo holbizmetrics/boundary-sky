@@ -2,8 +2,8 @@
 // One copy on purpose: the Moon experiment measures THIS code against JPL, so the page
 // that draws the sky and the page that tests it must run the same functions.
 // Fixed mean elements, two-body only: no precession, no perturbations (by design; the
-// labels say so). orbitAt's optional el.M0 (radians) sets the mean anomaly at simDays 0;
-// index.html leaves it unset, so every body starts at periapsis there.
+// labels say so). el.M0 (radians) is the mean anomaly at simDays 0 = J2000.0; makeOrbit reads it
+// from the data (mean_anomaly_at_j2000_deg), so simDays is a real date: days since 2000-01-01 12:00 TDB.
 // Rung 9: a body whose data declares a precession block turns its apse line (wRate, wAt).
 export const DEG = Math.PI / 180;
 
@@ -16,6 +16,9 @@ export function makeOrbit(o) {
     i: o.inclination_deg * DEG, Om: o.ascending_node_deg * DEG,
     w: o.arg_periapsis_deg * DEG, T: o.sidereal_period_days,
     parent: o.parent,
+    // the dated sky: where on its ellipse the body is at J2000 (simDays 0 = 2000-01-01 12:00 TDB).
+    // Fitted to JPL per body (see mean_anomaly_provenance). Absent = periapsis at J2000.
+    M0: o.mean_anomaly_at_j2000_deg != null ? o.mean_anomaly_at_j2000_deg * DEG : 0,
     wRate: pr ? (pr.arg_periapsis_arcsec_per_century / 3600) * DEG / 36525 : 0
   };
 }

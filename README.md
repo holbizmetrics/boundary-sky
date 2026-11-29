@@ -56,6 +56,16 @@ Space pause · `Esc` closes the list. Keys are ignored while a form field has fo
 Ctrl/Alt/Cmd held, so browser shortcuts keep working.
 (From Astra's review, 2026-11-22.)
 
+## The dated sky
+
+The sky opens at **today's date** (top: ⏸/▶, a date field, **now**). Every orbit's starting point is
+fitted to JPL Horizons (each body's `mean_anomaly_at_j2000_deg`, with its source and its measured error
+on five dates in `bodies.json`). Measured against JPL from 1979 to 2026: planets, Pluto and both comets
+within 0.27°; Ceres within 2.5° and the Moon within 11° (bodies a fixed ellipse cannot follow);
+**Titan and Triton are wrong by tens of degrees** because their orbit planes in the data are off (a
+known error, reported by the page's own check, to be corrected). On Voyager 1's flyby day, 5 March 1979,
+the probe passes the app's Jupiter at 1.7 million km (JPL: 0.35).
+
 ## Tests
 
 `node tests/run.mjs` runs the browser suite: every page loads with no errors and prints every

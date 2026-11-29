@@ -47,6 +47,11 @@
   #labels .lbl.st { color: #7fe0a7; }
   #labels .lbl.craft { color: #ffc4ec; }
   #labels .lbl.fly { color: #8fa1b8; font-size: 10px; }
+  #timebar { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 5;
+             background: rgba(10,14,22,0.82); border: 1px solid #2a3a52; border-radius: 8px; padding: 4px 6px; }
+  #timebar button { min-width: 40px; min-height: 36px; font-size: 16px; background: #16202e; color: #e8eef6;
+             border: 1px solid #2a3a52; border-radius: 6px; cursor: pointer; }
+  #timebar input { background: #16202e; color: #e8eef6; border: 1px solid #2a3a52; border-radius: 6px; padding: 4px; font-size: 13px; max-width: 140px; }
   #scale-hint { position: fixed; left: 10px; right: 10px; color: #cfd8e3; font-size: 12px;
                 background: rgba(10,14,22,0.75); padding: 4px 8px; border-radius: 6px; }
   #scale-hint[hidden] { display: none; }
@@ -174,6 +179,11 @@
   </details>
   </div>
 </div>
+<div id="timebar">
+  <button id="play-pause" title="pause / play (Space)" aria-label="pause">⏸</button>
+  <input id="sky-date" type="date" title="jump to a date" aria-label="date">
+  <button id="date-now" title="back to today" style="font-size:13px">now</button>
+</div>
 <div id="labels"></div>
 <div id="keys-help" hidden role="dialog" aria-label="keyboard controls">
   <div><kbd>+</kbd><kbd>-</kbd> zoom in / out (also PageUp / PageDown)</div>
@@ -223,6 +233,12 @@ const u = km => km / KM_PER_UNIT;
 let SIM_DAYS_PER_SECOND = 1;
 
 const bodies = await (await fetch('data/bodies.json')).json();
+// date helpers (the dated sky): simDays = days since J2000.0; defined first because self-checks use them
+const J2000_JD = 2451545.0, UNIX_EPOCH_JD = 2440587.5;
+const jdNow = () => Date.now() / 864e5 + UNIX_EPOCH_JD;
+const msOf = d => (d + J2000_JD - UNIX_EPOCH_JD) * 864e5;
+function dateLabel(d) { const t = new Date(msOf(d)); return isNaN(t) ? `day ${d.toFixed(0)} from J2000` : t.toISOString().slice(0, 16).replace('T', ' ') + ' UTC'; }
+
 
 // ---- Kepler machinery (rung 2, generalized) -----------------------------
 // Kepler machinery: makeOrbit / wAt / solveKepler / keplerPos / orbitAt live in orbit.js.
@@ -811,7 +827,7 @@ function updateLabels() {
     }
   }
   // measured spacecraft before the bodies' loop: a conjectured planet must not crowd out a tracked probe
-  for (const [k, c] of Object.entries(craft)) placeExtra('__' + k, c.marker, c.text, 'lbl craft');
+  for (const [k, c] of Object.entries(craft)) placeExtra('__' + k, c.marker, c.text, 'lbl craft');   // text follows the date
   for (const key of keys) {
     (key === 'sun' && sunMarker.visible ? sunMarker : sys[key].mesh).getWorldPosition(_v); _v.project(camera);   // far out, the Sun is its marker
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; continue; }
@@ -840,7 +856,8 @@ function updateLabels() {
     if (placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - y) < 13)) { why[key] = 'crowded out'; return; }
     placed.push([x, y]); why[key] = 'shown';
     let e = labelEls[key];
-    if (!e) { e = labelEls[key] = document.createElement('div'); e.className = cls; e.textContent = text; labelLayer.appendChild(e); }
+    if (!e) { e = labelEls[key] = document.createElement('div'); e.className = cls; labelLayer.appendChild(e); }
+    if (e.textContent !== text) e.textContent = text;
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }   // for tests: why each wanted label is or is not shown
 }
@@ -1212,7 +1229,22 @@ if (voyagerData) {
 }
 function craftFrame() {
   const on = craftToggle.checked && !ladderMode;            // the log ladder would put them somewhere false
-  for (const c of Object.values(craft)) { c.line.visible = c.marker.visible = on; }
+  const jd = simDays + J2000_JD;
+  for (const [k, c] of Object.entries(craft)) {
+    const rows = voyagerData.craft[k].rows, n = rows.length;
+    c.line.visible = on;
+    if (jd < rows[0][0]) { c.marker.visible = false; c.line.geometry.setDrawRange(0, 0); continue; }   // not launched yet
+    let i = n - 1, f = 0, clamped = jd > rows[n - 1][0];
+    if (!clamped) { let lo = 0, hi = n - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (rows[m][0] <= jd) lo = m; else hi = m; }
+      i = lo; f = (jd - rows[lo][0]) / (rows[hi][0] - rows[lo][0]); }
+    const a = rows[i], b = rows[Math.min(i + 1, n - 1)];
+    const X = a[1] + (b[1] - a[1]) * f, Y = a[2] + (b[2] - a[2]) * f, Z = a[3] + (b[3] - a[3]) * f;
+    const q = toScene(X, Y, Z); c.marker.position.set(u(q.x), u(q.y), u(q.z)); c.marker.visible = on;
+    c.line.geometry.setDrawRange(0, i + 2);                 // the path flown so far
+    c.km = Math.hypot(X, Y, Z);
+    c.text = `${c.name} · ${(c.km / AU_KM).toFixed(1)} AU · light takes ${(c.km / C_KM_S / 3600).toFixed(1)} h ` +
+      (clamped ? `(last JPL position ${voyagerData.craft[k].last_date})` : `(${dateLabel(simDays).slice(0, 10)})`);
+  }
   for (const f of flyMarks) f.mesh.visible = on;
 }
 
@@ -1241,6 +1273,41 @@ function craftFrame() {
   }
   console.log('[boundary-sky voyager]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
 }
+
+// ---- decidable self-check for the DATED SKY: app vs JPL on five dates (data/date-check.json) ----
+{
+  let ok = false, msg = '';
+  try {
+    const DC = await (await fetch('data/date-check.json')).json(), L = DC._source.limits_deg;
+    const toEcl = p => ({ X: p.x, Y: p.z, Z: p.y });
+    const angDeg = (a, b) => { const c = [a.Y*b.Z-a.Z*b.Y, a.Z*b.X-a.X*b.Z, a.X*b.Y-a.Y*b.X];
+      return Math.atan2(Math.hypot(...c), a.X*b.X + a.Y*b.Y + a.Z*b.Z) * 180 / Math.PI; };
+    const errOf = (el, r) => angDeg(toEcl(orbitAt(el, r[0] - J2000_JD)), { X: r[1], Y: r[2], Z: r[3] });
+    let enforcedWorst = 0, worstKey = '', fails = [], reported = [], n = 0;
+    for (const [k, b] of Object.entries(DC.bodies)) {
+      const lim = k in L ? L[k] : L.default, worst = Math.max(...b.rows.map(r => errOf(sys[k].el, r)));
+      if (lim === null) { reported.push(`${sys[k].data.name} ${worst.toFixed(0)}° (known orbit-plane error)`); continue; }
+      n++; if (worst > lim) fails.push(`${k} ${worst.toFixed(2)}° > ${lim}°`);
+      if (lim === L.default && worst > enforcedWorst) { enforcedWorst = worst; worstKey = sys[k].data.name; }
+    }
+    // planted negative: Jupiter started 10 deg further along its orbit must break the 0.5 deg limit
+    const jp = { ...sys.jupiter.el, M0: sys.jupiter.el.M0 + 10 * Math.PI / 180 };
+    const plantedCaught = Math.max(...DC.bodies.jupiter.rows.map(r => errOf(jp, r))) > L.default;
+    // Voyager 1 meets the app's Jupiter on the flyby day
+    let meet = '';
+    if (voyagerData) { const f = voyagerData.flybys.find(x => x.craft === 'voyager_1' && x.planet === 'jupiter');
+      const p = toEcl(orbitAt(sys.jupiter.el, f.jd_tdb - J2000_JD)), [X, Y, Z] = f.helio_km;
+      meet = `; on ${f.date_tdb} Voyager 1 passes the app's Jupiter at ${(Math.hypot(p.X - X, p.Y - Y, p.Z - Z) / 1e6).toFixed(1)} million km (JPL: ${(f.closest_km_from_centre / 1e6).toFixed(2)})`; }
+    ok = fails.length === 0 && plantedCaught && n >= 15;
+    msg = `${n} bodies within their limits on 5 dates 1979-2026; planets, Pluto and both comets worst ${enforcedWorst.toFixed(2)}° (${worstKey}, limit ${L.default}°)` +
+      `${fails.length ? '; OVER LIMIT: ' + fails.join(', ') : ''}; planted Jupiter +10° ${plantedCaught ? 'caught' : 'MISSED'}${meet}; reported, not enforced: ${reported.join(', ')}`;
+  } catch (e) { msg = `could not run: ${e}`; }
+  console.log('[boundary-sky date]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
+}
+// for tests: the date, and where Voyager 1 and Jupiter are (km, ecliptic)
+window.boundarySkyDate = () => { const j = orbitAt(sys.jupiter.el, simDays), v = craft.voyager_1 && craft.voyager_1.marker.position;
+  return { label: dateLabel(simDays), paused: userPaused, jupiterKm: [j.x, j.y, j.z],
+    voyager1Km: v ? [v.x * KM_PER_UNIT, v.y * KM_PER_UNIT, v.z * KM_PER_UNIT] : null, v1visible: !!(craft.voyager_1 && craft.voyager_1.marker.visible) }; };
 
 // ---- keyboard controls (operator, 2026-11-29: "control zoom level ... ALSO with keys") ----
 // Mouse and touch are untouched; keys act on the SAME state (OrbitControls' camera and
@@ -1323,7 +1390,32 @@ const rateLabel = () => {
 };
 const clockEl = document.getElementById('clock');
 const clock = new THREE.Clock();
-let simDays = 0;
+// ---- the dated sky (operator, 2026-11-29): simDays = days since J2000.0 (2000-01-01 12:00) ----
+// Every orbit's start point is fitted to JPL (bodies.json mean_anomaly_at_j2000_deg), so a date is
+// a real date. The sky opens at NOW. Time scale: the browser's UTC clock is used as if it were TDB
+// (they differ by about 69 s, far below anything drawn here).
+let simDays = jdNow() - J2000_JD;
+{
+  const btn = document.getElementById('play-pause'), inp = document.getElementById('sky-date');
+  btn.addEventListener('click', () => { userPaused = !userPaused; });
+  inp.addEventListener('change', () => { const ms = Date.parse(inp.value + 'T00:00:00Z'); if (!isNaN(ms)) simDays = ms / 864e5 + UNIX_EPOCH_JD - J2000_JD; });
+  document.getElementById('date-now').addEventListener('click', () => { simDays = jdNow() - J2000_JD; });
+  window.boundarySkySetDate = iso => { const ms = Date.parse(iso); simDays = ms / 864e5 + UNIX_EPOCH_JD - J2000_JD; };   // for tests
+}
+function timebarFrame() {
+  const btn = document.getElementById('play-pause'), inp = document.getElementById('sky-date');
+  // Narrow screens (the S10): top right collided with the folded panel (measured 2026-11-29), so the bar
+  // sits just below the panel there, and steps aside while the panel is open.
+  const bar = document.getElementById('timebar'), hud = document.getElementById('hud');
+  if (innerWidth <= 600) {
+    const open = !hud.classList.contains('collapsed');
+    bar.style.display = open ? 'none' : 'flex';
+    bar.style.left = '10px'; bar.style.right = 'auto'; bar.style.top = (hud.getBoundingClientRect().bottom + 6) + 'px';
+  } else { bar.style.display = 'flex'; bar.style.left = 'auto'; bar.style.right = '10px'; bar.style.top = '10px'; }
+  const want = userPaused ? '▶' : '⏸';
+  if (btn.textContent !== want) { btn.textContent = want; btn.setAttribute('aria-label', userPaused ? 'play' : 'pause'); }
+  if (document.activeElement !== inp) { const t = new Date(msOf(simDays)); if (!isNaN(t)) { const v = t.toISOString().slice(0, 10); if (inp.value !== v) inp.value = v; } }
+}
 
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta();                         // always consumed: no jump on resume
@@ -1363,6 +1455,7 @@ renderer.setAnimationLoop(() => {
   stationFrame(simDays);
   placeSky();
   craftFrame();
+  timebarFrame();
   const onStation = station.deployed && station.view !== 'body';
   const f = onStation ? stMesh.position : sys[focusKey].mesh.position;
   if (firstFrame) {
@@ -1407,7 +1500,7 @@ renderer.setAnimationLoop(() => {
       pr += ` · ${s.data.name} m=${s.pulseMag.toFixed(2)} ` +
             `(${s.data.pulsation.mag_bright}–${s.data.pulsation.mag_faint}, ${s.data.pulsation.period_days} d)`;
   clockEl.textContent =
-    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + `sim day ${simDays.toFixed(1)} · Earth year ${(simDays / sys.earth.el.T).toFixed(2)} · ` +
+    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + `${dateLabel(simDays)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;
