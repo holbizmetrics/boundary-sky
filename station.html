@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boundary-sky — the station</title>
+<style>
+  html, body { margin: 0; background: #000; color: #cfd8e3;
+               font-family: system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 16px 40px; }
+  h1 { font-size: 19px; color: #e8eef6; margin: 6px 0 8px; }
+  h2 { font-size: 16px; color: #e8eef6; margin: 22px 0 6px; }
+  a { color: #9fc1e8; }
+  .note { color: #8fa1b8; font-size: 13px; }
+  .box { background: rgba(10,14,22,0.9); border: 1px solid #2a3a52; border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+  .planned { border-color: #4a3a12; }
+  .planned h2 { color: #f0cf7a; margin-top: 4px; }
+  kbd { display: inline-block; min-width: 16px; text-align: center; padding: 0 4px; border: 1px solid #4a5a72;
+        border-radius: 4px; background: #16202e; color: #e8eef6; font-family: inherit; font-size: 13px; }
+  ol, ul { padding-left: 20px; } li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="note"><a href="index.html">← back to the 3D sky</a></p>
+<h1>The station</h1>
+<p>A lab you can place anywhere in the solar system and look out from: from outside, to see it in
+its surroundings, or from inside, to see the sky as it looks from there.</p>
+
+<div class="box">
+<b>What it is, honestly.</b> The station is a <b>viewpoint</b>, not a physical object. It is drawn
+as a green dot with a label, not to scale (a real station is about 100 m across, far smaller than a
+pixel at these distances). Placing it, moving it and taking it off cost nothing. Travelling costs
+time and energy; that is what the ship will be for.
+</div>
+
+<h2>What you can do now</h2>
+<ol>
+  <li>Tap <b>☰</b>, open <b>station</b>.</li>
+  <li>Choose where:
+    <ul>
+      <li><b>In orbit around…</b> a body, at a distance in km from its centre. The station circles
+        it at the speed gravity sets: one orbit takes 2π·√(r³/GM), with GM, the body's
+        gravitational parameter, from JPL Horizons. Around Earth at 20,000 km that is 7.82 hours.
+        A distance inside the body is refused.</li>
+      <li><b>Here</b>: exactly where your camera is now, fixed in space. The planets move on; the
+        station stays.</li>
+    </ul></li>
+  <li><b>deploy</b>. The view switches to the station from outside.</li>
+  <li><b>view</b> cycles: outside → inside → off (back to following a body).
+    Inside, you look around by dragging (or arrows); zoom is off, because your eye is the station.</li>
+  <li><b>take off</b> removes it.</li>
+</ol>
+<p>Keys: <kbd>V</kbd> cycles the view. Anywhere in the sky: <b>double-click</b> (or double-tap, or
+middle-click) near a body or label to fly there, or point and press <kbd>G</kbd>. This works for
+bodies far smaller than a pixel too, and for the station's dot.</p>
+
+<h2>How you can trust the numbers</h2>
+<p>Every time the page loads it checks itself, and each check can fail:</p>
+<ul>
+  <li>The GM values from JPL must reproduce every moon's and planet's measured orbital period in
+    this app's data by Kepler's third law, within 1%. 17 bodies; the worst is 0.61% (Neptune).
+    A planted error (Earth's GM ×10) must be caught, and is: the Moon would orbit in 8.7 days
+    instead of 27.3.</li>
+  <li>A station in orbit keeps its distance exactly, and a quarter period turns it exactly 90°.</li>
+  <li>A station placed "here" does not ride along with Earth.</li>
+</ul>
+<p class="note">Open the browser console to read the line starting <code>[boundary-sky station]</code>.</p>
+
+<h2>Simplifications you should know about</h2>
+<ul>
+  <li>Orbits are circles, drawn in the ecliptic plane through the body's centre. Real orbits can
+    be tilted and oval.</li>
+  <li>Only the chosen body pulls on the station. The Sun's and other bodies' pull is ignored.</li>
+  <li>The station is hidden in the distance-ladder view, whose log scale would put it somewhere false.</li>
+  <li>Anything closer than 500 km to the eye is not drawn (the renderer's near limit).</li>
+</ul>
+
+<div class="box planned">
+<h2>Planned, not built yet</h2>
+<ul>
+  <li><b>Leaving the solar system.</b> The stars here are painted on a sphere about 1,700 AU from
+    the Sun. Seen from inside the solar system, their directions are right (from Mars, off by
+    about 0.05°). Seen from far out, they would be wrong. Before the station can travel toward
+    Proxima, the stars need their real 3D positions from their measured distances. Then you will
+    see the nearby stars shift against the far ones: parallax.</li>
+  <li><b>Moving the station along a course</b>, and tilted or oval orbits.</li>
+  <li><b>The ship</b>, which carries the station's lab and travels with a real drive.
+    It will get its own page.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>
