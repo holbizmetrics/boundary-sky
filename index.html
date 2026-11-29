@@ -45,6 +45,8 @@
   .stb { margin: 2px 4px 2px 0; background: #16202e; color: #e8eef6; border: 1px solid #2a3a52;
          border-radius: 4px; padding: 3px 8px; cursor: pointer; }
   #labels .lbl.st { color: #7fe0a7; }
+  #labels .lbl.craft { color: #ffc4ec; }
+  #labels .lbl.fly { color: #8fa1b8; font-size: 10px; }
   #scale-hint { position: fixed; left: 10px; right: 10px; color: #cfd8e3; font-size: 12px;
                 background: rgba(10,14,22,0.75); padding: 4px 8px; border-radius: 6px; }
   #scale-hint[hidden] { display: none; }
@@ -121,6 +123,13 @@
     <div class="note">Names at each body's real position, with a small ring there, so a planet
     smaller than a pixel still shows where it is. Moons are named when the camera rides with
     their planet.</div>
+  </label>
+  <label>
+    <input type="checkbox" id="craft-toggle" checked>
+    spacecraft: Voyager 1 and 2 <span class="tier measured">measured</span>
+    <div class="note">Their real paths since 1977 (JPL) and where each is now, with the light-time to
+    reach it. The dated dots are the six planet flybys, drawn where they really happened. This sky's
+    planets have no calendar date yet, so the planets are not there to meet them.</div>
   </label>
   <details id="station-panel" style="margin-top:8px">
     <summary>station: a viewpoint you can place</summary>
@@ -801,6 +810,8 @@ function updateLabels() {
       e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = ''; placed.push([x, y]); why.__station = 'shown';
     }
   }
+  // measured spacecraft before the bodies' loop: a conjectured planet must not crowd out a tracked probe
+  for (const [k, c] of Object.entries(craft)) placeExtra('__' + k, c.marker, c.text, 'lbl craft');
   for (const key of keys) {
     (key === 'sun' && sunMarker.visible ? sunMarker : sys[key].mesh).getWorldPosition(_v); _v.project(camera);   // far out, the Sun is its marker
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; continue; }
@@ -818,7 +829,20 @@ function updateLabels() {
     }
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }
-  window.boundarySkyLabels = why;   // for tests: why each wanted label is or is not shown
+  for (let i = 0; i < flyMarks.length; i++) placeExtra('__fly' + i, flyMarks[i].mesh, flyMarks[i].text, 'lbl fly');
+  window.boundarySkyLabels = why;
+  function placeExtra(key, obj, text, cls) {
+    if (!obj.visible) { why[key] = 'switched off'; return; }
+    obj.getWorldPosition(_v); _v.project(camera);
+    if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; return; }
+    const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
+    if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; return; }
+    if (placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - y) < 13)) { why[key] = 'crowded out'; return; }
+    placed.push([x, y]); why[key] = 'shown';
+    let e = labelEls[key];
+    if (!e) { e = labelEls[key] = document.createElement('div'); e.className = cls; e.textContent = text; labelLayer.appendChild(e); }
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
+  }   // for tests: why each wanted label is or is not shown
 }
 
 // ---- decidable self-check for the SUB-PIXEL MARKER (rung 9) -------------
@@ -1151,6 +1175,73 @@ window.boundarySkyGo = goNearest;            // for tests
     `orbit radius drift ${distErr.toExponential(1)} km, quarter period ${quarter.toFixed(4)} deg; fixed point stays put ${fixedStays}`);
 }
 
+// ---- Voyager 1 and 2 (operator, 2026-11-29): real spacecraft on their real paths -------------
+// Paths from JPL Horizons (data/voyager.json), Sun-centred, ecliptic J2000, every 10 days since
+// launch. A failed load is SAID (console + a FAILing self-check), never shown as an empty sky.
+let voyagerData = null, voyagerErr = '';
+try { const r = await fetch('data/voyager.json'); if (!r.ok) throw new Error('HTTP ' + r.status); voyagerData = await r.json(); }
+catch (e) { voyagerErr = String(e); }
+const C_KM_S = 299792.458;                                  // speed of light, exact by definition
+const toScene = (X, Y, Z) => ({ x: X, y: Z, z: Y });        // ecliptic (X,Y,Z) -> scene, same as keplerPos
+const craft = {}, flyMarks = [];
+const craftToggle = document.getElementById('craft-toggle');
+if (voyagerData) {
+  const COL = { voyager_1: 0xff8ad8, voyager_2: 0x8ad8ff };
+  for (const [k, c] of Object.entries(voyagerData.craft)) {
+    const pts = new Float32Array(c.rows.length * 3);
+    c.rows.forEach((r, i) => { const q = toScene(r[1], r[2], r[3]); pts.set([u(q.x), u(q.y), u(q.z)], i * 3); });
+    const line = new THREE.Line(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(pts, 3)),
+      new THREE.LineBasicMaterial({ color: COL[k], transparent: true, opacity: 0.7 }));
+    line.frustumCulled = false; scene.add(line);
+    const last = c.rows[c.rows.length - 1], q = toScene(last[1], last[2], last[3]);
+    const marker = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
+      new THREE.PointsMaterial({ color: COL[k], size: 6, sizeAttenuation: false }));
+    marker.position.set(u(q.x), u(q.y), u(q.z)); scene.add(marker);
+    const km = Math.hypot(last[1], last[2], last[3]);
+    craft[k] = { name: c.name, line, marker, km,
+      text: `${c.name} · ${(km / AU_KM).toFixed(1)} AU · light takes ${(km / C_KM_S / 3600).toFixed(1)} h (${c.last_date})` };
+  }
+  for (const f of voyagerData.flybys) {
+    const q = toScene(...f.helio_km);
+    const m = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
+      new THREE.PointsMaterial({ color: 0xe8eef6, size: 4, sizeAttenuation: false }));
+    m.position.set(u(q.x), u(q.y), u(q.z)); scene.add(m);
+    const planet = f.planet[0].toUpperCase() + f.planet.slice(1), d = f.date_tdb;
+    flyMarks.push({ mesh: m, text: `${voyagerData.craft[f.craft].name}: ${planet} flyby ${d}` });
+  }
+}
+function craftFrame() {
+  const on = craftToggle.checked && !ladderMode;            // the log ladder would put them somewhere false
+  for (const c of Object.values(craft)) { c.line.visible = c.marker.visible = on; }
+  for (const f of flyMarks) f.mesh.visible = on;
+}
+
+// ---- decidable self-check for VOYAGER: each arm can fail -----------------------------------
+{
+  let ok = !!voyagerData, msg = voyagerData ? '' : `data did not load (${voyagerErr})`;
+  if (voyagerData) {
+    // (1) continuity: no 10-day step longer than 0.5 AU (a dropped or garbled row shows as a jump)
+    const maxStep = rows => { let m = 0; for (let i = 1; i < rows.length; i++)
+      m = Math.max(m, Math.hypot(rows[i][1] - rows[i - 1][1], rows[i][2] - rows[i - 1][2], rows[i][3] - rows[i - 1][3]) / AU_KM); return m; };
+    const steps = Object.values(voyagerData.craft).map(c => maxStep(c.rows)), stepOk = Math.max(...steps) < 0.5;
+    const planted = voyagerData.craft.voyager_1.rows.map(r => r.slice()); planted[900][1] += AU_KM;   // planted 1 AU jump
+    const plantedCaught = maxStep(planted) >= 0.5;
+    // (2) every flyby (JPL) lies on the app's OWN orbit of that planet (bodies.json): checks the frame
+    const offOrbit = (f, map) => { const el = sys[f.planet].el, q = map(...f.helio_km); let m = Infinity;
+      for (let k = 0; k < 4096; k++) { const p = keplerPos(el, k / 4096 * 2 * Math.PI); m = Math.min(m, Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z)); }
+      return m / el.a; };
+    const worstOff = Math.max(...voyagerData.flybys.map(f => offOrbit(f, toScene)));
+    const swapCaught = Math.max(...voyagerData.flybys.map(f => offOrbit(f, (X, Y, Z) => ({ x: X, y: Y, z: Z })))) > 0.01;   // planted: axes not swapped
+    // (3) Voyager 1 is the farther one today
+    const v1v2 = craft.voyager_1.km > craft.voyager_2.km;
+    ok = stepOk && plantedCaught && worstOff < 0.01 && swapCaught && v1v2;
+    msg = `largest 10-day step ${Math.max(...steps).toFixed(3)} AU (limit 0.5; planted 1-AU jump ${plantedCaught ? 'caught' : 'MISSED'}); ` +
+      `6 flybys lie on the app's own planet orbits within ${(worstOff * 100).toFixed(2)}% of the orbit's size (limit 1%; wrong axes ${swapCaught ? 'caught' : 'MISSED'}); ` +
+      `Voyager 1 farther than Voyager 2: ${v1v2}`;
+  }
+  console.log('[boundary-sky voyager]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
+}
+
 // ---- keyboard controls (operator, 2026-11-29: "control zoom level ... ALSO with keys") ----
 // Mouse and touch are untouched; keys act on the SAME state (OrbitControls' camera and
 // target, the panel's own checkboxes and rate list), so nothing here is a second source of
@@ -1271,6 +1362,7 @@ renderer.setAnimationLoop(() => {
 
   stationFrame(simDays);
   placeSky();
+  craftFrame();
   const onStation = station.deployed && station.view !== 'body';
   const f = onStation ? stMesh.position : sys[focusKey].mesh.position;
   if (firstFrame) {
