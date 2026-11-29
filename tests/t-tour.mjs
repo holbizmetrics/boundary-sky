@@ -9,10 +9,10 @@ const cardOk = page => page.evaluate(() => {
 export default async ({ browser, base }) => {
   const out = [];
   for (const h of [590, 760]) {
-    let { ctx, page } = await open(browser, `${base}/index.html`, { ...PHONE, viewport: { width: 360, height: h } });
+    let { ctx, page } = await open(browser, `${base}/index.html?intro`, { ...PHONE, viewport: { width: 360, height: h } });   // ?intro opens the tour directly
     await ready3d(page);
     let r = await cardOk(page);
-    out.push(check(`${h}px first visit: card shown, fits, button tappable`, r.shown && r.fits && r.tappable, JSON.stringify(r)));
+    out.push(check(`${h}px ?intro: card shown, fits, button tappable`, r.shown && r.fits && r.tappable, JSON.stringify(r)));
     await closeCard(page, true);
     if (!(await page.isVisible('#tour-again'))) await page.tap('#hud-toggle');
     await page.waitForTimeout(200); await page.tap('#tour-again'); await page.waitForTimeout(400);
@@ -22,7 +22,7 @@ export default async ({ browser, base }) => {
     out.push(check(`${h}px restart: next button advances the tour`, (await page.textContent('#invite-text')) !== before));
     await ctx.close();
   }
-  const { ctx, page } = await open(browser, `${base}/index.html`, DESKTOP);
+  const { ctx, page } = await open(browser, `${base}/index.html?intro`, DESKTOP);
   await ready3d(page); await closeCard(page);
   out.push(check('desktop: panel open again after the first-visit card', !((await page.getAttribute('#hud', 'class')) || '').includes('collapsed')));
   await ctx.close();

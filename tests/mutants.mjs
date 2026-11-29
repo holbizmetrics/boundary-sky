@@ -47,4 +47,12 @@ export const MUTANTS = [
     edits: { 'index.html': sub('  if (innerWidth <= 600) {\n    const open', '  if (false) {\n    const open') } },
   { name: "Titan's old planet-equator orbit plane put back", caughtBy: 't-selfchecks.mjs',
     edits: { 'data/bodies.json': sub('"inclination_deg": 27.7183,', '"inclination_deg": 0.34854,') } },
+  { name: 'welcome screen never shown on a first visit', caughtBy: 't-help.mjs',
+    edits: { 'index.html': sub('else if (!wseen && !seen) welcome.hidden = false;', 'else if (false) welcome.hidden = false;') } },
+  { name: "welcome 'Take the tour' does not start the tour", caughtBy: 't-help.mjs',
+    edits: { 'index.html': sub("document.getElementById('welcome-tour').addEventListener('click', () => { closeWelcome(); restart(); });", "document.getElementById('welcome-tour').addEventListener('click', () => { closeWelcome(); });") } },
+  { name: 'version shown as a made-up number when version.json is missing', caughtBy: 't-help.mjs',
+    edits: { 'index.html': sub(".catch(() => 'version: dev build (not a deployed version)')", ".catch(() => 'version: 1.0')") } },
+  { name: 'sky opens at J2000 instead of today', caughtBy: 't-date.mjs',
+    edits: { 'index.html': sub('let simDays = jdNow() - J2000_JD;', 'let simDays = 0;') } },
 ];
