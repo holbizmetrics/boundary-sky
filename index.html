@@ -196,6 +196,7 @@
   <button id="play-pause" title="pause / play (Space)" aria-label="pause">⏸</button>
   <input id="sky-date" type="date" title="jump to a date" aria-label="date">
   <button id="date-now" title="back to today" style="font-size:13px">now</button>
+  <button id="fullscreen" title="full screen" aria-label="full screen" hidden>⛶</button>
 </div>
 <div id="welcome" hidden role="dialog" aria-label="welcome">
   <div class="card">
@@ -820,7 +821,7 @@ let timePaused = false;
   document.getElementById('welcome-look').addEventListener('click', () => { closeWelcome(); try { localStorage.setItem(KEY, '1'); } catch (e) {} });
   document.getElementById('welcome-tour').addEventListener('click', () => { closeWelcome(); restart(); });
   if (forced) { foldForCard(); card.hidden = false; timePaused = true; place(); }
-  else if (!wseen && !seen) welcome.hidden = false;
+  else if (!wseen) welcome.hidden = false;   // once for everyone, also visitors who saw the old tour (S10, 2026-11-29: returning visitors never saw it)
   document.getElementById('tour-again').addEventListener('click', restart);
 }
 
@@ -1450,6 +1451,14 @@ const SKY_START = simDays;   // where the sky opened (for tests: the welcome let
   btn.addEventListener('click', () => { userPaused = !userPaused; });
   inp.addEventListener('change', () => { const ms = Date.parse(inp.value + 'T00:00:00Z'); if (!isNaN(ms)) simDays = ms / 864e5 + UNIX_EPOCH_JD - J2000_JD; });
   document.getElementById('date-now').addEventListener('click', () => { simDays = jdNow() - J2000_JD; });
+  // Full screen (operator, 2026-11-29, for the phone). Only shown where the browser supports it,
+  // so there is never a button that does nothing.
+  const fs = document.getElementById('fullscreen'), root = document.documentElement;
+  if (root.requestFullscreen && document.fullscreenEnabled !== false) {
+    fs.hidden = false;
+    fs.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen().catch(e => console.log('[boundary-sky] full screen refused: ' + e)); });
+    document.addEventListener('fullscreenchange', () => { fs.textContent = document.fullscreenElement ? '✕' : '⛶'; fs.setAttribute('aria-label', document.fullscreenElement ? 'leave full screen' : 'full screen'); });
+  }
   window.boundarySkySetDate = iso => { const ms = Date.parse(iso); simDays = ms / 864e5 + UNIX_EPOCH_JD - J2000_JD; };   // for tests
 }
 function timebarFrame() {
