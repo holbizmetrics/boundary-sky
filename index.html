@@ -36,6 +36,12 @@
                  border: 1px solid #8fa1b8; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   #labels .lbl.star { color: #f0c8b8; }
   #labels .lbl.conj { color: #f0a7c0; font-style: italic; }
+  #keys-help { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 20;
+               background: rgba(10,14,22,0.96); color: #cfd8e3; border: 1px solid #2a3a52; border-radius: 8px;
+               padding: 12px 16px; font-size: 13px; line-height: 1.6; max-width: 92vw; }
+  #keys-help[hidden] { display: none; }
+  #keys-help kbd { display: inline-block; min-width: 18px; text-align: center; padding: 0 4px; margin-right: 6px;
+               border: 1px solid #4a5a72; border-radius: 4px; background: #16202e; color: #e8eef6; font-family: inherit; }
   #scale-hint { position: fixed; left: 10px; right: 10px; color: #cfd8e3; font-size: 12px;
                 background: rgba(10,14,22,0.75); padding: 4px 8px; border-radius: 6px; }
   #scale-hint[hidden] { display: none; }
@@ -78,6 +84,7 @@
     two predictions, one withheld observation</a>. Pick the one you trust, then see where it really was.</div>
   <div class="note" style="margin-top:6px">Experiment: <a href="moon.html" style="color:#9fc1e8">this app's Moon
     vs the real Moon</a>. How long does a perfect ellipse stay right?</div>
+  <div class="note" style="margin-top:6px">Keyboard: press <b>?</b> for the keys (zoom, rotate, pan, time).</div>
   <label>time rate<select id="rate-select">
     <option value="1">1 s = 1 day</option>
     <option value="30">1 s = 1 month</option>
@@ -135,6 +142,14 @@
   </div>
 </div>
 <div id="labels"></div>
+<div id="keys-help" hidden role="dialog" aria-label="keyboard controls">
+  <div><kbd>+</kbd><kbd>-</kbd> zoom in / out (also PageUp / PageDown)</div>
+  <div><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> rotate around the followed body</div>
+  <div><kbd>Shift</kbd> + arrows: pan</div>
+  <div><kbd>R</kbd> reset view &nbsp; <kbd>L</kbd> labels &nbsp; <kbd>X</kbd> radii ×20 &nbsp; <kbd>D</kbd> distance ladder</div>
+  <div><kbd>[</kbd><kbd>]</kbd> slower / faster time &nbsp; <kbd>Space</kbd> pause</div>
+  <div><kbd>?</kbd> show / hide this list &nbsp; <kbd>Esc</kbd> close</div>
+</div>
 <div id="scale-hint" hidden>The planets are on these orbits, but smaller than a pixel here. Switch on <b>radii ×20</b> (☰) to see them.</div>
 <div id="clock"></div>
 <div id="invite" hidden>
@@ -633,6 +648,11 @@ let timePaused = false;
   const forced = new URLSearchParams(location.search).has('intro');
   const done = () => {
     card.hidden = true;
+    if (foldedByCard) {
+      foldedByCard = false;
+      hudBox.classList.remove('collapsed');
+      document.getElementById('hud-toggle').setAttribute('aria-expanded', 'true');
+    }
     timePaused = false;
     try { localStorage.setItem(KEY, '1'); } catch (e) { /* storage blocked: nothing to remember */ }
   };
@@ -644,8 +664,10 @@ let timePaused = false;
   // The open panel can leave the card only a sliver (S10 in Brave: ~590 px of page, the
   // card got 80 px with its buttons scrolled away, 2026-11-22). The card's question is
   // about the clock line at the bottom, so fold the panel while it is shown (not saved).
+  let foldedByCard = false;                 // put the panel back as it was when the card closes
   const foldForCard = () => {
     if (hudBox.classList.contains('collapsed')) return;
+    foldedByCard = true;
     hudBox.classList.add('collapsed');
     document.getElementById('hud-toggle').setAttribute('aria-expanded', 'false');
   };
@@ -826,6 +848,73 @@ document.getElementById('rate-select').addEventListener('change', e => {
     `(${shapeOK ? 'OK — a, e, i untouched' : 'FAIL'})`);
 }
 
+// ---- keyboard controls (operator, 2026-11-29: "control zoom level ... ALSO with keys") ----
+// Mouse and touch are untouched; keys act on the SAME state (OrbitControls' camera and
+// target, the panel's own checkboxes and rate list), so nothing here is a second source of
+// truth. Keys are ignored while typing in a form field and when Ctrl/Alt/Meta is held, so
+// browser shortcuts keep working.
+let userPaused = false;
+// for tests: read-only view of what the keys act on
+window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.target),
+  cam: camera.position.toArray(), target: controls.target.toArray(), paused: userPaused,
+  rate: document.getElementById('rate-select').selectedIndex,
+  offset: camera.position.clone().sub(controls.target).toArray(),               // camera relative to target
+  targetFromBody: controls.target.clone().sub(sys[focusKey].mesh.position).toArray() }); // pan shows here
+{
+  const help = document.getElementById('keys-help');
+  const rateSel = document.getElementById('rate-select');
+  const offset = new THREE.Vector3(), sph = new THREE.Spherical(), right = new THREE.Vector3(), up = new THREE.Vector3();
+  const zoom = f => {                       // move along the line to the target; respect the limits
+    offset.subVectors(camera.position, controls.target);
+    const d = Math.min(Math.max(offset.length() * f, controls.minDistance), controls.maxDistance);
+    camera.position.copy(controls.target).add(offset.setLength(d));
+  };
+  const rotate = (dTheta, dPhi) => {        // around the target, like a one-finger drag
+    offset.subVectors(camera.position, controls.target);
+    sph.setFromVector3(offset);
+    sph.theta += dTheta;
+    sph.phi = Math.min(Math.max(sph.phi + dPhi, 0.05), Math.PI - 0.05);
+    camera.position.copy(controls.target).add(offset.setFromSpherical(sph));
+  };
+  const pan = (dx, dy) => {                 // shift camera AND target, like a two-finger drag
+    const step = camera.position.distanceTo(controls.target) * 0.05;
+    right.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(dx * step);
+    up.setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * step);
+    camera.position.add(right).add(up); controls.target.add(right).add(up);
+  };
+  const toggle = id => document.getElementById(id).click();   // the panel's own handlers run
+  const stepRate = dir => {
+    const i = Math.min(Math.max(rateSel.selectedIndex + dir, 0), rateSel.options.length - 1);
+    if (i !== rateSel.selectedIndex) { rateSel.selectedIndex = i; rateSel.dispatchEvent(new Event('change')); }
+  };
+  addEventListener('keydown', e => {
+    const t = e.target;
+    if (e.ctrlKey || e.altKey || e.metaKey) return;
+    if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    const A = 0.08;                          // radians per press
+    const map = {
+      '+': () => zoom(0.8), '=': () => zoom(0.8), 'PageUp': () => zoom(0.8),
+      '-': () => zoom(1.25), '_': () => zoom(1.25), 'PageDown': () => zoom(1.25),
+      'ArrowLeft': () => e.shiftKey ? pan(-1, 0) : rotate(-A, 0),
+      'ArrowRight': () => e.shiftKey ? pan(1, 0) : rotate(A, 0),
+      'ArrowUp': () => e.shiftKey ? pan(0, 1) : rotate(0, -A),
+      'ArrowDown': () => e.shiftKey ? pan(0, -1) : rotate(0, A),
+      'r': () => toggle('reset-view'), 'R': () => toggle('reset-view'),
+      'l': () => toggle('labels-toggle'), 'L': () => toggle('labels-toggle'),
+      'x': () => toggle('scale-toggle'), 'X': () => toggle('scale-toggle'),
+      'd': () => toggle('ladder-toggle'), 'D': () => toggle('ladder-toggle'),
+      '[': () => stepRate(-1), ']': () => stepRate(1),
+      ' ': () => { userPaused = !userPaused; },
+      '?': () => { help.hidden = !help.hidden; },
+      'Escape': () => { help.hidden = true; },
+    };
+    const f = map[e.key];
+    if (!f) return;
+    e.preventDefault();                      // Space must not scroll, arrows must not move the page
+    f();
+  });
+}
+
 // ---- animate ------------------------------------------------------------
 const rateLabel = () => {
   const d = SIM_DAYS_PER_SECOND;
@@ -841,7 +930,7 @@ let simDays = 0;
 
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta();                         // always consumed: no jump on resume
-  if (!timePaused) simDays += dt * SIM_DAYS_PER_SECOND; // paused while the invitation is open
+  if (!timePaused && !userPaused) simDays += dt * SIM_DAYS_PER_SECOND; // tour card or Space pauses
   posCache.clear();
 
   for (const [key, s] of Object.entries(sys)) {
@@ -906,7 +995,7 @@ renderer.setAnimationLoop(() => {
       pr += ` · ${s.data.name} m=${s.pulseMag.toFixed(2)} ` +
             `(${s.data.pulsation.mag_bright}–${s.data.pulsation.mag_faint}, ${s.data.pulsation.period_days} d)`;
   clockEl.textContent =
-    `sim day ${simDays.toFixed(1)} · Earth year ${(simDays / sys.earth.el.T).toFixed(2)} · ` +
+    (userPaused ? '⏸ paused (Space) · ' : '') + `sim day ${simDays.toFixed(1)} · Earth year ${(simDays / sys.earth.el.T).toFixed(2)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;
