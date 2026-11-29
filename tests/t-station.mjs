@@ -2,7 +2,8 @@
 import { open, ready3d, closeCard, check, DESKTOP, PHONE } from './lib.mjs';
 async function planetLabel(page) {
   return page.evaluate(() => { const l = [...document.querySelectorAll('#labels .lbl')].find(e => e.style.display !== 'none' &&
-    !['Sun', 'Station (viewpoint)'].includes(e.textContent) && !e.classList.contains('star'));
+    !['Sun', 'Station (viewpoint)'].includes(e.textContent) && !e.classList.contains('star') &&
+    !e.classList.contains('craft') && !e.classList.contains('fly'));   // probes are not followable yet
     return l ? { name: l.textContent, x: parseFloat(l.style.left), y: parseFloat(l.style.top) } : null; });
 }
 const following = page => page.evaluate(() => document.getElementById('focus-select').selectedOptions[0].textContent);
