@@ -25,6 +25,20 @@ export default async ({ browser, base }) => {
   await page.tap('#welcome-tour'); await page.waitForTimeout(400);
   out.push(check("'Take the tour' closes the welcome and starts the tour", !(await page.isVisible('#welcome')) && (await page.isVisible('#invite'))));
   await ctx.close();
+  // a returning visitor who saw the OLD tour still gets the welcome once (the S10 never saw it)
+  ({ ctx, page } = await open(browser, `${base}/index.html`, PHONE)); await ready3d(page);
+  await page.evaluate(() => { localStorage.setItem('boundary-sky.invite.seen', '1'); localStorage.removeItem('boundary-sky.welcome.seen'); });
+  await page.reload(); await ready3d(page);
+  out.push(check('returning visitor who saw the old tour: welcome shown once', await page.isVisible('#welcome')));
+  await page.tap('#welcome-look'); await page.waitForTimeout(200);
+  // full screen: the button toggles it and says which way it goes
+  const fsOk = await page.isVisible('#fullscreen');
+  if (fsOk) { await page.tap('#fullscreen'); await page.waitForTimeout(500); }
+  const inFs = await page.evaluate(() => !!document.fullscreenElement), label = await page.textContent('#fullscreen');
+  if (fsOk) { await page.tap('#fullscreen'); await page.waitForTimeout(500); }
+  const outFs = !(await page.evaluate(() => !!document.fullscreenElement));
+  out.push(check('full-screen button: on (shows ✕), then off again', fsOk && inFs && label === '✕' && outFs, JSON.stringify({ fsOk, inFs, label, outFs })));
+  await ctx.close();
   ({ ctx, page, errors } = await open(browser, `${base}/help.html`, DESKTOP)); await page.waitForTimeout(600);
   const txt = await page.textContent('main');
   out.push(check('help page: features, keys, labels and version are there',

@@ -48,7 +48,7 @@ export const MUTANTS = [
   { name: "Titan's old planet-equator orbit plane put back", caughtBy: 't-selfchecks.mjs',
     edits: { 'data/bodies.json': sub('"inclination_deg": 27.7183,', '"inclination_deg": 0.34854,') } },
   { name: 'welcome screen never shown on a first visit', caughtBy: 't-help.mjs',
-    edits: { 'index.html': sub('else if (!wseen && !seen) welcome.hidden = false;', 'else if (false) welcome.hidden = false;') } },
+    edits: { 'index.html': sub('  else if (!wseen) welcome.hidden = false;', '  else if (false) welcome.hidden = false;') } },
   { name: "welcome 'Take the tour' does not start the tour", caughtBy: 't-help.mjs',
     edits: { 'index.html': sub("document.getElementById('welcome-tour').addEventListener('click', () => { closeWelcome(); restart(); });", "document.getElementById('welcome-tour').addEventListener('click', () => { closeWelcome(); });") } },
   { name: 'version shown as a made-up number when version.json is missing', caughtBy: 't-help.mjs',
@@ -59,4 +59,8 @@ export const MUTANTS = [
     edits: { 'index.html': sub("for (const [k, c] of Object.entries(craft)) if (c.marker.visible) consider('craft:' + k, c.marker);", '') } },
   { name: 'camera keeps following an undrawn probe (no fallback)', caughtBy: 't-voyager.mjs',
     edits: { 'index.html': sub("followCraft = null; focusKey = 'sun'; focusSel.value = 'sun'; firstFrame = true;", 'void 0;') } },
+  { name: 'welcome hidden from visitors who saw the old tour', caughtBy: 't-help.mjs',
+    edits: { 'index.html': sub('  else if (!wseen) welcome.hidden = false;', '  else if (!wseen && !seen) welcome.hidden = false;') } },
+  { name: 'full-screen button disconnected', caughtBy: 't-help.mjs',
+    edits: { 'index.html': sub("fs.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()", "fs.addEventListener('click-off', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()") } },
 ];
