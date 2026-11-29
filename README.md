@@ -48,6 +48,12 @@ Linux, Windows. No installs. (WebGPU deliberately avoided: not yet everywhere.)
 bodies grow while the Earth–Moon number stays put. Time is **paused** while the card is
 open, because at 1 s = 1 day the Moon's elliptical orbit would move that number on its
 own and fake the answer. Shown once per browser; tap ☰, then "show tour again" (or add `?intro` to the URL).
+
+**Keyboard** (mouse and touch work as before; press `?` in the page for this list):
+`+`/`-` or PageUp/PageDown zoom · arrows rotate around the followed body · Shift+arrows pan ·
+`R` reset view · `L` labels · `X` radii ×20 · `D` distance ladder · `[`/`]` slower/faster time ·
+Space pause · `Esc` closes the list. Keys are ignored while a form field has focus or with
+Ctrl/Alt/Cmd held, so browser shortcuts keep working.
 (From Astra's review, 2026-11-22.)
 
 ## What v0 is
