@@ -1,0 +1,53 @@
+// The station (step 1) and go-to-body navigation.
+import { open, ready3d, closeCard, check, DESKTOP, PHONE } from './lib.mjs';
+async function planetLabel(page) {
+  return page.evaluate(() => { const l = [...document.querySelectorAll('#labels .lbl')].find(e => e.style.display !== 'none' &&
+    !['Sun', 'Station (viewpoint)'].includes(e.textContent) && !e.classList.contains('star'));
+    return l ? { name: l.textContent, x: parseFloat(l.style.left), y: parseFloat(l.style.top) } : null; });
+}
+const following = page => page.evaluate(() => document.getElementById('focus-select').selectedOptions[0].textContent);
+export default async ({ browser, base }) => {
+  const out = [];
+  let { ctx, page, errors } = await open(browser, `${base}/index.html`, DESKTOP);
+  await ready3d(page); await closeCard(page);
+  await page.click('#station-panel summary');
+  const V = () => page.evaluate(() => window.boundarySkyView());
+  await page.fill('#st-radius', '100'); await page.click('#st-deploy');
+  out.push(check('a radius inside Earth is refused', (await page.textContent('#st-status')).includes('inside Earth')));
+  await page.fill('#st-radius', '20000'); await page.click('#st-deploy'); await page.waitForTimeout(600);
+  const st = await page.textContent('#st-status');
+  out.push(check('deployed in orbit, period from GM (7.82 hours at 20,000 km)', st.includes('7.82 hours'), st));
+  out.push(check('view switches to outside', (await page.textContent('#st-view')) === 'view: outside'));
+  await page.click('#st-view'); await page.waitForTimeout(500); const i1 = await V();
+  out.push(check('inside: eye 1 km from the station, clock says so', Math.abs(i1.dist - 0.001) < 1e-6 && (await page.textContent('#clock')).startsWith('inside the station')));
+  await page.keyboard.press('+'); const i2 = await V();
+  out.push(check('inside: zoom is locked', Math.abs(i2.dist - i1.dist) < 1e-9));
+  await page.click('#st-view'); await page.waitForTimeout(300);
+  out.push(check('view cycles back to off', (await page.textContent('#st-view')) === 'view: off'));
+  await page.click('#st-remove');
+  out.push(check('take off removes it', (await page.textContent('#st-status')) === 'No station deployed.'));
+  out.push(check('no page errors', errors.length === 0, errors.join(' | ')));
+  await ctx.close();
+  for (const how of ['double-click', 'G key', 'middle-click']) {
+    ({ ctx, page } = await open(browser, `${base}/index.html`, DESKTOP));
+    await ready3d(page); await closeCard(page);
+    if (!(await page.isVisible('#focus-select'))) await page.click('#hud-toggle');
+    await page.selectOption('#focus-select', 'sun'); await page.evaluate(() => document.activeElement.blur()); await page.waitForTimeout(1200);
+    const t = await planetLabel(page);
+    if (!t) { out.push(check(`${how}: a planet label to aim at`, false, 'none on screen')); await ctx.close(); continue; }
+    if (how === 'double-click') await page.mouse.dblclick(t.x + 2, t.y + 1);
+    else if (how === 'G key') { await page.mouse.move(t.x + 2, t.y + 1); await page.keyboard.press('g'); }
+    else await page.mouse.click(t.x + 2, t.y + 1, { button: 'middle' });
+    await page.waitForTimeout(500);
+    out.push(check(`${how} near ${t.name} flies there`, (await following(page)) === t.name, await following(page)));
+    await ctx.close();
+  }
+  ({ ctx, page } = await open(browser, `${base}/index.html`, PHONE));
+  await ready3d(page); await closeCard(page, true);
+  await page.tap('#hud-toggle'); await page.selectOption('#focus-select', 'sun'); await page.tap('#hud-toggle'); await page.waitForTimeout(1200);
+  const t = await planetLabel(page);
+  if (t) { await page.touchscreen.tap(t.x + 2, t.y); await page.waitForTimeout(120); await page.touchscreen.tap(t.x + 2, t.y); await page.waitForTimeout(500); }
+  out.push(check(`phone: double-tap near ${t ? t.name : '(none)'} flies there`, t && (await following(page)) === t.name));
+  await ctx.close();
+  return out;
+};

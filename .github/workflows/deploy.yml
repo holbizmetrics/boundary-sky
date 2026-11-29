@@ -1,0 +1,66 @@
+name: Deploy to Pages (gated)
+
+# master goes live ONLY when the tests pass. A red test = the deploy is skipped and
+# Pages keeps serving the last good version.
+#
+# ONE MANUAL STEP (repo owner): Settings -> Pages -> Build and deployment -> Source =
+# "GitHub Actions". While Source is still "Deploy from a branch", GitHub publishes
+# master by itself regardless of this file, and the deploy job below fails harmlessly.
+# The switch is reversible (set Source back to the branch at any time).
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (Chromium) and three.js
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.63.0 three@0.160.0
+          npx playwright install --with-deps chromium
+      - name: Browser tests
+        run: node tests/run.mjs
+      - name: Mutants
+        run: node tests/run.mjs --mutants
+
+  deploy:
+    needs: test              # <-- the gate: no deploy unless the test job is green
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      # Publish the site, not the test machinery. Everything at the root plus data/ goes
+      # out (same as the branch deploy serves today); tests/ and .github/ stay behind.
+      - name: Assemble the site
+        run: |
+          set -euo pipefail
+          mkdir _site
+          find . -maxdepth 1 -type f ! -name '.gitignore' -exec cp {} _site/ \;
+          cp -r data _site/
+          test -f _site/index.html && test -f _site/data/bodies.json
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4

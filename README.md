@@ -56,6 +56,21 @@ Space pause · `Esc` closes the list. Keys are ignored while a form field has fo
 Ctrl/Alt/Cmd held, so browser shortcuts keep working.
 (From Astra's review, 2026-11-22.)
 
+## Tests
+
+`node tests/run.mjs` runs the browser suite: every page loads with no errors and prints every
+self-check it should (a check that silently stops running fails), the tour card on the S10's real
+page size, labels, keyboard, the station and go-to-body navigation, and both experiments' reveals.
+`node tests/run.mjs --mutants` plants one known bug per area (`tests/mutants.mjs`) and requires the
+test aimed at it to go red, because a test that only ever passes has been shown to run, not to work.
+
+Setup once: `npm install --no-save playwright@1.63.0 three@0.160.0 && npx playwright install chromium`.
+Tests use a local copy of three.js, never the CDN, so they need no network.
+
+CI (`.github/workflows/ci.yml`) runs both on every PR. `deploy.yml` publishes master **only if both
+pass**; otherwise the site keeps the last good version. That gate needs one setting by the repo
+owner: Settings → Pages → Source = **GitHub Actions** (reversible).
+
 ## What v0 is
 
 Earth and Moon. **True scale by default** — the Moon is far, and everyone's
