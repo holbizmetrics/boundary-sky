@@ -1298,9 +1298,9 @@ function craftFrame() {
     if (voyagerData) { const f = voyagerData.flybys.find(x => x.craft === 'voyager_1' && x.planet === 'jupiter');
       const p = toEcl(orbitAt(sys.jupiter.el, f.jd_tdb - J2000_JD)), [X, Y, Z] = f.helio_km;
       meet = `; on ${f.date_tdb} Voyager 1 passes the app's Jupiter at ${(Math.hypot(p.X - X, p.Y - Y, p.Z - Z) / 1e6).toFixed(1)} million km (JPL: ${(f.closest_km_from_centre / 1e6).toFixed(2)})`; }
-    ok = fails.length === 0 && plantedCaught && n >= 15;
+    ok = fails.length === 0 && plantedCaught && n >= 19;   // all 19 dated bodies enforced since the moon-plane correction
     msg = `${n} bodies within their limits on 5 dates 1979-2026; planets, Pluto and both comets worst ${enforcedWorst.toFixed(2)}° (${worstKey}, limit ${L.default}°)` +
-      `${fails.length ? '; OVER LIMIT: ' + fails.join(', ') : ''}; planted Jupiter +10° ${plantedCaught ? 'caught' : 'MISSED'}${meet}; reported, not enforced: ${reported.join(', ')}`;
+      `${fails.length ? '; OVER LIMIT: ' + fails.join(', ') : ''}; planted Jupiter +10° ${plantedCaught ? 'caught' : 'MISSED'}${meet}${reported.length ? '; reported, not enforced: ' + reported.join(', ') : ''}`;
   } catch (e) { msg = `could not run: ${e}`; }
   console.log('[boundary-sky date]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
 }

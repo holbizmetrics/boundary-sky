@@ -237,13 +237,14 @@
       "parent": "jupiter",
       "semi_major_axis_km": 421700,
       "sidereal_period_days": 1.769138,
-      "mean_anomaly_at_j2000_deg": 17.775,
-      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Io (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 1.44, "1979-03-05 Voyager 1 at Jupiter": 2.12, "1986-02-09 Halley perihelion": 2.41, "1989-08-25 Voyager 2 at Neptune": 1.59, "2026-11-29 today": 1.78}},
+      "mean_anomaly_at_j2000_deg": 335.125,
+      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Io (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 0.0, "1979-03-05 Voyager 1 at Jupiter": 0.31, "1986-02-09 Halley perihelion": 0.51, "1989-08-25 Voyager 2 at Neptune": 0.63, "2026-11-29 today": 0.18}, "refit": "2026-11-29, after the orbit-plane correction"},
       "eccentricity": 0.0041,
-      "inclination_deg": 0.036,
-      "ascending_node_deg": 0,
-      "arg_periapsis_deg": 0,
-      "_angles_note": "node and periapsis set to 0: the orbit is near-circular (e=0.004) and precesses fast under Jupiter's oblateness, so these angles are weakly determined and physically un-pinned in a fixed-element model — they only rotate an almost-round ellipse and do not move the perihelion/aphelion the self-check tests"
+      "inclination_deg": 2.2126,
+      "ascending_node_deg": 336.8524,
+      "arg_periapsis_deg": 66.1649,
+      "orbit_plane_provenance": {"tier": "measured", "source": "JPL Horizons osculating elements of Io (jup365_merged), centre 599, ecliptic J2000, ICRF, at 2000-01-01 12:00 TDB", "correction": "2026-11-29: replaces planet-equator elements (node and periapsis 0) that were drawn in the ecliptic frame; see provenance-log.jsonl"},
+      "_angles_note": "SUPERSEDED 2026-11-29 (node and periapsis now from JPL, see orbit_plane_provenance). Was: node and periapsis set to 0: the orbit is near-circular (e=0.004) and precesses fast under Jupiter's oblateness, so these angles are weakly determined and physically un-pinned in a fixed-element model — they only rotate an almost-round ellipse and do not move the perihelion/aphelion the self-check tests"
     },
     "provenance": {
       "tier": "measured",
@@ -254,7 +255,7 @@
       {
         "what": "elements are referenced to Jupiter's Laplace/equatorial plane but applied directly in the ecliptic frame: the ~3.1° tilt of that plane to Jupiter's orbit (and its node) is omitted, so the moon plane is drawn nearly flat to the ecliptic — off by a few degrees, invisible at this scale. Fixed two-body ellipse, no precession.",
         "tier": "derived-simplification",
-        "correction_path": "full frame transform through Jupiter's pole orientation (Laplace plane → ecliptic); JPL Horizons for precessing elements"
+        "status": "CORRECTED 2026-11-29: the orbit plane now comes from JPL in the ecliptic frame (orbit_plane_provenance); measured error before vs after in provenance-log.jsonl. This note understated it: the plane was off by up to 28 deg (Titan) and 69 deg (Triton), not a few degrees.", "correction_path": "full frame transform through Jupiter's pole orientation (Laplace plane → ecliptic); JPL Horizons for precessing elements"
       }
     ]
   },
@@ -268,13 +269,14 @@
       "parent": "jupiter",
       "semi_major_axis_km": 671034,
       "sidereal_period_days": 3.551181,
-      "mean_anomaly_at_j2000_deg": 212.945,
-      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Europa (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 1.3, "1979-03-05 Voyager 1 at Jupiter": 0.78, "1986-02-09 Halley perihelion": 2.09, "1989-08-25 Voyager 2 at Neptune": 2.58, "2026-11-29 today": 2.5}},
+      "mean_anomaly_at_j2000_deg": 345.385,
+      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Europa (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 0.0, "1979-03-05 Voyager 1 at Jupiter": 1.98, "1986-02-09 Halley perihelion": 0.82, "1989-08-25 Voyager 2 at Neptune": 0.81, "2026-11-29 today": 0.19}, "refit": "2026-11-29, after the orbit-plane correction"},
       "eccentricity": 0.0090,
-      "inclination_deg": 0.466,
-      "ascending_node_deg": 0,
-      "arg_periapsis_deg": 0,
-      "_angles_note": "node and periapsis set to 0 for the same reason as Io: near-circular, fast-precessing, weakly pinned"
+      "inclination_deg": 1.791,
+      "ascending_node_deg": 332.6287,
+      "arg_periapsis_deg": 254.6471,
+      "orbit_plane_provenance": {"tier": "measured", "source": "JPL Horizons osculating elements of Europa (jup365_merged), centre 599, ecliptic J2000, ICRF, at 2000-01-01 12:00 TDB", "correction": "2026-11-29: replaces planet-equator elements (node and periapsis 0) that were drawn in the ecliptic frame; see provenance-log.jsonl"},
+      "_angles_note": "SUPERSEDED 2026-11-29 (node and periapsis now from JPL, see orbit_plane_provenance). Was: node and periapsis set to 0 for the same reason as Io: near-circular, fast-precessing, weakly pinned"
     },
     "provenance": {
       "tier": "measured",
@@ -285,7 +287,7 @@
       {
         "what": "Laplace-plane elements applied in the ecliptic frame (~3.1° tilt + node omitted); fixed two-body ellipse, no precession",
         "tier": "derived-simplification",
-        "correction_path": "full frame transform through Jupiter's pole; JPL Horizons"
+        "status": "CORRECTED 2026-11-29: the orbit plane now comes from JPL in the ecliptic frame (orbit_plane_provenance); measured error before vs after in provenance-log.jsonl. This note understated it: the plane was off by up to 28 deg (Titan) and 69 deg (Triton), not a few degrees.", "correction_path": "full frame transform through Jupiter's pole; JPL Horizons"
       }
     ]
   },
@@ -299,13 +301,14 @@
       "parent": "jupiter",
       "semi_major_axis_km": 1070412,
       "sidereal_period_days": 7.154553,
-      "mean_anomaly_at_j2000_deg": 219.94,
-      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Ganymede (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 1.74, "1979-03-05 Voyager 1 at Jupiter": 0.85, "1986-02-09 Halley perihelion": 1.19, "1989-08-25 Voyager 2 at Neptune": 1.31, "2026-11-29 today": 1.12}},
+      "mean_anomaly_at_j2000_deg": 277.03,
+      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Ganymede (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 0.0, "1979-03-05 Voyager 1 at Jupiter": 0.18, "1986-02-09 Halley perihelion": 0.17, "1989-08-25 Voyager 2 at Neptune": 0.08, "2026-11-29 today": 0.17}, "refit": "2026-11-29, after the orbit-plane correction"},
       "eccentricity": 0.0013,
-      "inclination_deg": 0.177,
-      "ascending_node_deg": 0,
-      "arg_periapsis_deg": 0,
-      "_angles_note": "node and periapsis set to 0: near-circular (e=0.001), weakly pinned"
+      "inclination_deg": 2.2141,
+      "ascending_node_deg": 343.1728,
+      "arg_periapsis_deg": 319.8078,
+      "orbit_plane_provenance": {"tier": "measured", "source": "JPL Horizons osculating elements of Ganymede (jup365_merged), centre 599, ecliptic J2000, ICRF, at 2000-01-01 12:00 TDB", "correction": "2026-11-29: replaces planet-equator elements (node and periapsis 0) that were drawn in the ecliptic frame; see provenance-log.jsonl"},
+      "_angles_note": "SUPERSEDED 2026-11-29 (node and periapsis now from JPL, see orbit_plane_provenance). Was: node and periapsis set to 0: near-circular (e=0.001), weakly pinned"
     },
     "provenance": {
       "tier": "measured",
@@ -316,7 +319,7 @@
       {
         "what": "Laplace-plane elements applied in the ecliptic frame (~3.1° tilt + node omitted); fixed two-body ellipse, no precession",
         "tier": "derived-simplification",
-        "correction_path": "full frame transform through Jupiter's pole; JPL Horizons"
+        "status": "CORRECTED 2026-11-29: the orbit plane now comes from JPL in the ecliptic frame (orbit_plane_provenance); measured error before vs after in provenance-log.jsonl. This note understated it: the plane was off by up to 28 deg (Titan) and 69 deg (Triton), not a few degrees.", "correction_path": "full frame transform through Jupiter's pole; JPL Horizons"
       }
     ]
   },
@@ -330,13 +333,14 @@
       "parent": "jupiter",
       "semi_major_axis_km": 1882700,
       "sidereal_period_days": 16.689018,
-      "mean_anomaly_at_j2000_deg": 79.21,
-      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Callisto (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 1.78, "1979-03-05 Voyager 1 at Jupiter": 0.45, "1986-02-09 Halley perihelion": 1.86, "1989-08-25 Voyager 2 at Neptune": 1.77, "2026-11-29 today": 1.74}},
+      "mean_anomaly_at_j2000_deg": 85.125,
+      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Callisto (jup365_merged), ecliptic J2000, centre 500@599", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 0.0, "1979-03-05 Voyager 1 at Jupiter": 0.26, "1986-02-09 Halley perihelion": 0.1, "1989-08-25 Voyager 2 at Neptune": 0.09, "2026-11-29 today": 0.19}, "refit": "2026-11-29, after the orbit-plane correction"},
       "eccentricity": 0.0074,
-      "inclination_deg": 0.192,
-      "ascending_node_deg": 0,
-      "arg_periapsis_deg": 0,
-      "_angles_note": "node and periapsis set to 0: near-circular, weakly pinned"
+      "inclination_deg": 2.0169,
+      "ascending_node_deg": 337.9426,
+      "arg_periapsis_deg": 16.1269,
+      "orbit_plane_provenance": {"tier": "measured", "source": "JPL Horizons osculating elements of Callisto (jup365_merged), centre 599, ecliptic J2000, ICRF, at 2000-01-01 12:00 TDB", "correction": "2026-11-29: replaces planet-equator elements (node and periapsis 0) that were drawn in the ecliptic frame; see provenance-log.jsonl"},
+      "_angles_note": "SUPERSEDED 2026-11-29 (node and periapsis now from JPL, see orbit_plane_provenance). Was: node and periapsis set to 0: near-circular, weakly pinned"
     },
     "provenance": {
       "tier": "measured",
@@ -347,7 +351,7 @@
       {
         "what": "Laplace-plane elements applied in the ecliptic frame (~3.1° tilt + node omitted); fixed two-body ellipse, no precession",
         "tier": "derived-simplification",
-        "correction_path": "full frame transform through Jupiter's pole; JPL Horizons"
+        "status": "CORRECTED 2026-11-29: the orbit plane now comes from JPL in the ecliptic frame (orbit_plane_provenance); measured error before vs after in provenance-log.jsonl. This note understated it: the plane was off by up to 28 deg (Titan) and 69 deg (Triton), not a few degrees.", "correction_path": "full frame transform through Jupiter's pole; JPL Horizons"
       }
     ]
   },
@@ -390,13 +394,14 @@
       "parent": "saturn",
       "semi_major_axis_km": 1221870,
       "sidereal_period_days": 15.945,
-      "mean_anomaly_at_j2000_deg": 138.88,
-      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Titan (sat441l), ecliptic J2000, centre 500@699", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 14.18, "1979-03-05 Voyager 1 at Jupiter": 22.88, "1986-02-09 Halley perihelion": 25.04, "1989-08-25 Voyager 2 at Neptune": 27.92, "2026-11-29 today": 28.01}},
+      "mean_anomaly_at_j2000_deg": 163.43,
+      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Titan (sat441l), ecliptic J2000, centre 500@699", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 0.0, "1979-03-05 Voyager 1 at Jupiter": 4.13, "1986-02-09 Halley perihelion": 3.3, "1989-08-25 Voyager 2 at Neptune": 2.24, "2026-11-29 today": 6.72}, "refit": "2026-11-29, after the orbit-plane correction"},
       "eccentricity": 0.0288,
-      "inclination_deg": 0.34854,
-      "ascending_node_deg": 0,
-      "arg_periapsis_deg": 0,
-      "_angles_note": "node and periapsis set to 0: the orbit precesses under Saturn's oblateness and these angles are weakly pinned in a fixed-element model — they rotate the ellipse but do not move the perihelion/aphelion the self-check tests"
+      "inclination_deg": 27.7183,
+      "ascending_node_deg": 169.2392,
+      "arg_periapsis_deg": 164.4091,
+      "orbit_plane_provenance": {"tier": "measured", "source": "JPL Horizons osculating elements of Titan (sat441l), centre 699, ecliptic J2000, ICRF, at 2000-01-01 12:00 TDB", "correction": "2026-11-29: replaces planet-equator elements (node and periapsis 0) that were drawn in the ecliptic frame; see provenance-log.jsonl"},
+      "_angles_note": "SUPERSEDED 2026-11-29 (node and periapsis now from JPL, see orbit_plane_provenance). Was: node and periapsis set to 0: the orbit precesses under Saturn's oblateness and these angles are weakly pinned in a fixed-element model — they rotate the ellipse but do not move the perihelion/aphelion the self-check tests"
     },
     "provenance": {
       "tier": "measured",
@@ -407,7 +412,7 @@
       {
         "what": "elements referenced to Saturn's Laplace/equatorial plane are applied directly in the ecliptic frame: the plane's tilt to Saturn's orbit (and its node) is omitted, so the orbit is drawn a few degrees off — invisible at this scale; fixed two-body ellipse, no precession; the orange atmospheric haze is not rendered (the sphere is a bare ~2575 km point)",
         "tier": "derived-simplification",
-        "correction_path": "full frame transform through Saturn's pole orientation; JPL Horizons for precessing elements"
+        "status": "CORRECTED 2026-11-29: the orbit plane now comes from JPL in the ecliptic frame (orbit_plane_provenance); measured error before vs after in provenance-log.jsonl. This note understated it: the plane was off by up to 28 deg (Titan) and 69 deg (Triton), not a few degrees.", "correction_path": "full frame transform through Saturn's pole orientation; JPL Horizons for precessing elements"
       }
     ]
   },
@@ -480,13 +485,14 @@
       "parent": "neptune",
       "semi_major_axis_km": 354759,
       "sidereal_period_days": 5.876854,
-      "mean_anomaly_at_j2000_deg": 213.255,
-      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Triton (nep098_merged), ecliptic J2000, centre 500@899", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 59.81, "1979-03-05 Voyager 1 at Jupiter": 68.81, "1986-02-09 Halley perihelion": 63.89, "1989-08-25 Voyager 2 at Neptune": 66.59, "2026-11-29 today": 35.81}},
+      "mean_anomaly_at_j2000_deg": 343.455,
+      "mean_anomaly_provenance": {"tier": "derived", "from": "JPL Horizons position of Triton (nep098_merged), ecliptic J2000, centre 500@899", "how": "the mean anomaly at J2000 that puts this file's fixed ellipse at JPL's ecliptic longitude, fitted at J2000.0 (2000-01-01 12:00 TDB); nothing else fitted", "measured_error_deg": {"J2000": 0.0, "1979-03-05 Voyager 1 at Jupiter": 0.85, "1986-02-09 Halley perihelion": 1.34, "1989-08-25 Voyager 2 at Neptune": 0.8, "2026-11-29 today": 4.79}, "refit": "2026-11-29, after the orbit-plane correction"},
       "eccentricity": 0.000016,
-      "inclination_deg": 156.885,
-      "ascending_node_deg": 0,
-      "arg_periapsis_deg": 0,
-      "_angles_note": "node and periapsis set to 0: the orbit is essentially a perfect circle (e=0.000016), so periapsis is undefined and node weakly pinned — neither moves the a(1∓e) the self-check tests"
+      "inclination_deg": 130.2614,
+      "ascending_node_deg": 215.8591,
+      "arg_periapsis_deg": 91.1714,
+      "orbit_plane_provenance": {"tier": "measured", "source": "JPL Horizons osculating elements of Triton (nep098_merged), centre 899, ecliptic J2000, ICRF, at 2000-01-01 12:00 TDB", "correction": "2026-11-29: replaces planet-equator elements (node and periapsis 0) that were drawn in the ecliptic frame; see provenance-log.jsonl"},
+      "_angles_note": "SUPERSEDED 2026-11-29 (node and periapsis now from JPL, see orbit_plane_provenance). Was: node and periapsis set to 0: the orbit is essentially a perfect circle (e=0.000016), so periapsis is undefined and node weakly pinned — neither moves the a(1∓e) the self-check tests"
     },
     "provenance": {
       "tier": "measured",
@@ -497,7 +503,7 @@
       {
         "what": "elements referenced to Neptune's Laplace/equatorial plane applied directly in the ecliptic frame (plane tilt + node omitted); fixed two-body circle, no precession; nitrogen geysers and cantaloupe terrain not rendered (bare ~1353 km sphere)",
         "tier": "derived-simplification",
-        "correction_path": "full frame transform through Neptune's pole orientation; JPL Horizons"
+        "status": "CORRECTED 2026-11-29: the orbit plane now comes from JPL in the ecliptic frame (orbit_plane_provenance); measured error before vs after in provenance-log.jsonl. This note understated it: the plane was off by up to 28 deg (Titan) and 69 deg (Triton), not a few degrees.", "correction_path": "full frame transform through Neptune's pole orientation; JPL Horizons"
       }
     ]
   },

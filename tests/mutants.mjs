@@ -45,4 +45,6 @@ export const MUTANTS = [
     edits: { 'index.html': sub("btn.addEventListener('click', () => { userPaused = !userPaused; });", '') } },
   { name: 'time bar back at the top right on the phone (covers the panel)', caughtBy: 't-date.mjs',
     edits: { 'index.html': sub('  if (innerWidth <= 600) {\n    const open', '  if (false) {\n    const open') } },
+  { name: "Titan's old planet-equator orbit plane put back", caughtBy: 't-selfchecks.mjs',
+    edits: { 'data/bodies.json': sub('"inclination_deg": 27.7183,', '"inclination_deg": 0.34854,') } },
 ];

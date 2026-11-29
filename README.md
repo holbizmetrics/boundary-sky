@@ -61,9 +61,10 @@ Ctrl/Alt/Cmd held, so browser shortcuts keep working.
 The sky opens at **today's date** (top: ⏸/▶, a date field, **now**). Every orbit's starting point is
 fitted to JPL Horizons (each body's `mean_anomaly_at_j2000_deg`, with its source and its measured error
 on five dates in `bodies.json`). Measured against JPL from 1979 to 2026: planets, Pluto and both comets
-within 0.27°; Ceres within 2.5° and the Moon within 11° (bodies a fixed ellipse cannot follow);
-**Titan and Triton are wrong by tens of degrees** because their orbit planes in the data are off (a
-known error, reported by the page's own check, to be corrected). On Voyager 1's flyby day, 5 March 1979,
+within 0.27°; the Galilean moons within 2°; Ceres within 2.5° and the Moon within 11° (bodies a
+fixed ellipse cannot follow). Titan and Triton are within 6.7° and 4.8° since their orbit planes were
+**corrected on 2026-11-29**: they had been drawn up to 28° and 69° off (planet-equator elements used in
+the ecliptic frame; the record is in `provenance-log.jsonl`). On Voyager 1's flyby day, 5 March 1979,
 the probe passes the app's Jupiter at 1.7 million km (JPL: 0.35).
 
 ## Tests
