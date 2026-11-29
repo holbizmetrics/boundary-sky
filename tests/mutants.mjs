@@ -25,4 +25,6 @@ export const MUTANTS = [
     edits: { 'borisov.html': sub('R.hidden = false;', '') } },
   { name: 'a self-check stops printing (station)', caughtBy: 't-selfchecks.mjs',
     edits: { 'index.html': sub("console.log('[boundary-sky station]',", "(() => {})('[boundary-sky station]',") } },
+  { name: 'reset no longer stops the leftover glide', caughtBy: 't-reset.mjs',
+    edits: { 'index.html': sub('controls.enableDamping = false; controls.update(); controls.enableDamping = damp;', 'void damp;') } },
 ];

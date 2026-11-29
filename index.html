@@ -1181,6 +1181,11 @@ renderer.setAnimationLoop(() => {
   const onStation = station.deployed && station.view !== 'body';
   const f = onStation ? stMesh.position : sys[focusKey].mesh.position;
   if (firstFrame) {
+    // Stop any leftover glide from a drag or swipe FIRST (damping momentum). Without this,
+    // a reset set the view and the glide then carried it away again, so reset could look
+    // like it did nothing (S10 report, 2026-11-29). Flushing with damping off applies the
+    // leftover once, before the camera is re-seated, so it cannot move the new view.
+    const damp = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = damp;
     const d = onStation ? stationDistance() : focusDistance(focusKey);
     controls.target.copy(f);
     if (onStation && station.view === 'inside') camera.position.copy(f).add(new THREE.Vector3(0, 0, STATION_EYE));
