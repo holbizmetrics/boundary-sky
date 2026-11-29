@@ -1,6 +1,8 @@
 {
   "sun": {
     "name": "Sun",
+    "gm_km3_s2": 132712440041.93938,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM, km^3/s^2 = 132712440041.93938", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 695700.0,
     "color": "#fff4d6",
     "provenance": {
@@ -19,6 +21,8 @@
   },
   "earth": {
     "name": "Earth",
+    "gm_km3_s2": 398600.435436,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM, km^3/s^2 = 398600.435436", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 6371.0,
     "rotation_period_hours": 23.9345,
     "color": "#2e6fbb",
@@ -48,6 +52,8 @@
   },
   "moon": {
     "name": "Moon",
+    "gm_km3_s2": 4902.800066,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "Radius (IAU), km = 1737.4 GM, km^3/s^2 = 4902.800066", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 1737.4,
     "color": "#b8b4ab",
     "orbit": {
@@ -90,6 +96,8 @@
   },
   "mercury": {
     "name": "Mercury",
+    "gm_km3_s2": 22031.86855,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 22031.86855", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 2439.7,
     "color": "#8a8680",
     "orbit": {
@@ -128,6 +136,8 @@
   },
   "venus": {
     "name": "Venus",
+    "gm_km3_s2": 324858.592,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 324858.592", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 6051.8,
     "color": "#d9c391",
     "orbit": {
@@ -153,6 +163,8 @@
   },
   "mars": {
     "name": "Mars",
+    "gm_km3_s2": 42828.375662,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 42828.375662", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 3389.5,
     "color": "#c1592e",
     "orbit": {
@@ -178,6 +190,8 @@
   },
   "jupiter": {
     "name": "Jupiter",
+    "gm_km3_s2": 126686531.9,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 126686531.9", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 69911,
     "color": "#c8a678",
     "orbit": {
@@ -203,6 +217,8 @@
   },
   "io": {
     "name": "Io",
+    "gm_km3_s2": 5959.9155,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 5959.9155", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 1821.6,
     "color": "#c9b458",
     "orbit": {
@@ -230,6 +246,8 @@
   },
   "europa": {
     "name": "Europa",
+    "gm_km3_s2": 3202.7121,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 3202.7121", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 1560.8,
     "color": "#d7dae0",
     "orbit": {
@@ -257,6 +275,8 @@
   },
   "ganymede": {
     "name": "Ganymede",
+    "gm_km3_s2": 9887.8328,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 9887.8328", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 2634.1,
     "color": "#8a7f76",
     "orbit": {
@@ -284,6 +304,8 @@
   },
   "callisto": {
     "name": "Callisto",
+    "gm_km3_s2": 7179.2834,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 7179.2834", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 2410.3,
     "color": "#6b6560",
     "orbit": {
@@ -311,6 +333,8 @@
   },
   "saturn": {
     "name": "Saturn",
+    "gm_km3_s2": 37931206.234,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 37931206.234", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 58232,
     "color": "#d8c9a3",
     "orbit": {
@@ -336,6 +360,8 @@
   },
   "titan": {
     "name": "Titan",
+    "gm_km3_s2": 8978.14,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 8978.14", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 2574.7,
     "color": "#d9a066",
     "orbit": {
@@ -363,6 +389,8 @@
   },
   "uranus": {
     "name": "Uranus",
+    "gm_km3_s2": 5793950.6103,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 5793950.6103", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 25362,
     "color": "#9fd6d2",
     "orbit": {
@@ -388,6 +416,8 @@
   },
   "neptune": {
     "name": "Neptune",
+    "gm_km3_s2": 6835099.97,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 6835099.97", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 24622,
     "color": "#4f7ce0",
     "orbit": {
@@ -414,6 +444,8 @@
   },
   "triton": {
     "name": "Triton",
+    "gm_km3_s2": 1428.495,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (km^3/s^2) = 1428.495", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 1353.4,
     "color": "#c9a9a0",
     "orbit": {
@@ -441,6 +473,8 @@
   },
   "ceres": {
     "name": "Ceres",
+    "gm_km3_s2": 62.6284,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM= 62.6284", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 469.7,
     "color": "#a8a29a",
     "orbit": {
@@ -467,6 +501,8 @@
   },
   "pluto": {
     "name": "Pluto",
+    "gm_km3_s2": 869.326,
+    "gm_provenance": {"tier": "measured", "source": "JPL Horizons API body header (OBJ_DATA), fetched 2026-11-29", "line": "GM (planet) km^3/s^2 = 869.326", "check": "with its parent's GM, Kepler's third law reproduces this body's sidereal period in this file within 1% (all 17 bodies: worst 0.62%, Neptune); checked on every page load"},
     "radius_km": 1188.3,
     "color": "#c9b8a8",
     "orbit": {

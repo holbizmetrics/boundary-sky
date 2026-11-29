@@ -42,6 +42,9 @@
   #keys-help[hidden] { display: none; }
   #keys-help kbd { display: inline-block; min-width: 18px; text-align: center; padding: 0 4px; margin-right: 6px;
                border: 1px solid #4a5a72; border-radius: 4px; background: #16202e; color: #e8eef6; font-family: inherit; }
+  .stb { margin: 2px 4px 2px 0; background: #16202e; color: #e8eef6; border: 1px solid #2a3a52;
+         border-radius: 4px; padding: 3px 8px; cursor: pointer; }
+  #labels .lbl.st { color: #7fe0a7; }
   #scale-hint { position: fixed; left: 10px; right: 10px; color: #cfd8e3; font-size: 12px;
                 background: rgba(10,14,22,0.75); padding: 4px 8px; border-radius: 6px; }
   #scale-hint[hidden] { display: none; }
@@ -119,6 +122,24 @@
     smaller than a pixel still shows where it is. Moons are named when the camera rides with
     their planet.</div>
   </label>
+  <details id="station-panel" style="margin-top:8px">
+    <summary>station: a viewpoint you can place</summary>
+    <div class="note">A lab you can put anywhere and look out from. It is a <b>viewpoint, drawn as a
+      dot</b>: not to scale and not a physical object, so placing it costs nothing.
+      <a href="station.html" style="color:#9fc1e8">How it works</a></div>
+    <label>deploy <select id="st-where">
+      <option value="orbit">in orbit around…</option>
+      <option value="here">here: where the camera is now</option>
+    </select></label>
+    <label id="st-orbit-row">around <select id="st-body"></select>
+      at <input id="st-radius" type="number" min="1" step="any" style="width:96px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> km from its centre</label>
+    <div style="margin-top:6px">
+      <button id="st-deploy" class="stb">deploy</button>
+      <button id="st-view" class="stb">view: off</button>
+      <button id="st-remove" class="stb">take off</button>
+    </div>
+    <div class="note" id="st-status">No station deployed.</div>
+  </details>
   <details>
     <summary>provenance (every body declares itself)</summary>
     <div id="bodies-panel">loading data/bodies.json…</div>
@@ -148,6 +169,8 @@
   <div><kbd>Shift</kbd> + arrows: pan</div>
   <div><kbd>R</kbd> reset view &nbsp; <kbd>L</kbd> labels &nbsp; <kbd>X</kbd> radii ×20 &nbsp; <kbd>D</kbd> distance ladder</div>
   <div><kbd>[</kbd><kbd>]</kbd> slower / faster time &nbsp; <kbd>Space</kbd> pause</div>
+  <div><kbd>G</kbd> go to the body nearest the mouse (or double-click / double-tap / middle-click it)</div>
+  <div><kbd>V</kbd> station view: off → outside → inside</div>
   <div><kbd>?</kbd> show / hide this list &nbsp; <kbd>Esc</kbd> close</div>
 </div>
 <div id="scale-hint" hidden>The planets are on these orbits, but smaller than a pixel here. Switch on <b>radii ×20</b> (☰) to see them.</div>
@@ -765,6 +788,16 @@ function updateLabels() {
   const keys = Object.keys(sys).filter(labelWanted).sort((a, b) => LABEL_PRIORITY(a) - LABEL_PRIORITY(b));
   const placed = [], W = innerWidth, H = innerHeight, why = {};
   for (const key of Object.keys(labelEls)) labelEls[key].style.display = 'none';
+  if (station.deployed && stMesh.visible) {                    // the station's label goes first
+    stMesh.getWorldPosition(_v); _v.project(camera);
+    const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
+    if (_v.z <= 1 && _v.z >= -1 && x >= 0 && x <= W && y >= 0 && y <= H) {
+      let e = labelEls.__station;
+      if (!e) { e = labelEls.__station = document.createElement('div'); e.className = 'lbl st';
+        e.textContent = 'Station (viewpoint)'; labelLayer.appendChild(e); }
+      e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = ''; placed.push([x, y]); why.__station = 'shown';
+    }
+  }
   for (const key of keys) {
     sys[key].mesh.getWorldPosition(_v); _v.project(camera);
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; continue; }
@@ -848,6 +881,184 @@ document.getElementById('rate-select').addEventListener('change', e => {
     `(${shapeOK ? 'OK — a, e, i untouched' : 'FAIL'})`);
 }
 
+// ---- station, step 1 (operator, 2026-11-29): a movable viewpoint with a lab ------
+// A VIEWPOINT, not a physical object: it is drawn as a dot (not to scale) and moving it
+// costs nothing. In orbit it moves at the speed gravity sets: period 2*pi*sqrt(r^3/GM),
+// with GM from JPL Horizons (data/bodies.json gm_km3_s2), checked below on every load.
+// Circular orbit, drawn in the ecliptic plane through the body's centre (a simplification,
+// said on station.html). Hidden in the distance-ladder view, whose log radius would put it
+// somewhere false.
+const STATION_EYE = 0.001;                  // inside: the eye sits 1 km behind the station point
+const station = { deployed: false, mode: null, parent: null, rKm: 0, periodDays: 0, t0: 0, fixedKm: null, view: 'body' };
+const GM = key => (sys[key] && sys[key].data.gm_km3_s2) || null;
+const stationPeriodDays = (parentKey, rKm) => 2 * Math.PI * Math.sqrt(rKm ** 3 / GM(parentKey)) / 86400;
+function stationPosKm(st, t) {
+  if (st.mode === 'here') return st.fixedKm;
+  const p = bodyPosKm(st.parent, t), a = 2 * Math.PI * (t - st.t0) / st.periodDays;
+  return { x: p.x + st.rKm * Math.cos(a), y: p.y, z: p.z + st.rKm * Math.sin(a) };
+}
+const stMesh = new THREE.Points(
+  new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
+  new THREE.PointsMaterial({ color: 0x7fe0a7, size: 7, sizeAttenuation: false }));
+stMesh.visible = false; scene.add(stMesh);
+const stRing = (() => {
+  const pts = []; for (let k = 0; k <= 128; k++) { const a = k / 128 * 2 * Math.PI; pts.push(Math.cos(a), 0, Math.sin(a)); }
+  const g = new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(pts), 3));
+  return new THREE.Line(g, new THREE.LineBasicMaterial({ color: 0x7fe0a7, transparent: true, opacity: 0.45 }));
+})();
+stRing.visible = false; scene.add(stRing);
+
+const stWhere = document.getElementById('st-where'), stBody = document.getElementById('st-body');
+const stRadius = document.getElementById('st-radius'), stStatus = document.getElementById('st-status');
+const stViewBtn = document.getElementById('st-view');
+for (const key of Object.keys(sys)) if (GM(key)) {
+  const o = document.createElement('option'); o.value = key; o.textContent = sys[key].data.name; stBody.appendChild(o);
+}
+const defaultRadius = k => Math.round(sys[k].data.radius_km * 3);
+stBody.value = 'earth'; stRadius.value = defaultRadius('earth');
+stBody.addEventListener('change', () => { stRadius.value = defaultRadius(stBody.value); });
+stWhere.addEventListener('change', () => {
+  document.getElementById('st-orbit-row').style.display = stWhere.value === 'orbit' ? '' : 'none'; });
+
+function applyStationView() {
+  const inside = station.deployed && station.view === 'inside';
+  controls.minDistance = inside ? STATION_EYE : 0;
+  controls.maxDistance = inside ? STATION_EYE : Infinity;
+  controls.enableZoom = controls.enablePan = !inside;
+  stViewBtn.textContent = !station.deployed || station.view === 'body' ? 'view: off'
+    : station.view === 'outside' ? 'view: outside' : 'view: inside';
+  firstFrame = true;
+}
+document.getElementById('st-deploy').addEventListener('click', () => {
+  if (ladderMode) { stStatus.textContent = 'Switch off the distance-ladder view first: the station lives in the true-scale sky.'; return; }
+  if (stWhere.value === 'here') {
+    Object.assign(station, { mode: 'here', parent: null, fixedKm: {
+      x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT } });
+  } else {
+    const k = stBody.value, r = parseFloat(stRadius.value), R = sys[k].data.radius_km;
+    if (!(r > R)) { stStatus.textContent = `That is inside ${sys[k].data.name}: the radius must be more than ${R.toLocaleString('en')} km, its own radius.`; return; }
+    Object.assign(station, { mode: 'orbit', parent: k, rKm: r, periodDays: stationPeriodDays(k, r), t0: simDays });
+  }
+  station.deployed = true;
+  if (station.view === 'body') station.view = 'outside';
+  applyStationView();
+});
+stViewBtn.addEventListener('click', () => {
+  if (!station.deployed) { stStatus.textContent = 'Deploy the station first.'; return; }
+  if (ladderMode) { stStatus.textContent = 'The station is hidden in the distance-ladder view.'; return; }
+  station.view = { body: 'outside', outside: 'inside', inside: 'body' }[station.view];
+  applyStationView();
+});
+document.getElementById('st-remove').addEventListener('click', () => {
+  station.deployed = false; station.view = 'body';
+  stMesh.visible = stRing.visible = false; stStatus.textContent = 'No station deployed.';
+  applyStationView();
+});
+focusSel.addEventListener('change', () => { if (station.view !== 'body') { station.view = 'body'; applyStationView(); } });
+
+function stationStatus() {
+  if (station.mode === 'here') {
+    const p = station.fixedKm, au = Math.hypot(p.x, p.y, p.z) / 149597870.7;
+    return `Station fixed in space, ${au.toFixed(au < 10 ? 3 : 1)} AU from the Sun.`;
+  }
+  const b = sys[station.parent].data, P = station.periodDays;
+  const per = P < 1 ? `${(P * 24).toFixed(2)} hours` : `${P.toFixed(2)} days`;
+  return `Station in orbit around ${b.name}, ${Math.round(station.rKm).toLocaleString('en')} km from its centre ` +
+    `(${Math.round(station.rKm - b.radius_km).toLocaleString('en')} km above the surface): one orbit every ${per}, from ${b.name}'s GM (JPL).`;
+}
+function stationFrame(t) {
+  if (!station.deployed) return;
+  if (ladderMode) {
+    stMesh.visible = stRing.visible = false;
+    if (station.view !== 'body') { station.view = 'body'; applyStationView(); }
+    return;
+  }
+  const p = stationPosKm(station, t);
+  stMesh.position.set(u(p.x), u(p.y), u(p.z));
+  stMesh.visible = station.view !== 'inside';
+  if (station.mode === 'orbit') {
+    stRing.position.copy(sys[station.parent].mesh.position); stRing.scale.setScalar(u(station.rKm)); stRing.visible = true;
+  } else stRing.visible = false;
+  const msg = stationStatus(); if (stStatus.textContent !== msg) stStatus.textContent = msg;
+}
+const stationDistance = () => station.mode === 'orbit' ? Math.max(1, u(station.rKm) * 3) : 300;
+
+// ---- go to a body: double-click / double-tap / middle-click / G (operator, 2026-11-29) ----
+// Picks by SCREEN position, the same projection the labels use, so a body smaller than a
+// pixel is as easy to reach as a big one.
+const lastPointer = { x: innerWidth / 2, y: innerHeight / 2 };
+function nearestOnScreen(px, py, maxPx = 40) {
+  const W = innerWidth, H = innerHeight, v = new THREE.Vector3();
+  let best = null, bd = maxPx;
+  const consider = (key, obj) => {
+    obj.getWorldPosition(v); v.project(camera);
+    if (v.z > 1 || v.z < -1) return;
+    const d = Math.hypot((v.x + 1) / 2 * W - px, (1 - v.y) / 2 * H - py);
+    if (d < bd) { bd = d; best = key; }
+  };
+  for (const key of Object.keys(sys)) if (sys[key].mesh.visible !== false) consider(key, sys[key].mesh);
+  if (station.deployed && stMesh.visible) consider('__station', stMesh);
+  return best;
+}
+function goNearest(px, py) {
+  const key = nearestOnScreen(px, py);
+  if (!key) return null;
+  if (key === '__station') { station.view = 'outside'; applyStationView(); return key; }
+  if (station.view !== 'body') { station.view = 'body'; applyStationView(); }
+  focusSel.value = key; focusSel.dispatchEvent(new Event('change'));
+  return key;
+}
+window.boundarySkyGo = goNearest;            // for tests
+{
+  let down = null, lastTap = null;
+  const el = renderer.domElement;
+  el.addEventListener('pointermove', e => { lastPointer.x = e.clientX; lastPointer.y = e.clientY; });
+  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; });
+  el.addEventListener('pointerup', e => {
+    if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }   // a drag, not a tap
+    const now = performance.now();
+    if (down.b === 1) goNearest(e.clientX, e.clientY);                                            // middle-click
+    else if (down.b === 0) {
+      if (lastTap && now - lastTap.t < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+        goNearest(e.clientX, e.clientY); lastTap = null;                                           // double-click / double-tap
+      } else lastTap = { x: e.clientX, y: e.clientY, t: now };
+    }
+    down = null;
+  });
+}
+
+// ---- decidable self-check for the STATION: each arm can fail ----------------
+{
+  // (1) GM from JPL vs the app's own measured periods: Kepler's third law within 1%
+  let worst = 0, n = 0;
+  for (const [k, s] of Object.entries(sys)) {
+    if (!s.el || !GM(k) || !GM(s.el.parent)) continue;
+    const P = 2 * Math.PI * Math.sqrt(s.el.a ** 3 / (GM(s.el.parent) + GM(k))) / 86400;
+    worst = Math.max(worst, Math.abs(P - s.el.T) / s.el.T); n++;
+  }
+  // planted negative: Earth's GM x10 must break the Moon's period by far more than 1%
+  const planted = 2 * Math.PI * Math.sqrt(sys.moon.el.a ** 3 / (GM('earth') * 10 + GM('moon'))) / 86400;
+  const plantedCaught = Math.abs(planted - sys.moon.el.T) / sys.moon.el.T > 0.01;
+  // (2) orbit geometry: around Earth at 20,000 km the distance stays put, a quarter period = 90 deg
+  const st = { mode: 'orbit', parent: 'earth', rKm: 20000, periodDays: stationPeriodDays('earth', 20000), t0: 0 };
+  let distErr = 0, quarter = 0;
+  for (const t of [0, st.periodDays / 4, 10.3, 200]) {
+    posCache.clear();
+    const p = stationPosKm(st, t), e = bodyPosKm('earth', t);
+    distErr = Math.max(distErr, Math.abs(Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z) - 20000));
+    if (t === st.periodDays / 4) quarter = Math.atan2(p.z - e.z, p.x - e.x) * 180 / Math.PI;
+  }
+  // (3) negative: a station fixed 'here' does NOT ride along with Earth
+  posCache.clear(); const e0 = bodyPosKm('earth', 0); const fixed = { mode: 'here', fixedKm: { ...e0 } };
+  posCache.clear(); const e30 = bodyPosKm('earth', 30); const f30 = stationPosKm(fixed, 30);
+  const fixedStays = Math.hypot(f30.x - e30.x, f30.y - e30.y, f30.z - e30.z) > 1e6;
+  posCache.clear();
+  const ok = n >= 15 && worst < 0.01 && plantedCaught && distErr < 1e-3 && Math.abs(quarter - 90) < 0.01 && fixedStays;
+  console.log('[boundary-sky station]', `self-check ${ok ? 'PASS' : 'FAIL'} — GM vs measured periods: ${n} bodies, ` +
+    `worst ${(worst * 100).toFixed(2)}% (limit 1%); planted Earth GM x10 ${plantedCaught ? 'caught' : 'MISSED'}; ` +
+    `orbit radius drift ${distErr.toExponential(1)} km, quarter period ${quarter.toFixed(4)} deg; fixed point stays put ${fixedStays}`);
+}
+
 // ---- keyboard controls (operator, 2026-11-29: "control zoom level ... ALSO with keys") ----
 // Mouse and touch are untouched; keys act on the SAME state (OrbitControls' camera and
 // target, the panel's own checkboxes and rate list), so nothing here is a second source of
@@ -877,6 +1088,7 @@ window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.targ
     camera.position.copy(controls.target).add(offset.setFromSpherical(sph));
   };
   const pan = (dx, dy) => {                 // shift camera AND target, like a two-finger drag
+    if (!controls.enablePan) return;        // inside the station the eye stays on the station
     const step = camera.position.distanceTo(controls.target) * 0.05;
     right.setFromMatrixColumn(camera.matrix, 0).multiplyScalar(dx * step);
     up.setFromMatrixColumn(camera.matrix, 1).multiplyScalar(dy * step);
@@ -905,6 +1117,8 @@ window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.targ
       'd': () => toggle('ladder-toggle'), 'D': () => toggle('ladder-toggle'),
       '[': () => stepRate(-1), ']': () => stepRate(1),
       ' ': () => { userPaused = !userPaused; },
+      'v': () => toggle('st-view'), 'V': () => toggle('st-view'),
+      'g': () => goNearest(lastPointer.x, lastPointer.y), 'G': () => goNearest(lastPointer.x, lastPointer.y),
       '?': () => { help.hidden = !help.hidden; },
       'Escape': () => { help.hidden = true; },
     };
@@ -963,11 +1177,14 @@ renderer.setAnimationLoop(() => {
     }
   }
 
-  const f = sys[focusKey].mesh.position;
+  stationFrame(simDays);
+  const onStation = station.deployed && station.view !== 'body';
+  const f = onStation ? stMesh.position : sys[focusKey].mesh.position;
   if (firstFrame) {
-    const d = focusDistance(focusKey);
+    const d = onStation ? stationDistance() : focusDistance(focusKey);
     controls.target.copy(f);
-    camera.position.copy(f).add(new THREE.Vector3(0, d * 0.27, d));
+    if (onStation && station.view === 'inside') camera.position.copy(f).add(new THREE.Vector3(0, 0, STATION_EYE));
+    else camera.position.copy(f).add(new THREE.Vector3(0, d * 0.27, d));
     prevFocus.copy(f);
     firstFrame = false;
   } else {
@@ -995,7 +1212,7 @@ renderer.setAnimationLoop(() => {
       pr += ` · ${s.data.name} m=${s.pulseMag.toFixed(2)} ` +
             `(${s.data.pulsation.mag_bright}–${s.data.pulsation.mag_faint}, ${s.data.pulsation.period_days} d)`;
   clockEl.textContent =
-    (userPaused ? '⏸ paused (Space) · ' : '') + `sim day ${simDays.toFixed(1)} · Earth year ${(simDays / sys.earth.el.T).toFixed(2)} · ` +
+    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + `sim day ${simDays.toFixed(1)} · Earth year ${(simDays / sys.earth.el.T).toFixed(2)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;
