@@ -1,0 +1,34 @@
+name: CI — browser tests
+
+# Runs the whole browser suite and the mutant check on every PR and every branch push.
+# It reports pass/fail; master deploys are handled (and gated) by deploy.yml.
+
+on:
+  push:
+    branches-ignore: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Playwright (Chromium) and three.js, pinned to the versions the tests were written against
+        run: |
+          npm init -y >/dev/null
+          npm install --no-save playwright@1.63.0 three@0.160.0
+          npx playwright install --with-deps chromium
+      - name: Browser tests (every page, every self-check, phone and desktop sizes)
+        run: node tests/run.mjs
+      # A test that only ever passes has been shown to run, not to work: each planted
+      # bug must turn the test aimed at it red.
+      - name: Mutants (each planted bug must be caught)
+        run: node tests/run.mjs --mutants
