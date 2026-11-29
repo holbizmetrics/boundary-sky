@@ -25,7 +25,8 @@ export default async ({ browser, base }) => {
   out.push(check('] makes time faster', (await V()).rate === r0 + 1)); await page.keyboard.press('[');
   await page.keyboard.press(' '); await page.waitForTimeout(100);
   const c1 = await page.textContent('#clock'); await page.waitForTimeout(700); const c2 = await page.textContent('#clock');
-  out.push(check('Space pauses time and says so', c1.match(/sim day ([\d.]+)/)[1] === c2.match(/sim day ([\d.]+)/)[1] && c2.includes('paused')));
+  const dt = t => t.match(/\d{4}-\d\d-\d\d \d\d:\d\d UTC/)[0];
+  out.push(check('Space pauses time and says so', dt(c1) === dt(c2) && c2.includes('paused')));
   await page.keyboard.press(' ');
   await page.keyboard.press('?'); out.push(check('? shows the key list', await page.isVisible('#keys-help')));
   await page.keyboard.press('Escape'); out.push(check('Esc closes it', !(await page.isVisible('#keys-help'))));

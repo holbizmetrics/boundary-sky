@@ -37,4 +37,12 @@ export const MUTANTS = [
     edits: { 'index.html': sub('const on = craftToggle.checked && !ladderMode;', 'const on = !ladderMode;') } },
   { name: 'Voyager data fails to load', caughtBy: 't-selfchecks.mjs',
     edits: { 'index.html': sub("fetch('data/voyager.json')", "fetch('data/voyager-missing.json')") } },
+  { name: 'orbits ignore their dated start point (back to undated sky)', caughtBy: 't-selfchecks.mjs',
+    edits: { 'orbit.js': sub('M0: o.mean_anomaly_at_j2000_deg != null ? o.mean_anomaly_at_j2000_deg * DEG : 0,', 'M0: 0,') } },
+  { name: 'Voyager no longer follows the date', caughtBy: 't-date.mjs',
+    edits: { 'index.html': sub('const q = toScene(X, Y, Z); c.marker.position.set(u(q.x), u(q.y), u(q.z)); c.marker.visible = on;', 'c.marker.visible = on;') } },
+  { name: 'pause button disconnected', caughtBy: 't-date.mjs',
+    edits: { 'index.html': sub("btn.addEventListener('click', () => { userPaused = !userPaused; });", '') } },
+  { name: 'time bar back at the top right on the phone (covers the panel)', caughtBy: 't-date.mjs',
+    edits: { 'index.html': sub('  if (innerWidth <= 600) {\n    const open', '  if (false) {\n    const open') } },
 ];
