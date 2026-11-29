@@ -3,7 +3,7 @@
 import { open, selfChecks, check } from './lib.mjs';
 const PAGES = {
   'index.html': ['rung 4', 'starfield', 'ladder', 'pulsation', 'marker', 'precession', 'station', 'parallax', 'voyager', 'date'],
-  'borisov.html': ['borisov'], 'moon.html': ['moon'], 'station.html': [],
+  'borisov.html': ['borisov'], 'moon.html': ['moon'], 'station.html': [], 'help.html': [],
 };
 export default async ({ browser, base }) => {
   const out = [];

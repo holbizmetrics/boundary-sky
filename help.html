@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boundary-sky — help and features</title>
+<style>
+  html, body { margin: 0; background: #000; color: #cfd8e3; font-family: system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+  main { max-width: 680px; margin: 0 auto; padding: 12px 16px 40px; }
+  h1 { font-size: 20px; color: #e8eef6; margin: 6px 0 4px; }
+  h2 { font-size: 16px; color: #e8eef6; margin: 22px 0 6px; }
+  a { color: #9fc1e8; }
+  .note { color: #8fa1b8; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  td, th { text-align: left; padding: 5px 6px; border-bottom: 1px solid #1c2738; vertical-align: top; }
+  th { color: #e8eef6; font-weight: 600; }
+  kbd { display: inline-block; min-width: 16px; text-align: center; padding: 0 4px; border: 1px solid #4a5a72;
+        border-radius: 4px; background: #16202e; color: #e8eef6; font-family: inherit; font-size: 13px; }
+  .tier { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 12px; }
+  .measured { background: #14432a; color: #7fe0a7; } .derived { background: #4a3a12; color: #f0cf7a; }
+  .conjectured { background: #4a1a2a; color: #f0a7c0; } .decorative { background: #3a2a4a; color: #cfa7e8; }
+</style>
+</head>
+<body>
+<main>
+<p class="note"><a href="index.html">← back to the sky</a></p>
+<h1>Boundary Sky: help and features</h1>
+<p class="note" id="version">version: …</p>
+<p>The real solar system at true scale, on today's date. Every number says how we know it:
+measured, derived, or only conjectured. Where the app simplifies, it says so.</p>
+
+<h2>What you can do</h2>
+<table>
+<tr><th>Feature</th><th>How</th></tr>
+<tr><td><b>The sky</b>: Sun, 8 planets, Pluto, Ceres, 7 moons, Halley, Hale-Bopp, Planet Nine (conjectured), Proxima Centauri, δ Cephei</td><td>True scale by default. ☰ → <i>radii ×20</i> enlarges the bodies (a labelled lie); <i>distance-ladder view</i> puts everything on a log scale.</td></tr>
+<tr><td><b>Real date</b></td><td>Opens at today. Top bar: ⏸/▶, a date field, <i>now</i>. ☰ → <i>time rate</i> from 1 day to 10 centuries per second.</td></tr>
+<tr><td><b>Labels</b></td><td>Names at each body's real position, with a small ring, even when the body is far smaller than a pixel. ☰ → <i>labels</i>.</td></tr>
+<tr><td><b>Go to a body</b></td><td>Double-click or double-tap near it or its label, middle-click, or point and press <kbd>G</kbd>. ☰ → <i>camera rides with</i> lists them all.</td></tr>
+<tr><td><b>Station</b></td><td>☰ → <i>station</i>: put a lab in orbit, at a point, or on the way to a star; look out from inside. Far out, the sky is drawn from there: parallax, and the Sun becomes a star. <a href="station.html">More</a></td></tr>
+<tr><td><b>Voyager 1 and 2</b></td><td>Their real paths since 1977, how far away they are and how long light takes to reach them, six dated flybys. Set the date to 1979-03-05 to see Voyager 1 at Jupiter. ☰ → <i>spacecraft</i>.</td></tr>
+<tr><td><b>Experiment: 2I/Borisov</b></td><td>Two real predictions of an interstellar comet; pick the one you trust, then see where it really was. <a href="borisov.html">Open</a></td></tr>
+<tr><td><b>Experiment: the Moon</b></td><td>How long does a perfect ellipse stay right? Guess, then compare with JPL. <a href="moon.html">Open</a></td></tr>
+<tr><td><b>Tour</b></td><td>A one-minute first look. ☰ → <i>show tour again</i>.</td></tr>
+</table>
+
+<h2>Keys</h2>
+<table>
+<tr><td><kbd>+</kbd> <kbd>-</kbd> (PageUp, PageDown)</td><td>zoom in / out</td></tr>
+<tr><td>arrows</td><td>rotate around the followed body</td></tr>
+<tr><td><kbd>Shift</kbd> + arrows</td><td>pan</td></tr>
+<tr><td><kbd>R</kbd></td><td>reset the view</td></tr>
+<tr><td><kbd>L</kbd> <kbd>X</kbd> <kbd>D</kbd></td><td>labels / radii ×20 / distance ladder</td></tr>
+<tr><td><kbd>[</kbd> <kbd>]</kbd></td><td>slower / faster time</td></tr>
+<tr><td><kbd>Space</kbd></td><td>pause / play</td></tr>
+<tr><td><kbd>G</kbd></td><td>go to the body nearest the mouse</td></tr>
+<tr><td><kbd>V</kbd></td><td>station view: off → outside → inside</td></tr>
+<tr><td><kbd>?</kbd> <kbd>Esc</kbd></td><td>show / hide the key list in the sky</td></tr>
+</table>
+
+<h2>What the labels mean</h2>
+<table>
+<tr><td><span class="tier measured">measured</span></td><td>Observed: by telescope, radar, laser ranging, parallax, or tracking a spacecraft. Each body names its source (☰ → <i>provenance</i>).</td></tr>
+<tr><td><span class="tier derived">derived</span></td><td>Calculated from measurements, or a knowing simplification in the drawing (for example a fixed ellipse). Labelled, with its known error.</td></tr>
+<tr><td><span class="tier conjectured">conjectured</span></td><td>Consistent with what is known, not confirmed. Planet Nine is the example, shipped with the observation that would rule it out.</td></tr>
+<tr><td><span class="tier decorative">decorative</span></td><td>Scenery only. The faint background points are not real stars.</td></tr>
+</table>
+<p class="note">Corrections are appended, never erased: <code>provenance-log.jsonl</code> keeps the record of being wrong.</p>
+
+<h2>How it checks itself</h2>
+<p>Every time the page loads it runs self-checks (open the browser console to read the lines
+starting <code>[boundary-sky</code>), for example: every orbit's closest and farthest points, the
+gravity values against the measured orbital periods, star parallax against Gaia, and every body's
+position against JPL on five dates from 1979 to 2026. Before any version goes live, the full browser
+test suite runs, and every deliberately planted bug must be caught by it (the tests' own test).</p>
+</main>
+<script>
+fetch('version.json').then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(v => { document.getElementById('version').textContent = `version: ${v.date} · ${v.commit} (deploy ${v.run})`; })
+  .catch(() => { document.getElementById('version').textContent = 'version: dev build (not a deployed version)'; });
+</script>
+</body>
+</html>

@@ -52,6 +52,17 @@
   #timebar button { min-width: 40px; min-height: 36px; font-size: 16px; background: #16202e; color: #e8eef6;
              border: 1px solid #2a3a52; border-radius: 6px; cursor: pointer; }
   #timebar input { background: #16202e; color: #e8eef6; border: 1px solid #2a3a52; border-radius: 6px; padding: 4px; font-size: 13px; max-width: 140px; }
+  #welcome { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+             background: rgba(3, 6, 12, 0.62); padding: 16px; }
+  #welcome[hidden] { display: none; }
+  #welcome .card { max-width: 460px; background: rgba(10, 14, 22, 0.78); border: 1px solid #2a3a52; border-radius: 10px;
+             padding: 16px 18px; color: #cfd8e3; font-size: 15px; line-height: 1.5; backdrop-filter: blur(3px); }
+  #welcome h2 { margin: 0 0 6px; color: #e8eef6; font-size: 19px; }
+  #welcome ul { padding-left: 20px; margin: 8px 0; } #welcome li { margin: 4px 0; }
+  #welcome .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+  #welcome button { flex: 1 1 140px; min-height: 44px; border-radius: 6px; font-size: 15px; cursor: pointer;
+             background: #16202e; color: #e8eef6; border: 1px solid #2a3a52; }
+  #welcome button.primary { background: #2a4a72; border-color: #6a92c2; }
   #scale-hint { position: fixed; left: 10px; right: 10px; color: #cfd8e3; font-size: 12px;
                 background: rgba(10,14,22,0.75); padding: 4px 8px; border-radius: 6px; }
   #scale-hint[hidden] { display: none; }
@@ -83,12 +94,14 @@
 <div id="hud">
   <h1><button id="hud-toggle" aria-controls="hud-body" aria-expanded="true"
        title="show or hide the controls">☰</button>boundary-sky <span class="note">rung 9 — the 43 arcsec that broke Newton</span></h1>
+  <div class="note" id="version-line">version: …</div>
   <div id="hud-body">
   <label>camera rides with<select id="focus-select"></select>
     <button id="reset-view" style="margin-left:6px;background:#16202e;color:#e8eef6;
       border:1px solid #2a3a52;border-radius:4px;padding:2px 8px;cursor:pointer">reset view</button>
     <button id="tour-again" style="margin-left:6px;background:#16202e;color:#e8eef6;
       border:1px solid #2a3a52;border-radius:4px;padding:2px 8px;cursor:pointer">show tour again</button>
+    <a href="help.html" style="margin-left:6px;color:#9fc1e8">help & features</a>
   </label>
   <div class="note" style="margin-top:8px">Experiment: <a href="borisov.html" style="color:#9fc1e8">2I/Borisov,
     two predictions, one withheld observation</a>. Pick the one you trust, then see where it really was.</div>
@@ -184,6 +197,20 @@
   <input id="sky-date" type="date" title="jump to a date" aria-label="date">
   <button id="date-now" title="back to today" style="font-size:13px">now</button>
 </div>
+<div id="welcome" hidden role="dialog" aria-label="welcome">
+  <div class="card">
+    <h2>Boundary Sky</h2>
+    <div>The real solar system at true scale, on today's date. Every number says how we know it:
+      <b>measured</b>, <b>derived</b>, or only <b>conjectured</b>.</div>
+    <ul>
+      <li>Set the date to <b>1979-03-05</b> and watch Voyager 1 reach Jupiter.</li>
+      <li>Put a <b>station</b> halfway to Proxima and look back: the Sun is one more star.</li>
+      <li>Switch on <b>radii ×20</b> (☰) to see the planets at all.</li>
+    </ul>
+    <div class="row"><button id="welcome-tour" class="primary">Take the tour</button><button id="welcome-look">Just look</button></div>
+    <div class="note" style="margin-top:10px"><a href="help.html" style="color:#9fc1e8">Help and all features</a> · <span id="welcome-version">version: …</span></div>
+  </div>
+</div>
 <div id="labels"></div>
 <div id="keys-help" hidden role="dialog" aria-label="keyboard controls">
   <div><kbd>+</kbd><kbd>-</kbd> zoom in / out (also PageUp / PageDown)</div>
@@ -233,6 +260,10 @@ const u = km => km / KM_PER_UNIT;
 let SIM_DAYS_PER_SECOND = 1;
 
 const bodies = await (await fetch('data/bodies.json')).json();
+// version: written by the deploy (version.json); a copy without it says so instead of inventing one
+fetch('version.json').then(r => r.ok ? r.json() : Promise.reject(r.status))
+  .then(v => `version: ${v.date} · ${v.commit}`).catch(() => 'version: dev build (not a deployed version)')
+  .then(t => { for (const id of ['version-line', 'welcome-version']) document.getElementById(id).textContent = t; });
 // date helpers (the dated sky): simDays = days since J2000.0; defined first because self-checks use them
 const J2000_JD = 2451545.0, UNIX_EPOCH_JD = 2440587.5;
 const jdNow = () => Date.now() / 864e5 + UNIX_EPOCH_JD;
@@ -776,7 +807,15 @@ let timePaused = false;
   new MutationObserver(place).observe(hudBox, { attributes: true, attributeFilter: ['class'] });
   if (window.ResizeObserver) new ResizeObserver(place).observe(clockLine);
   addEventListener('resize', place);
-  if (!seen || forced) { foldForCard(); card.hidden = false; timePaused = true; place(); }
+  // First visit: a see-through welcome over the running sky (operator, 2026-11-29); the tour starts
+  // only if asked for. ?intro still opens the tour directly.
+  const WKEY = 'boundary-sky.welcome.seen', welcome = document.getElementById('welcome');
+  let wseen = false; try { wseen = localStorage.getItem(WKEY) === '1'; } catch (e) { /* storage blocked: show it */ }
+  const closeWelcome = () => { welcome.hidden = true; try { localStorage.setItem(WKEY, '1'); } catch (e) { /* not remembered */ } };
+  document.getElementById('welcome-look').addEventListener('click', () => { closeWelcome(); try { localStorage.setItem(KEY, '1'); } catch (e) {} });
+  document.getElementById('welcome-tour').addEventListener('click', () => { closeWelcome(); restart(); });
+  if (forced) { foldForCard(); card.hidden = false; timePaused = true; place(); }
+  else if (!wseen && !seen) welcome.hidden = false;
   document.getElementById('tour-again').addEventListener('click', restart);
 }
 
@@ -1306,7 +1345,7 @@ function craftFrame() {
 }
 // for tests: the date, and where Voyager 1 and Jupiter are (km, ecliptic)
 window.boundarySkyDate = () => { const j = orbitAt(sys.jupiter.el, simDays), v = craft.voyager_1 && craft.voyager_1.marker.position;
-  return { label: dateLabel(simDays), paused: userPaused, jupiterKm: [j.x, j.y, j.z],
+  return { label: dateLabel(simDays), startLabel: dateLabel(SKY_START), paused: userPaused, jupiterKm: [j.x, j.y, j.z],
     voyager1Km: v ? [v.x * KM_PER_UNIT, v.y * KM_PER_UNIT, v.z * KM_PER_UNIT] : null, v1visible: !!(craft.voyager_1 && craft.voyager_1.marker.visible) }; };
 
 // ---- keyboard controls (operator, 2026-11-29: "control zoom level ... ALSO with keys") ----
@@ -1395,6 +1434,7 @@ const clock = new THREE.Clock();
 // a real date. The sky opens at NOW. Time scale: the browser's UTC clock is used as if it were TDB
 // (they differ by about 69 s, far below anything drawn here).
 let simDays = jdNow() - J2000_JD;
+const SKY_START = simDays;   // where the sky opened (for tests: the welcome lets time run, so 'now' moves on)
 {
   const btn = document.getElementById('play-pause'), inp = document.getElementById('sky-date');
   btn.addEventListener('click', () => { userPaused = !userPaused; });

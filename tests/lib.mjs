@@ -85,7 +85,8 @@ export async function ready3d(page, timeout = 30000) {
   await page.waitForTimeout(300);
 }
 
-export async function closeCard(page, tap = false) {
+export async function closeCard(page, tap = false) {   // the first-visit welcome, or the tour card
+  if (await page.isVisible('#welcome')) { tap ? await page.tap('#welcome-look') : await page.click('#welcome-look'); await page.waitForTimeout(150); }
   if (await page.isVisible('#invite')) { tap ? await page.tap('#invite-skip') : await page.click('#invite-skip'); await page.waitForTimeout(150); }
 }
 

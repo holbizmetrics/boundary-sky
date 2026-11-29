@@ -8,7 +8,7 @@ export default async ({ browser, base }) => {
   const today = new Date().toISOString().slice(0, 10);
   const D = () => page.evaluate(() => window.boundarySkyDate());
   let d = await D();
-  out.push(check(`opens at today's date (${today})`, d.label.startsWith(today) || (await page.inputValue('#sky-date')) === today, d.label));
+  out.push(check(`opens at today's date (${today})`, d.startLabel.startsWith(today), d.startLabel));   // where it STARTED; time runs on behind the welcome
   await page.click('#play-pause'); await page.waitForTimeout(200);
   const a = (await D()).label; await page.waitForTimeout(900); const b = await D();
   out.push(check('pause button stops time and shows play', b.paused && a === b.label && (await page.textContent('#play-pause')) === '▶', `${a} -> ${b.label}`));

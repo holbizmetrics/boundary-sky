@@ -9,7 +9,7 @@ const state = page => page.evaluate(() => {
 });
 export default async ({ browser, base }) => {
   const out = [];
-  const { ctx, page } = await open(browser, `${base}/index.html`, PHONE);
+  const { ctx, page } = await open(browser, `${base}/index.html?intro`, PHONE);   // starts with the tour card open
   await ready3d(page);
   out.push(check('hint hidden while the tour card is open', !(await state(page)).hint));
   await closeCard(page, true); await page.waitForTimeout(400);

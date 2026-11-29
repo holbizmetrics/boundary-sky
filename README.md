@@ -56,6 +56,13 @@ Space pause · `Esc` closes the list. Keys are ignored while a form field has fo
 Ctrl/Alt/Cmd held, so browser shortcuts keep working.
 (From Astra's review, 2026-11-22.)
 
+## Help, version, first visit
+
+`help.html` lists every feature, every key, and what measured / derived / conjectured mean. A first
+visit opens a see-through welcome over the running sky ("Take the tour" / "Just look"). The version
+(date · commit · deploy run) is written by the gated deploy into `version.json` and shown in the panel
+and on the help page; a copy that was not deployed says "dev build" instead of inventing a number.
+
 ## The dated sky
 
 The sky opens at **today's date** (top: ⏸/▶, a date field, **now**). Every orbit's starting point is

@@ -58,6 +58,17 @@ jobs:
           find . -maxdepth 1 -type f ! -name '.gitignore' -exec cp {} _site/ \;
           cp -r data _site/
           test -f _site/index.html && test -f _site/data/bodies.json
+      # Stamp the version that goes live: commit + date + run. The page reads version.json; a
+      # copy without it (local, tests) says "dev build" instead of showing a made-up version.
+      # The verify matters: a stamp that silently stopped updating would be believed.
+      - name: Stamp the version
+        run: |
+          set -euo pipefail
+          SHA="$(git rev-parse --short HEAD)"
+          printf '{"commit":"%s","date":"%s","run":"%s"}\n' "$SHA" "$(date -u +%Y-%m-%d)" "$GITHUB_RUN_NUMBER" > _site/version.json
+          python3 -c "import json,sys; d=json.load(open('_site/version.json')); sys.exit(0 if d['commit']=='$SHA' and len(d['date'])==10 else 1)" \
+            || { echo '::error::version.json did not come out right'; exit 1; }
+          cat _site/version.json
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
