@@ -99,7 +99,18 @@
       "eccentricity": 0.2056,
       "inclination_deg": 7.005,
       "ascending_node_deg": 48.331,
-      "arg_periapsis_deg": 29.124
+      "arg_periapsis_deg": 29.124,
+      "precession": {
+        "arg_periapsis_arcsec_per_century": 574.5,
+        "components": {
+          "newtonian_planetary_arcsec_per_century": 531.5,
+          "general_relativity_arcsec_per_century": 42.98
+        },
+        "tier": "derived",
+        "source": "GR term computed here from Einstein's 1915 result Δϖ = 6πGM/(a c²(1−e²)) per orbit, using GM☉=1.32712440018e20 m³/s², a=57909050 km, e=0.2056, 36525/87.969 = 415.2031 orbits per Julian century → 42.980 arcsec/century. Newtonian planetary perturbation term ~531.5 arcsec/century from the classical literature (Le Verrier 1859 onward, as refined).",
+        "frame_note": "THIS IS THE INERTIAL RATE, and it is NOT the famous ~5,600 arcsec/century. That figure is referenced to the EQUINOX and includes ~5,028.8 arcsec/century of general precession of the equinox — a rotation of the COORDINATE FRAME, not motion of Mercury's apse line. This renderer propagates in a fixed J2000 ecliptic frame, so applying 5,600 would draw a frame artifact as physical motion, about ten times too fast. The honest rate here is the component sum 531.5 + 43.0 = 574.5. (Note 5600 − 5028.8 = 571.2, three arcsec short of the sum: '5,600' is a rounded textbook figure, so the build is from the components, not from the rounded difference.)",
+        "why_it_matters": "The 43 arcsec/century is the single most important residual in the history of gravitation. Newtonian gravity, correctly applied to correct measurements, gets Mercury wrong — and the gap is not measurement error. It is the one place in this sky where the DERIVED tier is demonstrably incomplete, and it stood unexplained from 1859 until general relativity derived it exactly in 1915, with no new mass required."
+      }
     },
     "provenance": {
       "tier": "measured",
@@ -107,10 +118,11 @@
     },
     "render_approximations": [
       {
-        "what": "fixed mean elements — notably omits Mercury's famous perihelion precession (~5,600 arcsec/century, incl. the 43\"/century GR term)",
+        "what": "apsidal precession IS now applied (574.5 arcsec/century, inertial). Still omitted: nodal precession, the secular drift of a, e and i, and all short-period perturbations — only the argument of periapsis advances here",
         "tier": "derived-simplification",
-        "correction_path": "JPL Horizons ephemerides",
-        "expected_error": "grows secularly; fine for a labeled orrery, useless for prediction — that asymmetry is the label's whole job"
+        "correction_path": "JPL Horizons ephemerides for full osculating elements",
+        "expected_error": "far smaller than before, and no longer the dominant secular term; the apse line is now right, the rest of the element set is still frozen at J2000",
+        "supersedes": "the pre-rung-9 note on this body, which cited ~5,600 arcsec/century — an equinox-referenced figure wrong for this renderer's frame. See provenance-log.jsonl correction entry against arrival entry 4."
       }
     ]
   },

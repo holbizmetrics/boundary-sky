@@ -4,16 +4,25 @@
 // Fixed mean elements, two-body only: no precession, no perturbations (by design; the
 // labels say so). orbitAt's optional el.M0 (radians) sets the mean anomaly at simDays 0;
 // index.html leaves it unset, so every body starts at periapsis there.
+// Rung 9: a body whose data declares a precession block turns its apse line (wRate, wAt).
 export const DEG = Math.PI / 180;
 
 export function makeOrbit(o) {
+  // wRate (rung 9): apsidal precession, radians per DAY. Zero unless the body's
+  // data declares it — so every other body keeps rung-2 behaviour exactly.
+  const pr = o.precession;
   return {
     a: o.semi_major_axis_km, e: o.eccentricity,
     i: o.inclination_deg * DEG, Om: o.ascending_node_deg * DEG,
     w: o.arg_periapsis_deg * DEG, T: o.sidereal_period_days,
-    parent: o.parent
+    parent: o.parent,
+    wRate: pr ? (pr.arg_periapsis_arcsec_per_century / 3600) * DEG / 36525 : 0
   };
 }
+// The argument of periapsis at sim time t. Apsidal precession rotates the
+// ellipse WITHIN its own plane: a, e and i are untouched, only the apse line
+// turns — which is why the load-time peri/apo self-check still holds unchanged.
+export function wAt(el, simDays) { return el.w + el.wRate * simDays; }
 export function solveKepler(M, e) {
   // Safeguarded Newton: the root of E - e*sinE = M lies within e of M
   // (since E = M + e*sinE), so [M-e, M+e] is a guaranteed bracket. Plain
@@ -33,8 +42,9 @@ export function solveKepler(M, e) {
   }
   return E;
 }
-export function keplerPos(el, E) {
-  const { a, e, i, Om, w } = el;
+export function keplerPos(el, E, wOverride) {
+  const { a, e, i, Om } = el;
+  const w = wOverride === undefined ? el.w : wOverride;
   const r = a * (1 - e * Math.cos(E));
   const nu = 2 * Math.atan2(Math.sqrt(1 + e) * Math.sin(E / 2),
                             Math.sqrt(1 - e) * Math.cos(E / 2));
@@ -46,5 +56,5 @@ export function keplerPos(el, E) {
 }
 export function orbitAt(el, simDays) {
   const M = ((simDays / el.T) % 1) * Math.PI * 2 + (el.M0 || 0);
-  return keplerPos(el, solveKepler(M, el.e));
+  return keplerPos(el, solveKepler(M, el.e), wAt(el, simDays));
 }

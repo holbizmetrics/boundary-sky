@@ -149,3 +149,49 @@ Known residuals, named on purpose (see `data/bodies.json` →
    to fix the luminosity — so watching it pulse is watching rung 2 work. A
    live magnitude readout in the HUD shows the current value; a load-time
    self-check confirms the curve hits the measured extremes exactly.
+9. **The 43 arcsec that broke Newton** (2026-07-26) — the first rung that
+   renders a place where the `derived` tier is *demonstrably incomplete*.
+   Mercury's apse line now turns, at **574.5 arcsec/century** — the honest
+   inertial rate, being 531.5″ of Newtonian planetary perturbation plus
+   **42.98″ of general relativity**, the GR term computed here from Einstein's
+   1915 result rather than quoted. From 1859 that 43″ stood unexplained;
+   Le Verrier, who had just conjured Neptune out of Uranus's anomalies by pure
+   calculation, proposed an unseen planet to absorb it. There is no such
+   planet, and this sky does not draw one — under the project's admission rule
+   a hypothesis whose falsifier has fired leaves the sky and lives on in the
+   log. What killed it was not a telescope but a better theory, which derived
+   the 43″ exactly and needed no new mass at all.
+   **A correction against our own data came first.** Mercury's entry cited the
+   famous *~5,600 arcsec/century* — an **equinox-referenced** figure, ~5,028.8″
+   of which is general precession of the *coordinate frame*, not motion of the
+   apse line. This renderer works in a fixed J2000 ecliptic frame, so that
+   number would have drawn a frame artifact as physical motion, ten times too
+   fast. The figure was never wrong; it was wrong *for this frame*, and the
+   entry never said which frame it meant. A quantity is a number **plus a
+   frame** (`provenance-log.jsonl`, correction against arrival entry 4).
+   Rendered as a **pair of apse lines** — one frozen at J2000, one riding the
+   precession — so the accumulated advance is a visible angle rather than a
+   claim, with a live arcsec readout in the HUD. A **selectable time rate**
+   (up to 1 s = 10 centuries) ships *with* the physics, not after it: at the
+   old fixed 1 day/s a century of precession took ten hours to watch, and a
+   correct result nobody can observe fails the same way a wrong one does.
+   Time is spent faster; no quantity is exaggerated.
+   Load-time self-check, three arms: planted positive (Mercury advances
+   574.5000″ per Julian century vs 574.5 declared), known-clean negative
+   (Venus declares no precession and advances exactly 0.000000″), and shape
+   invariance (radius at fixed E unchanged after a century of apse rotation —
+   *a*, *e*, *i* untouched, so the rung-2 periapsis/apoapsis check remains
+   valid unchanged). Residual carried: only the argument of periapsis advances;
+   nodal precession and the secular drift of *a*, *e*, *i* are still frozen.
+   **Also this rung — the sub-pixel body marker.** Found by an operator's eye
+   on the live build, which is the standpoint rung 7 explicitly parked as owed:
+   bodies are *geometry* and vanish below a pixel, while orbits are *lines* and
+   stay 1 px wide at every zoom — so the whole-system view showed the derived
+   orbit and hid the measured body, inverting this project's own hierarchy.
+   Radii ×20 does not rescue it (Earth is 0.09 px at Mars-orbit framing). Each
+   body now carries a **hollow ring** that appears only while its true disc is
+   sub-pixel — an annotation, never a disc. Its birth control tests one body at
+   two framings, so the *rule* is what is under test rather than the choice of
+   body. In passing: the default view is scaled by **Hale-Bopp's 372 AU
+   aphelion**, the outermost measured Sun-child, which is why even the Sun is
+   0.42 px there and the default sky looks empty.
