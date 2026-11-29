@@ -627,6 +627,7 @@
     },
     "distance_provenance": {
       "tier": "measured",
+      "parallax_mas": 768.07,
       "method": "trigonometric parallax",
       "how": "annual parallax 768.07 mas (Gaia DR3): the star's apparent ellipse against the background as Earth orbits; distance = baseline / tan(parallax), geometry only",
       "source": "Gaia DR3",
@@ -665,6 +666,7 @@
     },
     "distance_provenance": {
       "tier": "measured",
+      "parallax_mas": 3.66,
       "method": "trigonometric parallax (HST Fine Guidance Sensor)",
       "how": "annual parallax 3.66±0.10 mas (Benedict et al. 2002, HST FGS): distance = baseline / tan(parallax), geometry only — the same rung-1 method as Proxima, at 210× the distance",
       "source": "HST FGS parallax, Benedict et al. 2002 (arXiv:astro-ph/0206214)",

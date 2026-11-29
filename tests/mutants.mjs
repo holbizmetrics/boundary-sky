@@ -27,4 +27,8 @@ export const MUTANTS = [
     edits: { 'index.html': sub("console.log('[boundary-sky station]',", "(() => {})('[boundary-sky station]',") } },
   { name: 'reset no longer stops the leftover glide', caughtBy: 't-reset.mjs',
     edits: { 'index.html': sub('controls.enableDamping = false; controls.update(); controls.enableDamping = damp;', 'void damp;') } },
+  { name: 'sky not drawn from the station (stars stay centred on the Sun)', caughtBy: 't-station.mjs',
+    edits: { 'index.html': sub('  placeSky();\n  const onStation', '  const onStation') } },
+  { name: "Proxima's parallax in the data no longer matches its distance", caughtBy: 't-selfchecks.mjs',
+    edits: { 'data/bodies.json': sub('"parallax_mas": 768.07,', '"parallax_mas": 742.0,') } },
 ];

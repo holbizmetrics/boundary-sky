@@ -26,6 +26,19 @@ export default async ({ browser, base }) => {
   out.push(check('view cycles back to off', (await page.textContent('#st-view')) === 'view: off'));
   await page.click('#st-remove');
   out.push(check('take off removes it', (await page.textContent('#st-status')) === 'No station deployed.'));
+  // step 2: toward a star -- the sky is drawn from the station
+  await page.selectOption('#st-where', 'toward');
+  await page.fill('#st-ly', '5'); await page.click('#st-deploy');
+  out.push(check('toward Proxima: a distance beyond the star is refused', (await page.textContent('#st-status')).includes('less than 4.2465')));
+  await page.fill('#st-ly', '2.12325'); await page.click('#st-deploy'); await page.waitForTimeout(400);
+  await page.click('#st-view'); await page.waitForTimeout(800);
+  const sky = await page.evaluate(() => window.boundarySkySky());
+  const deg = (a, c) => Math.acos(Math.max(-1, Math.min(1, a.x * c.x + a.y * c.y + a.z * c.z))) * 180 / Math.PI;
+  out.push(check('halfway to Proxima: Proxima and the Sun in opposite directions (180 deg)', Math.abs(deg(sky.proxima, sky.sun) - 180) < 0.01, deg(sky.proxima, sky.sun)));
+  out.push(check('halfway to Proxima: the Sun is drawn as a star and labelled, the view starts on it',
+    sky.sunMarker && (await page.evaluate(() => window.boundarySkyLabels.sun)) === 'shown'));
+  out.push(check('at the station, the true-scale hint is hidden', !(await page.isVisible('#scale-hint'))));
+  await page.click('#st-remove');
   out.push(check('no page errors', errors.length === 0, errors.join(' | ')));
   await ctx.close();
   for (const how of ['double-click', 'G key', 'middle-click']) {
