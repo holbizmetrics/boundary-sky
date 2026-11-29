@@ -679,8 +679,13 @@ function focusDistance(key) {
   }
   return Math.max(300, u(s.data.radius_km) * 80);
 }
+// A spacecraft can be followed too (operator, 2026-11-29): its option value is 'craft:<key>'.
+// focusKey stays a BODY (labels and the readout use it); followCraft overrides the camera target.
+let followCraft = null;
 focusSel.addEventListener('change', () => {
-  focusKey = focusSel.value;
+  const v = focusSel.value;
+  if (v.startsWith('craft:')) followCraft = v.slice(6);
+  else { followCraft = null; focusKey = v; }
   firstFrame = true; // re-seat the camera next frame
 });
 document.getElementById('reset-view').addEventListener('click', () => {
@@ -1170,6 +1175,7 @@ function nearestOnScreen(px, py, maxPx = 40) {
   };
   for (const key of Object.keys(sys)) if (sys[key].mesh.visible !== false) consider(key, sys[key].mesh);
   if (station.deployed && stMesh.visible) consider('__station', stMesh);
+  for (const [k, c] of Object.entries(craft)) if (c.marker.visible) consider('craft:' + k, c.marker);   // probes are followable
   return best;
 }
 function goNearest(px, py) {
@@ -1256,6 +1262,9 @@ if (voyagerData) {
     const km = Math.hypot(last[1], last[2], last[3]);
     craft[k] = { name: c.name, line, marker, km,
       text: `${c.name} · ${(km / AU_KM).toFixed(1)} AU · light takes ${(km / C_KM_S / 3600).toFixed(1)} h (${c.last_date})` };
+  }
+  for (const [k, c] of Object.entries(craft)) {
+    const o = document.createElement('option'); o.value = 'craft:' + k; o.textContent = c.name; focusSel.appendChild(o);
   }
   for (const f of voyagerData.flybys) {
     const q = toScene(...f.helio_km);
@@ -1357,7 +1366,8 @@ let userPaused = false;
 // for tests: read-only view of what the keys act on
 window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.target),
   cam: camera.position.toArray(), target: controls.target.toArray(), paused: userPaused,
-  rate: document.getElementById('rate-select').selectedIndex,
+  rate: document.getElementById('rate-select').selectedIndex, follow: followCraft,
+  craftPos: followCraft && craft[followCraft] ? craft[followCraft].marker.position.toArray() : null,
   offset: camera.position.clone().sub(controls.target).toArray(),               // camera relative to target
   targetFromBody: controls.target.clone().sub(sys[focusKey].mesh.position).toArray() }); // pan shows here
 {
@@ -1497,14 +1507,19 @@ renderer.setAnimationLoop(() => {
   craftFrame();
   timebarFrame();
   const onStation = station.deployed && station.view !== 'body';
-  const f = onStation ? stMesh.position : sys[focusKey].mesh.position;
+  // a followed probe that is not drawn (before launch, spacecraft off, ladder view): back to the Sun
+  if (followCraft && !(craft[followCraft] && craft[followCraft].marker.visible)) {
+    followCraft = null; focusKey = 'sun'; focusSel.value = 'sun'; firstFrame = true;
+  }
+  const onCraft = !onStation && followCraft;
+  const f = onStation ? stMesh.position : onCraft ? craft[followCraft].marker.position : sys[focusKey].mesh.position;
   if (firstFrame) {
     // Stop any leftover glide from a drag or swipe FIRST (damping momentum). Without this,
     // a reset set the view and the glide then carried it away again, so reset could look
     // like it did nothing (S10 report, 2026-11-29). Flushing with damping off applies the
     // leftover once, before the camera is re-seated, so it cannot move the new view.
     const damp = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = damp;
-    const d = onStation ? stationDistance() : focusDistance(focusKey);
+    const d = onStation ? stationDistance() : onCraft ? u(3 * AU_KM) : focusDistance(focusKey);   // a probe: close enough to see its path
     controls.target.copy(f);
     if (onStation && station.view === 'inside') {
       // On the way to a star, the first look is back home: the Sun, now one star among others.
@@ -1540,7 +1555,7 @@ renderer.setAnimationLoop(() => {
       pr += ` · ${s.data.name} m=${s.pulseMag.toFixed(2)} ` +
             `(${s.data.pulsation.mag_bright}–${s.data.pulsation.mag_faint}, ${s.data.pulsation.period_days} d)`;
   clockEl.textContent =
-    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + `${dateLabel(simDays)} · ` +
+    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + (followCraft && craft[followCraft] ? `following ${craft[followCraft].name} · ` : '') + `${dateLabel(simDays)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;

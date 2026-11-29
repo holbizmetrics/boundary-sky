@@ -55,4 +55,8 @@ export const MUTANTS = [
     edits: { 'index.html': sub(".catch(() => 'version: dev build (not a deployed version)')", ".catch(() => 'version: 1.0')") } },
   { name: 'sky opens at J2000 instead of today', caughtBy: 't-date.mjs',
     edits: { 'index.html': sub('let simDays = jdNow() - J2000_JD;', 'let simDays = 0;') } },
+  { name: 'probes not followable by double-click', caughtBy: 't-voyager.mjs',
+    edits: { 'index.html': sub("for (const [k, c] of Object.entries(craft)) if (c.marker.visible) consider('craft:' + k, c.marker);", '') } },
+  { name: 'camera keeps following an undrawn probe (no fallback)', caughtBy: 't-voyager.mjs',
+    edits: { 'index.html': sub("followCraft = null; focusKey = 'sun'; focusSel.value = 'sun'; firstFrame = true;", 'void 0;') } },
 ];
