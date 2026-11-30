@@ -15,6 +15,12 @@ export default async ({ browser, base }) => {
   out.push(check('riding with Saturn: its moons are considered for labels, and some are shown', wanted.length === saturnMoons.length && shown.length >= 1, JSON.stringify(lbl)));
   await page.click('#hud-toggle'); await page.selectOption('#focus-select', 'charon'); await page.click('#hud-toggle'); await page.waitForTimeout(800);
   out.push(check('Charon can be followed', (await page.evaluate(() => document.getElementById('focus-select').value)) === 'charon'));
+  // all known moons: off by default, 435 small moons as dots when switched on, named when riding with Saturn
+  out.push(check('default: small moons not shown', !(await page.evaluate(() => window.boundarySkySmall().shown))));
+  await page.click('#hud-toggle'); await page.selectOption('#moons-mode', 'all'); await page.selectOption('#focus-select', 'saturn'); await page.click('#hud-toggle'); await page.waitForTimeout(1200);
+  const sm = await page.evaluate(() => window.boundarySkySmall()), L = await page.evaluate(() => Object.entries(window.boundarySkyLabels).filter(([k]) => k.startsWith('__sm')));
+  out.push(check("'all known': 435 small moons drawn", sm.shown && sm.n === 435, JSON.stringify(sm)));
+  out.push(check("riding with Saturn: its small moons are named (crowding rule may drop some)", L.length > 200 && L.some(([, v]) => v === 'shown'), `${L.length} considered, ${L.filter(([, v]) => v === 'shown').length} shown`));
   out.push(check('no page errors', errors.length === 0, errors.join(' | ')));
   await ctx.close();
   return out;

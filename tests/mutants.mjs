@@ -65,4 +65,8 @@ export const MUTANTS = [
     edits: { 'index.html': sub("fs.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()", "fs.addEventListener('click-off', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()") } },
   { name: "Dione back on its one-instant (osculating) period instead of the fitted mean period", caughtBy: 't-selfchecks.mjs',
     edits: { 'data/bodies.json': sub('"sidereal_period_days": 2.7369156,', '"sidereal_period_days": 2.7403458,') } },
+  { name: "'all known moons' switch disconnected", caughtBy: 't-moons.mjs',
+    edits: { 'index.html': sub("const on = moonsMode.value === 'all' && !ladderMode;", 'const on = false;') } },
+  { name: 'small-moon data fails to load', caughtBy: 't-selfchecks.mjs',
+    edits: { 'index.html': sub("fetch('data/small-moons.json')", "fetch('data/small-moons-missing.json')") } },
 ];

@@ -47,6 +47,7 @@
   #labels .lbl.st { color: #7fe0a7; }
   #labels .lbl.craft { color: #ffc4ec; }
   #labels .lbl.fly { color: #8fa1b8; font-size: 10px; }
+  #labels .lbl.small { color: #9aa4b2; font-size: 10px; }
   #timebar { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 5;
              background: rgba(10,14,22,0.82); border: 1px solid #2a3a52; border-radius: 8px; padding: 4px 6px; }
   #timebar button { min-width: 40px; min-height: 36px; font-size: 16px; background: #16202e; color: #e8eef6;
@@ -148,6 +149,14 @@
     <div class="note">Their real paths since 1977 (JPL) and where each is now, with the light-time to
     reach it. The dated dots are the six planet flybys, drawn where they really happened. This sky's
     planets have no calendar date yet, so the planets are not there to meet them.</div>
+  </label>
+  <label>moons <select id="moons-mode">
+      <option value="large">large only (the 24 over 100 km)</option>
+      <option value="all">all known (459, JPL)</option>
+    </select>
+    <div class="note">All known: the 435 small moons as dots, named when you ride with their planet.
+    Their orbits are JPL's for today (2026-11-29): right now, drifting the further you jump away
+    (the drift is measured; see the page's check).</div>
   </label>
   <details id="station-panel" style="margin-top:8px">
     <summary>station: a viewpoint you can place</summary>
@@ -893,6 +902,8 @@ function updateLabels() {
     }
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }
+  if (moonsMode.value === 'all' && !followCraft && !(station.deployed && station.view !== 'body'))
+    for (const m of smallMoons) if (m.planet === focusKey) placeExtra('__sm' + m.id, { visible: smallCloud.visible, getWorldPosition: v => v.copy(m.pos) }, m.name.replace(/_/g, ' '), 'lbl small');
   for (let i = 0; i < flyMarks.length; i++) placeExtra('__fly' + i, flyMarks[i].mesh, flyMarks[i].text, 'lbl fly');
   window.boundarySkyLabels = why;
   function placeExtra(key, obj, text, cls) {
@@ -1361,6 +1372,66 @@ window.boundarySkyDate = () => { const j = orbitAt(sys.jupiter.el, simDays), v =
   return { label: dateLabel(simDays), startLabel: dateLabel(SKY_START), paused: userPaused, jupiterKm: [j.x, j.y, j.z],
     voyager1Km: v ? [v.x * KM_PER_UNIT, v.y * KM_PER_UNIT, v.z * KM_PER_UNIT] : null, v1visible: !!(craft.voyager_1 && craft.voyager_1.marker.visible) }; };
 
+// ---- all 459 known moons (operator, 2026-11-30): the 435 small ones as one point cloud --------
+// data/small-moons.json: JPL osculating elements at 2026-11-29 per moon, its start point carried back
+// to J2000 with that same period, so each moon is exact on that day and drifts away from it. One
+// THREE.Points object for all of them (one draw call); positions recomputed per frame only while shown.
+let smallData = null, smallErr = '';
+try { const r = await fetch('data/small-moons.json'); if (!r.ok) throw new Error('HTTP ' + r.status); smallData = await r.json(); }
+catch (e) { smallErr = String(e); }
+const smallMoons = [], moonsMode = document.getElementById('moons-mode');
+let smallCloud = null;
+if (smallData) {
+  for (const m of smallData.moons) smallMoons.push({ ...m, el: makeOrbit({ semi_major_axis_km: m.a_km, eccentricity: m.e, inclination_deg: m.i_deg,
+    ascending_node_deg: m.node_deg, arg_periapsis_deg: m.peri_deg, sidereal_period_days: m.period_days, mean_anomaly_at_j2000_deg: m.M0_deg, parent: m.planet }),
+    pos: new THREE.Vector3() });
+  smallCloud = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(smallMoons.length * 3), 3)),
+    new THREE.PointsMaterial({ color: 0x9aa4b2, size: 3, sizeAttenuation: false }));
+  smallCloud.frustumCulled = false; smallCloud.visible = false; scene.add(smallCloud);
+}
+function smallMoonsFrame() {
+  if (!smallCloud) return;
+  const on = moonsMode.value === 'all' && !ladderMode;
+  smallCloud.visible = on;
+  if (!on) return;
+  const arr = smallCloud.geometry.attributes.position.array, par = {};
+  smallMoons.forEach((m, i) => {
+    const p = par[m.planet] || (par[m.planet] = bodyPosKm(m.planet, simDays)), r = orbitAt(m.el, simDays);
+    m.pos.set(u(p.x + r.x), u(p.y + r.y), u(p.z + r.z)); arr[i * 3] = m.pos.x; arr[i * 3 + 1] = m.pos.y; arr[i * 3 + 2] = m.pos.z;
+  });
+  smallCloud.geometry.attributes.position.needsUpdate = true;
+}
+// for tests
+window.boundarySkySmall = () => ({ shown: !!(smallCloud && smallCloud.visible), n: smallMoons.length });
+
+// ---- decidable self-check for ALL KNOWN MOONS ----------------------------------------------
+{
+  let ok = false, msg = '';
+  if (!smallData) msg = `data did not load (${smallErr})`;
+  else {
+    const ids = new Set(smallMoons.map(m => m.id)), dupes = smallMoons.length - ids.size;
+    const clash = smallMoons.filter(m => sys[m.name.toLowerCase()]).map(m => m.name);   // must not duplicate a body already in the sky
+    const toEcl = p => ({ X: p.x, Y: p.z, Z: p.y });
+    const angDeg = (a, b) => { const c = [a.Y*b.Z-a.Z*b.Y, a.Z*b.X-a.X*b.Z, a.X*b.Y-a.Y*b.X]; return Math.atan2(Math.hypot(...c), a.X*b.X+a.Y*b.Y+a.Z*b.Z) * 180 / Math.PI; };
+    const T = smallData._source.exact_jd, J = J2000_JD;
+    const errAt = (m, el, jd) => { const r = m.ref.find(q => Math.abs(q[0] - jd) < 1e-6); return r ? angDeg(toEcl(orbitAt(el, jd - J)), { X: r[1], Y: r[2], Z: r[3] }) : null; };
+    const todayErr = smallMoons.map(m => errAt(m, m.el, T)).filter(e => e !== null);
+    const worstToday = Math.max(...todayErr);
+    // planted negative: one moon started 10 deg further along must break the today limit
+    const m0 = smallMoons[0], planted = errAt(m0, { ...m0.el, M0: m0.el.M0 + 10 * Math.PI / 180 }, T);
+    const drift = smallMoons.map(m => m.worst_other_dates_deg).filter(x => x != null).sort((a, b) => a - b);
+    const q = f => drift[Math.min(drift.length - 1, Math.floor(f * drift.length))].toFixed(1);
+    const exactToday = smallMoons.filter(m => m.epoch_jd === T), others = smallMoons.filter(m => m.epoch_jd !== T);   // Daphnis: JPL has no ephemeris after 2018
+    ok = smallMoons.length === smallData._source.count && dupes === 0 && clash.length === 0 && todayErr.length === exactToday.length && worstToday < 0.5 && planted > 0.5;
+    msg = `${smallMoons.length} small moons (+ ${Object.values(sys).filter(s => s.el && s.el.parent !== 'sun').length} large = all known); ` +
+      `on ${smallData._source.exact_date} all ${todayErr.length} with an orbit for that day sit where JPL puts them (worst ${worstToday.toFixed(3)}°, limit 0.5°; planted +10° ${planted > 0.5 ? 'caught' : 'MISSED'})` +
+      (others.length ? ` [${others.map(m => m.name).join(', ')}: ${others[0].note || 'other epoch'}]` : '') + '; ' +
+      `drift away from that day (1979-2000), measured: median ${q(0.5)}°, 90% within ${q(0.9)}°` +
+      (dupes || clash.length ? `; DUPLICATES: ${dupes} ids, names already in the sky: ${clash.join(', ')}` : '');
+  }
+  console.log('[boundary-sky moons]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
+}
+
 // ---- keyboard controls (operator, 2026-11-29: "control zoom level ... ALSO with keys") ----
 // Mouse and touch are untouched; keys act on the SAME state (OrbitControls' camera and
 // target, the panel's own checkboxes and rate list), so nothing here is a second source of
@@ -1517,6 +1588,7 @@ renderer.setAnimationLoop(() => {
   stationFrame(simDays);
   placeSky();
   craftFrame();
+  smallMoonsFrame();
   timebarFrame();
   const onStation = station.deployed && station.view !== 'body';
   // a followed probe that is not drawn (before launch, spacecraft off, ladder view): back to the Sun
