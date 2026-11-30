@@ -40,6 +40,11 @@
                background: rgba(10,14,22,0.96); color: #cfd8e3; border: 1px solid #2a3a52; border-radius: 8px;
                padding: 12px 16px; font-size: 13px; line-height: 1.6; max-width: 92vw; }
   #keys-help[hidden] { display: none; }
+  #update { position: fixed; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 15; max-width: 92vw;
+            background: rgba(14,28,20,0.96); color: #d8f0e0; border: 1px solid #3a7a52; border-radius: 8px;
+            padding: 8px 12px; font-size: 13px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  #update[hidden] { display: none; }
+  #update button { background: #16202e; color: #e8eef6; border: 1px solid #3a7a52; border-radius: 4px; padding: 4px 10px; cursor: pointer; }
   #keys-help kbd { display: inline-block; min-width: 18px; text-align: center; padding: 0 4px; margin-right: 6px;
                border: 1px solid #4a5a72; border-radius: 4px; background: #16202e; color: #e8eef6; font-family: inherit; }
   .stb { margin: 2px 4px 2px 0; background: #16202e; color: #e8eef6; border: 1px solid #2a3a52;
@@ -108,7 +113,7 @@
     two predictions, one withheld observation</a>. Pick the one you trust, then see where it really was.</div>
   <div class="note" style="margin-top:6px">Experiment: <a href="moon.html" style="color:#9fc1e8">this app's Moon
     vs the real Moon</a>. How long does a perfect ellipse stay right?</div>
-  <div class="note" style="margin-top:6px">Keyboard: press <b>?</b> for the keys (zoom, rotate, pan, time).</div>
+  <div class="note" style="margin-top:6px">How to steer (mouse, touch, keys): the <b>?</b> button at the top right, or press <kbd>?</kbd>. In short: drag = rotate, right-drag or Shift+drag = pan, wheel = zoom.</div>
   <label>time rate<select id="rate-select">
     <option value="1">1 s = 1 day</option>
     <option value="30">1 s = 1 month</option>
@@ -206,7 +211,10 @@
   <input id="sky-date" type="date" title="jump to a date" aria-label="date">
   <button id="date-now" title="back to today" style="font-size:13px">now</button>
   <button id="fullscreen" title="full screen" aria-label="full screen" hidden>⛶</button>
+  <button id="steer" title="how to steer (?)" aria-label="how to steer">?</button>
 </div>
+<div id="update" hidden role="status"><span id="update-text"></span>
+  <button id="update-reload">reload</button><button id="update-later">later</button></div>
 <div id="welcome" hidden role="dialog" aria-label="welcome">
   <div class="card">
     <h2>Boundary Sky</h2>
@@ -222,7 +230,14 @@
   </div>
 </div>
 <div id="labels"></div>
-<div id="keys-help" hidden role="dialog" aria-label="keyboard controls">
+<div id="keys-help" hidden role="dialog" aria-label="how to steer">
+  <div style="display:flex;justify-content:space-between;align-items:center"><b>How to steer</b>
+    <button id="keys-close" class="stb" aria-label="close">✕</button></div>
+  <div><b>Mouse:</b> drag = rotate around the body you ride with · right-drag or <kbd>Shift</kbd>+drag = pan ·
+    wheel = zoom · double-click (or middle-click) a body or name = fly there</div>
+  <div><b>Touch:</b> one finger = rotate · two fingers: pinch = zoom, move = pan · double-tap a body = fly there</div>
+  <div><b>Ride with</b> another body: ☰ → <i>camera rides with</i>. Its moons are named only while you ride with it.</div>
+  <div style="margin-top:6px"><b>Keys:</b></div>
   <div><kbd>+</kbd><kbd>-</kbd> zoom in / out (also PageUp / PageDown)</div>
   <div><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> rotate around the followed body</div>
   <div><kbd>Shift</kbd> + arrows: pan</div>
@@ -270,10 +285,30 @@ const u = km => km / KM_PER_UNIT;
 let SIM_DAYS_PER_SECOND = 1;
 
 const bodies = await (await fetch('data/bodies.json')).json();
-// version: written by the deploy (version.json); a copy without it says so instead of inventing one
-fetch('version.json').then(r => r.ok ? r.json() : Promise.reject(r.status))
-  .then(v => `version: ${v.date} · ${v.commit}`).catch(() => 'version: dev build (not a deployed version)')
-  .then(t => { for (const id of ['version-line', 'welcome-version']) document.getElementById(id).textContent = t; });
+// version. THIS page's own version is written INTO it by the deploy (the BUILD line below, replaced
+// by deploy.yml). The version line shows that, not version.json: a browser can hold this page and a
+// version.json from different releases (seen 2026-11-30: the new moons switch next to the old number).
+// version.json says what is live NOW; it is fetched past every cache, and when it names a different
+// commit the page says so and offers a reload. A copy without a deploy says "dev build" and never
+// claims an update.
+const BUILD = { commit: 'dev', date: '' };   // BUILD-STAMP (deploy.yml replaces this line)
+{
+  const t = BUILD.commit === 'dev' ? 'version: dev build (not a deployed version)' : `version: ${BUILD.date} · ${BUILD.commit}`;
+  for (const id of ['version-line', 'welcome-version']) document.getElementById(id).textContent = t;
+  const bar = document.getElementById('update'), status = { checked: 0, live: null, newer: false, err: '' };
+  const check = () => fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+    .then(r => r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status)))
+    .then(v => {
+      status.checked++; status.live = v.commit; status.err = '';
+      status.newer = BUILD.commit !== 'dev' && typeof v.commit === 'string' && v.commit !== BUILD.commit;
+      if (status.newer) { document.getElementById('update-text').textContent = `A newer version is out (${v.date} · ${v.commit}); you have ${BUILD.commit}.`; bar.hidden = false; }
+    })
+    .catch(e => { status.checked++; status.err = String(e); });   // no version.json (dev, offline): no claim either way
+  document.getElementById('update-reload').addEventListener('click', () => location.reload());
+  document.getElementById('update-later').addEventListener('click', () => { bar.hidden = true; });
+  if (BUILD.commit !== 'dev') { check(); setInterval(() => { if (bar.hidden) check(); }, 5 * 60 * 1000); }
+  window.boundarySkyUpdate = () => ({ build: BUILD.commit, ...status, shown: !bar.hidden });
+}
 // date helpers (the dated sky): simDays = days since J2000.0; defined first because self-checks use them
 const J2000_JD = 2451545.0, UNIX_EPOCH_JD = 2440587.5;
 const jdNow = () => Date.now() / 864e5 + UNIX_EPOCH_JD;
@@ -872,11 +907,17 @@ function updateLabels() {
   if (!on) return;
   const keys = Object.keys(sys).filter(labelWanted).sort((a, b) => LABEL_PRIORITY(a) - LABEL_PRIORITY(b));
   const placed = [], W = innerWidth, H = innerHeight, why = {};
+  // A name whose anchor sits under the panel or the time bar would be printed on top of their text
+  // (seen riding with Saturn, 2026-11-30): it is skipped, and says why. The label is drawn from its
+  // anchor rightward, so the test is the anchor point plus a few px of the label's height.
+  const covers = ['hud', 'timebar', 'update', 'scale-hint', 'clock'].map(id => document.getElementById(id))
+    .filter(el => el && !el.hidden && getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect());
+  const covered = (x, y) => covers.some(r => x >= r.left - 6 && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8);
   for (const key of Object.keys(labelEls)) labelEls[key].style.display = 'none';
   if (station.deployed && stMesh.visible) {                    // the station's label goes first
     stMesh.getWorldPosition(_v); _v.project(camera);
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
-    if (_v.z <= 1 && _v.z >= -1 && x >= 0 && x <= W && y >= 0 && y <= H) {
+    if (_v.z <= 1 && _v.z >= -1 && x >= 0 && x <= W && y >= 0 && y <= H && !covered(x, y)) {
       let e = labelEls.__station;
       if (!e) { e = labelEls.__station = document.createElement('div'); e.className = 'lbl st';
         e.textContent = 'Station (viewpoint)'; labelLayer.appendChild(e); }
@@ -890,6 +931,7 @@ function updateLabels() {
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; continue; }
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
     if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; continue; }
+    if (covered(x, y)) { why[key] = 'under the panel'; continue; }
     if (placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - y) < 13)) { why[key] = 'crowded out'; continue; }
     placed.push([x, y]); why[key] = 'shown';
     let e = labelEls[key];
@@ -912,6 +954,7 @@ function updateLabels() {
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; return; }
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
     if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; return; }
+    if (covered(x, y)) { why[key] = 'under the panel'; return; }
     if (placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - y) < 13)) { why[key] = 'crowded out'; return; }
     placed.push([x, y]); why[key] = 'shown';
     let e = labelEls[key];
@@ -1447,6 +1490,8 @@ window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.targ
   targetFromBody: controls.target.clone().sub(sys[focusKey].mesh.position).toArray() }); // pan shows here
 {
   const help = document.getElementById('keys-help');
+  document.getElementById('steer').addEventListener('click', () => { help.hidden = !help.hidden; });
+  document.getElementById('keys-close').addEventListener('click', () => { help.hidden = true; });
   const rateSel = document.getElementById('rate-select');
   const offset = new THREE.Vector3(), sph = new THREE.Spherical(), right = new THREE.Vector3(), up = new THREE.Vector3();
   const zoom = f => {                       // move along the line to the target; respect the limits

@@ -69,6 +69,11 @@ jobs:
           python3 -c "import json,sys; d=json.load(open('_site/version.json')); sys.exit(0 if d['commit']=='$SHA' and len(d['date'])==10 else 1)" \
             || { echo '::error::version.json did not come out right'; exit 1; }
           cat _site/version.json
+          # ...and the same commit INTO the page, so the page knows its own version and can tell when
+          # version.json (fetched fresh) names a newer one. Exactly one stamp line, or the deploy stops.
+          test "$(grep -c "// BUILD-STAMP" _site/index.html)" = 1 || { echo '::error::BUILD-STAMP line not found exactly once'; exit 1; }
+          sed -i "s|^const BUILD = { commit: 'dev', date: '' };   // BUILD-STAMP.*|const BUILD = { commit: '$SHA', date: '$(date -u +%Y-%m-%d)' };   // stamped by deploy run $GITHUB_RUN_NUMBER|" _site/index.html
+          grep -q "const BUILD = { commit: '$SHA'" _site/index.html || { echo '::error::the page was not stamped'; exit 1; }
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
