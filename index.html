@@ -380,7 +380,10 @@ for (const [key, b] of Object.entries(bodies)) {
   // Conjecture must LOOK different from measurement even with the HUD closed:
   // ghosted body, dashed orbit. Rendering IS a provenance claim.
   const mesh = new THREE.Mesh(
-    new THREE.SphereGeometry(u(b.radius_km), 48, 32),
+    // detail by size: a 200 km moon is far below a pixel at true scale, so 48x32 segments (3,072
+    // triangles) were wasted work; with 17 more moons the Sun view's frame time doubled in the
+    // software-rendered test browser (measured 2026-11-29: ~50 -> ~100 ms)
+    new THREE.SphereGeometry(u(b.radius_km), b.radius_km >= 2000 ? 48 : b.radius_km >= 500 ? 24 : 12, b.radius_km >= 2000 ? 32 : b.radius_km >= 500 ? 16 : 8),
     isSun ? new THREE.MeshBasicMaterial({ color: b.color })          // it IS the light
           : new THREE.MeshStandardMaterial({ color: b.color, roughness: 0.9,
               transparent: conjectured, opacity: conjectured ? 0.45 : 1 })
@@ -1335,9 +1338,9 @@ function craftFrame() {
     let enforcedWorst = 0, worstKey = '', fails = [], reported = [], n = 0;
     for (const [k, b] of Object.entries(DC.bodies)) {
       const lim = k in L ? L[k] : L.default, worst = Math.max(...b.rows.map(r => errOf(sys[k].el, r)));
-      if (lim === null) { reported.push(`${sys[k].data.name} ${worst.toFixed(0)}° (known orbit-plane error)`); continue; }
+      if (lim === null) { reported.push(`${sys[k].data.name} ${worst.toFixed(0)}°`); continue; }   // reason: the body's render_approximations status
       n++; if (worst > lim) fails.push(`${k} ${worst.toFixed(2)}° > ${lim}°`);
-      if (lim === L.default && worst > enforcedWorst) { enforcedWorst = worst; worstKey = sys[k].data.name; }
+      if (sys[k].el.parent === 'sun' && worst > enforcedWorst) { enforcedWorst = worst; worstKey = sys[k].data.name; }   // the headline group: bodies orbiting the Sun
     }
     // planted negative: Jupiter started 10 deg further along its orbit must break the 0.5 deg limit
     const jp = { ...sys.jupiter.el, M0: sys.jupiter.el.M0 + 10 * Math.PI / 180 };
@@ -1347,9 +1350,9 @@ function craftFrame() {
     if (voyagerData) { const f = voyagerData.flybys.find(x => x.craft === 'voyager_1' && x.planet === 'jupiter');
       const p = toEcl(orbitAt(sys.jupiter.el, f.jd_tdb - J2000_JD)), [X, Y, Z] = f.helio_km;
       meet = `; on ${f.date_tdb} Voyager 1 passes the app's Jupiter at ${(Math.hypot(p.X - X, p.Y - Y, p.Z - Z) / 1e6).toFixed(1)} million km (JPL: ${(f.closest_km_from_centre / 1e6).toFixed(2)})`; }
-    ok = fails.length === 0 && plantedCaught && n >= 19;   // all 19 dated bodies enforced since the moon-plane correction
+    ok = fails.length === 0 && plantedCaught && n >= 32;   // 36 dated bodies; 4 moons a fixed ellipse cannot follow are reported only
     msg = `${n} bodies within their limits on 5 dates 1979-2026; planets, Pluto and both comets worst ${enforcedWorst.toFixed(2)}° (${worstKey}, limit ${L.default}°)` +
-      `${fails.length ? '; OVER LIMIT: ' + fails.join(', ') : ''}; planted Jupiter +10° ${plantedCaught ? 'caught' : 'MISSED'}${meet}${reported.length ? '; reported, not enforced: ' + reported.join(', ') : ''}`;
+      `${fails.length ? '; OVER LIMIT: ' + fails.join(', ') : ''}; planted Jupiter +10° ${plantedCaught ? 'caught' : 'MISSED'}${meet}${reported.length ? '; reported, not enforced (a fixed ellipse cannot follow them): ' + reported.join(', ') : ''}`;
   } catch (e) { msg = `could not run: ${e}`; }
   console.log('[boundary-sky date]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
 }

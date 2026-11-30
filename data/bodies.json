@@ -654,6 +654,741 @@
       }
     ]
   },
+  "mimas": {
+    "name": "Mimas",
+    "radius_km": 198.8,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 186036.8,
+      "sidereal_period_days": 0.9448807,
+      "eccentricity": 0.021756,
+      "inclination_deg": 27.0027,
+      "ascending_node_deg": 172.0569,
+      "arg_periapsis_deg": 108.7254,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Mimas (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 25.7606,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Mimas, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 0.9474715,
+        "measured_error_deg": {
+          "J2000": 12.07,
+          "1979-03-05": 5.3,
+          "1986-02-09": 18.63,
+          "1989-08-25": 130.31,
+          "2026-11-29": 8.8
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 130.3,
+        "status": "POSITION ALONG THE ORBIT UNRELIABLE over decades: Mimas: locked in a resonance with Tethys; its speed swings over decades"
+      }
+    ]
+  },
+  "enceladus": {
+    "name": "Enceladus",
+    "radius_km": 252.3,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 238419.9,
+      "sidereal_period_days": 1.3753906,
+      "eccentricity": 0.006352,
+      "inclination_deg": 28.052,
+      "ascending_node_deg": 169.5066,
+      "arg_periapsis_deg": 135.483,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Enceladus (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 3.9456,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Enceladus, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 1.3746161,
+        "measured_error_deg": {
+          "J2000": 3.05,
+          "1979-03-05": 46.2,
+          "1986-02-09": 29.52,
+          "1989-08-25": 133.07,
+          "2026-11-29": 6.75
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 133.1,
+        "status": "POSITION ALONG THE ORBIT UNRELIABLE over decades: Enceladus: misses by up to 133 deg even with dense samples; cause not established (a resonance with Dione is a guess, not shown)"
+      }
+    ]
+  },
+  "tethys": {
+    "name": "Tethys",
+    "radius_km": 536.3,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 294980.3,
+      "sidereal_period_days": 1.8878003,
+      "eccentricity": 0.00097,
+      "inclination_deg": 27.2207,
+      "ascending_node_deg": 167.9977,
+      "arg_periapsis_deg": 158.0571,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Tethys (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 351.2883,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Tethys, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 1.8917205,
+        "measured_error_deg": {
+          "J2000": 0.91,
+          "1979-03-05": 1.13,
+          "1986-02-09": 0.88,
+          "1989-08-25": 0.76,
+          "2026-11-29": 0.96
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 1.1
+      }
+    ]
+  },
+  "dione": {
+    "name": "Dione",
+    "radius_km": 562.5,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 377652.2,
+      "sidereal_period_days": 2.7369156,
+      "eccentricity": 0.002928,
+      "inclination_deg": 28.0414,
+      "ascending_node_deg": 169.4702,
+      "arg_periapsis_deg": 164.9354,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Dione (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 332.0595,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Dione, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 2.7403458,
+        "measured_error_deg": {
+          "J2000": 0.0,
+          "1979-03-05": 0.26,
+          "1986-02-09": 0.26,
+          "1989-08-25": 0.18,
+          "2026-11-29": 0.21
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.3
+      }
+    ]
+  },
+  "rhea": {
+    "name": "Rhea",
+    "radius_km": 764.5,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 527225.3,
+      "sidereal_period_days": 4.5175027,
+      "eccentricity": 0.0008,
+      "inclination_deg": 28.2414,
+      "ascending_node_deg": 168.9842,
+      "arg_periapsis_deg": 165.7818,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Rhea (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 206.9081,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Rhea, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 4.5202372,
+        "measured_error_deg": {
+          "J2000": 0.01,
+          "1979-03-05": 0.63,
+          "1986-02-09": 0.27,
+          "1989-08-25": 0.49,
+          "2026-11-29": 0.15
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.6
+      }
+    ]
+  },
+  "hyperion": {
+    "name": "Hyperion",
+    "radius_km": 133.0,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 1485060.7,
+      "sidereal_period_days": 21.3256497,
+      "eccentricity": 0.126731,
+      "inclination_deg": 27.209,
+      "ascending_node_deg": 168.305,
+      "arg_periapsis_deg": 188.6933,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Hyperion (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 72.7236,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Hyperion, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 21.3689946,
+        "measured_error_deg": {
+          "J2000": 2.21,
+          "1979-03-05": 50.98,
+          "1986-02-09": 137.09,
+          "1989-08-25": 148.85,
+          "2026-11-29": 0.76
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 148.9,
+        "status": "POSITION ALONG THE ORBIT UNRELIABLE over decades: Hyperion: strongly perturbed by Titan"
+      }
+    ]
+  },
+  "iapetus": {
+    "name": "Iapetus",
+    "radius_km": 734.5,
+    "color": "#c9b8a8",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 3562566.6,
+      "sidereal_period_days": 79.3309073,
+      "eccentricity": 0.027862,
+      "inclination_deg": 17.2382,
+      "ascending_node_deg": 139.6918,
+      "arg_periapsis_deg": 229.6584,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Iapetus (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 208.0162,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Iapetus, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 79.3983704,
+        "measured_error_deg": {
+          "J2000": 0.0,
+          "1979-03-05": 0.42,
+          "1986-02-09": 0.18,
+          "1989-08-25": 0.14,
+          "2026-11-29": 0.14
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.4
+      }
+    ]
+  },
+  "phoebe": {
+    "name": "Phoebe",
+    "radius_km": 106.6,
+    "color": "#6b6560",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 12943784.5,
+      "sidereal_period_days": 550.3198453,
+      "eccentricity": 0.165405,
+      "inclination_deg": 173.2587,
+      "ascending_node_deg": 263.199,
+      "arg_periapsis_deg": 353.73,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Phoebe (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 58.2234,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Phoebe, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 549.8695984,
+        "measured_error_deg": {
+          "J2000": 0.48,
+          "1979-03-05": 0.9,
+          "1986-02-09": 1.3,
+          "1989-08-25": 0.68,
+          "2026-11-29": 2.7
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat441l); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 2.7
+      }
+    ]
+  },
+  "janus": {
+    "name": "Janus",
+    "radius_km": 101.7,
+    "color": "#d8d4cc",
+    "orbit": {
+      "parent": "saturn",
+      "semi_major_axis_km": 152034.0,
+      "sidereal_period_days": 0.6985823,
+      "eccentricity": 0.006167,
+      "inclination_deg": 27.9841,
+      "ascending_node_deg": 169.8495,
+      "arg_periapsis_deg": 163.9079,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Janus (sat415_merged_DE437), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 73.774,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Janus, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 0.6999693,
+        "measured_error_deg": {
+          "J2000": 5.98,
+          "1979-03-05": 169.35,
+          "1986-02-09": 131.15,
+          "1989-08-25": 67.3,
+          "2026-11-29": 13.76
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (sat415_merged_DE437); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 169.3,
+        "status": "POSITION ALONG THE ORBIT UNRELIABLE over decades: Janus: shares its orbit with Epimetheus; the two swap orbits every few years"
+      }
+    ]
+  },
+  "ariel": {
+    "name": "Ariel",
+    "radius_km": 581.1,
+    "color": "#b8b4ab",
+    "orbit": {
+      "parent": "uranus",
+      "semi_major_axis_km": 190941.3,
+      "sidereal_period_days": 2.5203791,
+      "eccentricity": 0.001521,
+      "inclination_deg": 97.7193,
+      "ascending_node_deg": 167.6455,
+      "arg_periapsis_deg": 45.3567,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Ariel (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 152.6835,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Ariel, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 2.5207256,
+        "measured_error_deg": {
+          "J2000": 0.11,
+          "1979-03-05": 0.32,
+          "1986-02-09": 0.3,
+          "1989-08-25": 0.13,
+          "2026-11-29": 0.05
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (ura184_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.3
+      }
+    ]
+  },
+  "umbriel": {
+    "name": "Umbriel",
+    "radius_km": 584.7,
+    "color": "#b8b4ab",
+    "orbit": {
+      "parent": "uranus",
+      "semi_major_axis_km": 266012.2,
+      "sidereal_period_days": 4.1441768,
+      "eccentricity": 0.00417,
+      "inclination_deg": 97.6661,
+      "ascending_node_deg": 167.6382,
+      "arg_periapsis_deg": 334.9517,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Umbriel (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 271.2377,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Umbriel, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 4.1450315,
+        "measured_error_deg": {
+          "J2000": 0.01,
+          "1979-03-05": 0.16,
+          "1986-02-09": 0.17,
+          "1989-08-25": 0.07,
+          "2026-11-29": 0.1
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (ura184_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.2
+      }
+    ]
+  },
+  "titania": {
+    "name": "Titania",
+    "radius_km": 788.9,
+    "color": "#b8b4ab",
+    "orbit": {
+      "parent": "uranus",
+      "semi_major_axis_km": 436292.7,
+      "sidereal_period_days": 8.7058696,
+      "eccentricity": 0.002479,
+      "inclination_deg": 97.8184,
+      "ascending_node_deg": 167.6178,
+      "arg_periapsis_deg": 202.1168,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Titania (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 74.3739,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Titania, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 8.7063729,
+        "measured_error_deg": {
+          "J2000": 0.04,
+          "1979-03-05": 0.04,
+          "1986-02-09": 0.02,
+          "1989-08-25": 0.04,
+          "2026-11-29": 0.12
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (ura184_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.1
+      }
+    ]
+  },
+  "oberon": {
+    "name": "Oberon",
+    "radius_km": 761.4,
+    "color": "#b8b4ab",
+    "orbit": {
+      "parent": "uranus",
+      "semi_major_axis_km": 583549.9,
+      "sidereal_period_days": 13.4632373,
+      "eccentricity": 0.000552,
+      "inclination_deg": 97.8759,
+      "ascending_node_deg": 167.7555,
+      "arg_periapsis_deg": 254.0067,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Oberon (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 93.5081,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Oberon, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 13.4675238,
+        "measured_error_deg": {
+          "J2000": 0.01,
+          "1979-03-05": 0.09,
+          "1986-02-09": 0.03,
+          "1989-08-25": 0.02,
+          "2026-11-29": 0.11
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (ura184_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.1
+      }
+    ]
+  },
+  "miranda": {
+    "name": "Miranda",
+    "radius_km": 240.0,
+    "color": "#b8b4ab",
+    "orbit": {
+      "parent": "uranus",
+      "semi_major_axis_km": 129871.8,
+      "sidereal_period_days": 1.413479,
+      "eccentricity": 0.00151,
+      "inclination_deg": 97.2542,
+      "ascending_node_deg": 172.0876,
+      "arg_periapsis_deg": 261.0221,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Miranda (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 62.5995,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Miranda, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 1.414004,
+        "measured_error_deg": {
+          "J2000": 0.54,
+          "1979-03-05": 2.6,
+          "1986-02-09": 3.01,
+          "1989-08-25": 8.6,
+          "2026-11-29": 2.68
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (ura184_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 8.6
+      }
+    ]
+  },
+  "nereid": {
+    "name": "Nereid",
+    "radius_km": 170.0,
+    "color": "#9a948c",
+    "orbit": {
+      "parent": "neptune",
+      "semi_major_axis_km": 5511154.8,
+      "sidereal_period_days": 360.1114445,
+      "eccentricity": 0.750651,
+      "inclination_deg": 5.0606,
+      "ascending_node_deg": 319.5912,
+      "arg_periapsis_deg": 297.0021,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Nereid (nep098_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 216.5198,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Nereid, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 359.8799146,
+        "measured_error_deg": {
+          "J2000": 0.2,
+          "1979-03-05": 0.38,
+          "1986-02-09": 0.31,
+          "1989-08-25": 0.12,
+          "2026-11-29": 0.18
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (nep098_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.4
+      }
+    ]
+  },
+  "proteus": {
+    "name": "Proteus",
+    "radius_km": 208.0,
+    "color": "#9a948c",
+    "orbit": {
+      "parent": "neptune",
+      "semi_major_axis_km": 117674.8,
+      "sidereal_period_days": 1.1223147,
+      "eccentricity": 0.000495,
+      "inclination_deg": 28.9916,
+      "ascending_node_deg": 48.2795,
+      "arg_periapsis_deg": 326.8036,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Proteus (nep098_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 283.6269,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Proteus, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 1.1228424,
+        "measured_error_deg": {
+          "J2000": 0.0,
+          "1979-03-05": 0.16,
+          "1986-02-09": 0.04,
+          "1989-08-25": 0.1,
+          "2026-11-29": 0.21
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (nep098_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.2
+      }
+    ]
+  },
+  "charon": {
+    "name": "Charon",
+    "radius_km": 606.0,
+    "color": "#a8a29a",
+    "orbit": {
+      "parent": "pluto",
+      "semi_major_axis_km": 19595.8,
+      "sidereal_period_days": 6.3872221,
+      "eccentricity": 0.000161,
+      "inclination_deg": 112.8908,
+      "ascending_node_deg": 227.3917,
+      "arg_periapsis_deg": 172.5855,
+      "orbit_plane_provenance": {
+        "tier": "measured",
+        "source": "JPL Horizons osculating elements of Charon (plu060_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
+      },
+      "mean_anomaly_at_j2000_deg": 148.6669,
+      "mean_anomaly_provenance": {
+        "tier": "derived",
+        "from": "JPL Horizons positions of Charon, yearly 1975-2030",
+        "how": "the MEAN period and the start point fitted together to those positions (the osculating period at one instant drifts over thousands of orbits); nothing else fitted",
+        "osculating_period_days": 6.3872206,
+        "measured_error_deg": {
+          "J2000": 0.0,
+          "1979-03-05": 0.0,
+          "1986-02-09": 0.0,
+          "1989-08-25": 0.0,
+          "2026-11-29": 0.0
+        }
+      }
+    },
+    "provenance": {
+      "tier": "measured",
+      "source": "JPL Horizons (plu060_merged); radius from the JPL body header"
+    },
+    "render_approximations": [
+      {
+        "what": "fixed ellipse (mean period fitted, plane fixed at J2000): no precession, no resonances",
+        "tier": "derived-simplification",
+        "worst_error_1979_2026_deg": 0.0
+      }
+    ]
+  },
   "proxima": {
     "name": "Proxima Centauri",
     "color": "#ff5a3c",

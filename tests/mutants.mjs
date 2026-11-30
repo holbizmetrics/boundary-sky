@@ -63,4 +63,6 @@ export const MUTANTS = [
     edits: { 'index.html': sub('  else if (!wseen) welcome.hidden = false;', '  else if (!wseen && !seen) welcome.hidden = false;') } },
   { name: 'full-screen button disconnected', caughtBy: 't-help.mjs',
     edits: { 'index.html': sub("fs.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()", "fs.addEventListener('click-off', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()") } },
+  { name: "Dione back on its one-instant (osculating) period instead of the fitted mean period", caughtBy: 't-selfchecks.mjs',
+    edits: { 'data/bodies.json': sub('"sidereal_period_days": 2.7369156,', '"sidereal_period_days": 2.7403458,') } },
 ];
