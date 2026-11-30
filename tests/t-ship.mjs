@@ -47,6 +47,26 @@ export default async ({ browser, base }) => {
   const r2 = await refuse(async () => { await page.selectOption('#sh-from', 'station'); await page.selectOption('#sh-to', 'mars'); }, 'Deploy the station first');
   const r3 = await refuse(async () => { await page.selectOption('#sh-from', 'earth'); await page.selectOption('#sh-drive', 'e:1'); await page.fill('#sh-mass', '-3'); }, 'mass');
   out.push(check('refused, with the reason: same start and end; station not deployed; negative mass', !r1 && !r2 && !r3, [r1, r2, r3].join(' | ')));
+  // to the stars: Proxima at 1 g (relativistic; the fuel is impossible and the page says so)
+  await page.selectOption('#sh-from', 'earth'); await page.fill('#sh-mass', '500'); await page.selectOption('#sh-drive', 'e:1');
+  await page.selectOption('#sh-to', 'star:proxima'); await page.click('#sh-launch'); await page.waitForTimeout(400);
+  s = await page.evaluate(() => window.boundarySkyShip());
+  out.push(check('to Proxima at 1 g: relativistic, ship time shorter than Earth time, below light, the fuel shown as impossible',
+    s.star && s.plan.relativistic && s.plan.shipDays < s.plan.days && s.plan.peakC < 1 && s.plan.log10MassRatio > 20 &&
+    ['on board', "Earth's clock", 'beyond the research note', 'impossible', '1 AU short'].every(x => s.status.includes(x)), s.status));
+  const stop = await page.evaluate(() => { const x = window.boundarySkyShip(), r = window.boundarySkyShipAt(x.t0 + x.days + 1); return Math.hypot(r.pos.x - r.target.x, r.pos.y - r.target.y, r.pos.z - r.target.z); });
+  out.push(check('it stops 1 AU (149,597,871 km) short of the star', Math.abs(stop - 149597870.7) < 1, `${Math.round(stop)} km`));
+  // halfway (jump the date): the sky is drawn from the ship, so the Sun is a star behind it
+  const mid = await page.evaluate(() => { const x = window.boundarySkyShip(); return new Date((x.t0 + x.days / 2 + 2451545 - 2440587.5) * 864e5).toISOString().slice(0, 10); });
+  await page.fill('#sky-date', mid); await page.dispatchEvent('#sky-date', 'change'); await page.waitForTimeout(600);
+  const sky = await page.evaluate(() => ({ sun: window.boundarySkySky().sunMarker, lbl: window.boundarySkyLabels.sun, follow: window.boundarySkyView().follow }));
+  out.push(check('halfway to Proxima, following the ship: the sky is drawn from the ship (the Sun has become a star)', sky.sun && sky.follow === 'ship', JSON.stringify(sky)));
+  await page.click('#sh-stop'); await page.selectOption('#sh-drive', 'w:9');
+  const sirius = await page.$$eval('#sh-to option', o => (o.find(x => x.textContent.startsWith('Sirius A')) || {}).value);
+  await page.selectOption('#sh-to', sirius); await page.click('#sh-launch'); await page.waitForTimeout(300);
+  s = await page.evaluate(() => window.boundarySkyShip());
+  out.push(check('warp 9 to Sirius A (8.6 ly): about 2 days, conjectured, no fuel number', s.kind === 'warp' && s.days > 1.9 && s.days < 2.2 && s.status.includes('conjectured') && !/propellant|10\^/.test(s.status), `${s.days} d: ${s.status}`));
+  await page.click('#sh-stop');
   out.push(check('no page errors', errors.length === 0, errors.join(' | ')));
   await ctx.close();
   return out;

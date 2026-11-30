@@ -2,8 +2,12 @@
 //
 // Two drives, from holbizmetrics/Researches, with their honesty tier carried by the object:
 //   EpsteinDrive  DERIVED  -- epstein-drive/README.md + epstein_calc.py: flip-and-burn
-//                 (accelerate half way, flip, decelerate), Tsiolkovsky propellant, jet power,
-//                 heat-leak limit. Newtonian: every trip here stays below ~0.1c (the note checks it).
+//                 (accelerate half way, flip, decelerate), propellant, jet power, heat-leak limit.
+//                 Computed RELATIVISTICALLY (constant proper acceleration; relativistic rocket
+//                 equation). Inside the solar system this is the note's Newtonian result to <0.1%
+//                 (the self-check holds it to the note's printed numbers); to the stars the
+//                 Newtonian formulas would pass light speed, so the exact ones are needed. That
+//                 extension is standard physics, but it is beyond the note, and the page says so.
 //                 One input is not physics but fan lineage: exhaust speed 19,000 km/s.
 //   WarpDrive     CONJECTURED -- warp-drive-feasibility/README.md: no known way to build one and no
 //                 known energy-vs-speed law, so it gives speed -> time and NOTHING else.
@@ -27,26 +31,38 @@ export class EpsteinDrive {
     Object.freeze(this);
   }
   get accelMS2() { return this.accelG * G0; }
-  // a straight-line trip of dKm, at rest at both ends
+  // a straight-line trip of dKm, at rest at both ends. Constant PROPER acceleration a (what the crew
+  // feels), flip at halfway. Half distance D: peak rapidity phi = acosh(1 + aD/c^2); time on the
+  // home clock 2 sqrt((D/c)^2 + 2D/a); time on board 2 (c/a) phi; peak speed c tanh(phi).
+  // Propellant (relativistic rocket, exhaust ve in the ship's frame): m0/m1 = exp(2 phi c / ve).
+  // For slow trips these are t = 2 sqrt(d/a), dv = 2 sqrt(d a) and Tsiolkovsky, the note's formulas.
   plan(dKm) {
     if (!(dKm > 0)) throw new RangeError(`distance ${dKm} km: must be above 0`);
-    const a = this.accelMS2, d = dKm * 1e3, ve = this.veKmS * 1e3;
-    const tS = 2 * Math.sqrt(d / a);                 // t = 2 sqrt(d/a)
-    const dv = a * tS;                               // = 2 sqrt(d a)
+    const a = this.accelMS2, D = dKm * 1e3 / 2, ve = this.veKmS * 1e3, c = C_KM_S * 1e3;
+    const x = a * D / (c * c);
+    const phi = x < 1e-6 ? Math.sqrt(2 * x) * (1 - x / 12) : Math.acosh(1 + x);   // series where acosh loses digits
+    const tS = 2 * Math.sqrt((D / c) ** 2 + 2 * D / a);
+    const tauS = 2 * c / a * phi;
+    const peakC = Math.tanh(phi);
+    const lnRatio = 2 * phi * c / ve;                // ln(m0/m1)
     const m = this.massT * 1e3, thrustN = m * a;     // at departure (full mass)
     const jetPowerW = 0.5 * thrustN * ve;
     const R = EpsteinDrive.RADIATOR, rejectW = R.emissivity * SIGMA * R.tempK ** 4 * R.areaM2;
     return {
-      days: tS / DAY_S, peakKmS: dv / 2e3, dvKmS: dv / 1e3, peakC: dv / 2e3 / C_KM_S,
-      propellantFraction: 1 - Math.exp(-dv / ve),   // Tsiolkovsky
+      days: tS / DAY_S, shipDays: tauS / DAY_S, peakC, peakKmS: peakC * C_KM_S,
+      dvKmS: 2 * phi * c / 1e3,                      // rapidity change x c (= delta-v when slow)
+      propellantFraction: -Math.expm1(-lnRatio),     // 1 - m1/m0
+      log10MassRatio: lnRatio / Math.LN10,           // when the fraction rounds to 100%, this is the story
+      relativistic: peakC > 0.1,
       thrustN, jetPowerW, massFlowKgS: thrustN / ve,
       heatLeakMax: rejectW / jetPowerW,             // fraction of drive power the hull may absorb
     };
   }
-  // distance covered after tDays of a dKm trip (0..dKm)
+  // distance covered after tDays (home clock) of a dKm trip (0..dKm)
   distanceAt(dKm, tDays) {
-    const T = this.plan(dKm).days * DAY_S, t = Math.min(Math.max(tDays * DAY_S, 0), T), a = this.accelMS2;
-    const s = t <= T / 2 ? 0.5 * a * t * t : dKm * 1e3 - 0.5 * a * (T - t) ** 2;
+    const T = this.plan(dKm).days * DAY_S, t = Math.min(Math.max(tDays * DAY_S, 0), T), a = this.accelMS2, c = C_KM_S * 1e3;
+    const x = tt => c * c / a * (Math.sqrt(1 + (a * tt / c) ** 2) - 1);   // hyperbolic motion from rest
+    const s = t <= T / 2 ? x(t) : dKm * 1e3 - x(T - t);
     return s / 1e3;
   }
 }

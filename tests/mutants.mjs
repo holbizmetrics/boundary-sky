@@ -93,4 +93,10 @@ export const MUTANTS = [
     edits: { 'index.html': sub("fetch('data/near-stars.json')", "fetch('data/near-stars-missing.json')") } },
   { name: 'Sirius dropped from the data (Gaia-only)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t); d.stars = d.stars.filter(x => x.name !== 'Sirius A'); return JSON.stringify(d); } } },
+  { name: 'ship back on Newton at star distances (home-clock time without relativity)', caughtBy: 't-selfchecks.mjs',
+    edits: { 'ship.js': sub('const tS = 2 * Math.sqrt((D / c) ** 2 + 2 * D / a);', 'const tS = 2 * Math.sqrt(2 * D / a);') } },
+  { name: 'ship flies into the star (no 1 AU stop)', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub('const STAR_STOP_KM = 149597870.7;', 'const STAR_STOP_KM = 0.001;') } },
+  { name: 'sky not drawn from the followed ship', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub("  if (followCraft === 'ship' && ship.flying) return shipPosKm(simDays);\n", '') } },
 ];
