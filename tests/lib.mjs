@@ -24,9 +24,17 @@ function threeDir() {
   return d;
 }
 
+// Every site copy is deleted when the process exits. Before 2026-11-30 they were never deleted:
+// 738 copies (each with three.js) filled the disk, and a mutant run then reported 21 "missed"
+// mutants that were really "no space left on device".
+const made = [];
+process.on('exit', () => { for (const d of made) try { fs.rmSync(d, { recursive: true, force: true }); } catch {} });
+export function dropSite(dir) { try { fs.rmSync(dir, { recursive: true, force: true }); } catch {} }
+
 // edits: { 'index.html': text => text', ... } applied AFTER the CDN rewrite.
 export function prepareSite(edits = {}) {
   const out = fs.mkdtempSync(path.join(os.tmpdir(), 'bsky-'));
+  made.push(out);
   for (const f of SITE_FILES) {
     let t = fs.readFileSync(path.join(ROOT, f), 'utf8');
     if (f.endsWith('.html')) t = t.split(CDN_BUILD).join('./three/build/three.module.js').split(CDN_ADDONS).join('./three/examples/jsm/');

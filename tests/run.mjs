@@ -6,7 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { chromium } from 'playwright';
-import { ROOT, prepareSite, serve } from './lib.mjs';
+import { ROOT, prepareSite, serve, dropSite } from './lib.mjs';
 
 const here = path.join(ROOT, 'tests');
 const args = process.argv.slice(2), filter = args.find(a => !a.startsWith('--'));
@@ -41,6 +41,7 @@ try {
       try { site = prepareSite(m.edits); }
       catch (e) { console.log(`  FAIL mutant '${m.name}': ${e.message}`); failed++; continue; }
       const res = await runFiles(browser, site, [m.caughtBy]);
+      dropSite(site);                                  // one mutant's copy at a time, not 50 at once
       const red = res.filter(r => !r.ok);
       const caught = red.length > 0;
       console.log(`  ${caught ? 'PASS' : 'FAIL'} mutant '${m.name}' ${caught ? 'caught' : 'NOT caught'} by ${m.caughtBy} (${red.length} red${caught ? ', e.g. "' + red[0].name + '"' : ''})`);
