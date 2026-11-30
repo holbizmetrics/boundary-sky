@@ -63,6 +63,20 @@ visit opens a see-through welcome over the running sky ("Take the tour" / "Just 
 (date · commit · deploy run) is written by the gated deploy into `version.json` and shown in the panel
 and on the help page; a copy that was not deployed says "dev build" instead of inventing a number.
 
+## The ship
+
+☰ → *ship* flies a straight trip, aimed at where the destination will be on arrival, with a drive
+from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the tests import it).
+
+- **Epstein** (`derived`, from `epstein-drive/`): flip-and-burn time 2·√(d/a), rocket-equation
+  propellant, jet power, and the heat-leak limit (~5.5 ppm at 1 g / 500 t), the note's own headline.
+  The exhaust speed (19,000 km/s) is a fan figure and is labelled so.
+- **Warp** (`conjectured`, from `warp-drive-feasibility/`): speed = factor^(10/3) × c for factors
+  1–9, time only. No energy or fuel number: the source has no law for one.
+- Self-check `[boundary-sky ship]`: the note's 12 printed travel times, 4 propellant fractions,
+  46.6 TW and 5.5 ppm, the warp speeds; a planted "no flip" formula must fail; an Earth→Mars
+  intercept must land on Mars. Gravity on the ship is not modelled (said on `ship.html`).
+
 ## The dated sky
 
 The sky opens at **today's date** (top: ⏸/▶, a date field, **now**). Every orbit's starting point is

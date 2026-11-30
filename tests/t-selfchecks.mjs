@@ -2,8 +2,8 @@
 // The EXPECTED list matters: a check that silently stops running must fail this test.
 import { open, selfChecks, check } from './lib.mjs';
 const PAGES = {
-  'index.html': ['rung 4', 'starfield', 'ladder', 'pulsation', 'marker', 'precession', 'station', 'parallax', 'voyager', 'date', 'moons'],
-  'borisov.html': ['borisov'], 'moon.html': ['moon'], 'station.html': [], 'help.html': [],
+  'index.html': ['rung 4', 'starfield', 'ladder', 'pulsation', 'marker', 'precession', 'station', 'parallax', 'voyager', 'date', 'moons', 'ship'],
+  'borisov.html': ['borisov'], 'moon.html': ['moon'], 'station.html': [], 'help.html': [], 'ship.html': [],
 };
 export default async ({ browser, base }) => {
   const out = [];

@@ -1,0 +1,53 @@
+// The ship: physics (ship.js imported directly) and the panel in the sky (Earth -> Mars at 1 g,
+// a warp trip, refusals, take off). The arrival check reads the ship a hair BEFORE arrival, when it
+// is still flying its own line: after arrival it rides with the target and would pass by construction.
+import { open, ready3d, closeCard, check, DESKTOP, ROOT } from './lib.mjs';
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+export default async ({ browser, base }) => {
+  const out = [];
+  const { EpsteinDrive, WarpDrive } = await import(pathToFileURL(path.join(ROOT, 'ship.js')).href);
+  const throws = f => { try { f(); return false; } catch (e) { return e instanceof RangeError && e.message.length > 10; } };
+  out.push(check('drives refuse impossible input with a reason (0 g, 31 g, negative mass, warp 0.5, warp 10)',
+    [() => new EpsteinDrive({ accelG: 0, massT: 500 }), () => new EpsteinDrive({ accelG: 31, massT: 500 }),
+     () => new EpsteinDrive({ accelG: 1, massT: -3 }), () => new WarpDrive({ factor: 0.5 }), () => new WarpDrive({ factor: 10 })].every(throws)));
+  const e = new EpsteinDrive({ accelG: 1, massT: 500 }), d = 2.2e8, T = e.plan(d).days;
+  out.push(check('flip-and-burn: halfway in distance at halfway in time, at rest at both ends',
+    Math.abs(e.distanceAt(d, T / 2) / d - 0.5) < 1e-9 && e.distanceAt(d, T) === d && e.distanceAt(d, 0) === 0));
+  out.push(check('a drive is frozen: its numbers cannot change after it is made', Object.isFrozen(e) && Object.isFrozen(new WarpDrive({ factor: 2 }))));
+
+  const { ctx, page, errors } = await open(browser, `${base}/index.html`, DESKTOP);
+  await ready3d(page); await closeCard(page);
+  await page.evaluate(() => { document.getElementById('ship-panel').open = true; });
+  await page.click('#sh-launch'); await page.waitForTimeout(400);
+  let s = await page.evaluate(() => ({ ...window.boundarySkyShip(), follow: window.boundarySkyView().follow, rate: document.getElementById('rate-select').selectedOptions[0].textContent }));
+  out.push(check('launch Earth -> Mars, 1 g: ship drawn, camera follows it', s.flying && s.shown && s.follow === 'ship', JSON.stringify(s).slice(0, 200)));
+  out.push(check('status is derived and gives time, fuel, power and the heat limit', ['derived', 'days to Mars', 'propellant', 'TW', 'millionths', 'fan figure'].every(x => s.status.includes(x)), s.status));
+  out.push(check('time rate slowed so the trip can be watched', s.rate !== '1 s = 1 day' && /trip lasts/.test(s.status), s.rate));
+  const a = await page.evaluate(() => { const x = window.boundarySkyShip(); const r = window.boundarySkyShipAt(x.t0 + x.days * (1 - 1e-9));
+    return Math.hypot(r.pos.x - r.target.x, r.pos.y - r.target.y, r.pos.z - r.target.z); });
+  out.push(check('it flies onto Mars: a hair before arrival it is within 50 km of where Mars is then', a < 50, `${Math.round(a)} km`));
+  await page.selectOption('#rate-select', '1'); await page.waitForTimeout(5000);
+  const lbl = await page.evaluate(() => [...document.querySelectorAll('#labels .lbl.ship')].filter(x => x.style.display !== 'none').map(x => x.textContent).join());
+  out.push(check('after arrival the label says so', /arrived at Mars/.test(lbl), lbl));
+
+  await page.selectOption('#sh-to', 'neptune'); await page.selectOption('#sh-drive', 'w:2');
+  out.push(check('warp: no ship-mass field (warp has no fuel model)', await page.evaluate(() => document.getElementById('sh-mass-row').style.display === 'none')));
+  await page.click('#sh-launch'); await page.waitForTimeout(300);
+  s = await page.evaluate(() => window.boundarySkyShip());
+  out.push(check('warp 2 to Neptune: conjectured, speed and time only, no energy or fuel number',
+    s.kind === 'warp' && s.status.includes('conjectured') && s.status.includes('10.08') && !/TW|propellant|millionths/.test(s.status) && s.days * 1440 > 15 && s.days * 1440 < 40, s.status));
+
+  await page.click('#sh-stop'); await page.waitForTimeout(300);
+  s = await page.evaluate(() => ({ ...window.boundarySkyShip(), follow: window.boundarySkyView().follow, opt: !!document.querySelector('#focus-select option[value="craft:ship"]') }));
+  out.push(check('take off: ship gone, camera released, "the ship" no longer offered', !s.shown && !s.flying && s.follow === null && !s.opt, JSON.stringify(s).slice(0, 160)));
+  const refuse = async (setup, want) => { await setup(); await page.click('#sh-launch'); await page.waitForTimeout(100);
+    const t = await page.textContent('#sh-status'), f = await page.evaluate(() => window.boundarySkyShip().flying); return !f && t.includes(want) ? '' : `${f} ${t}`; };
+  const r1 = await refuse(async () => { await page.selectOption('#sh-from', 'mars'); await page.selectOption('#sh-to', 'mars'); }, 'same');
+  const r2 = await refuse(async () => { await page.selectOption('#sh-from', 'station'); await page.selectOption('#sh-to', 'mars'); }, 'Deploy the station first');
+  const r3 = await refuse(async () => { await page.selectOption('#sh-from', 'earth'); await page.selectOption('#sh-drive', 'e:1'); await page.fill('#sh-mass', '-3'); }, 'mass');
+  out.push(check('refused, with the reason: same start and end; station not deployed; negative mass', !r1 && !r2 && !r3, [r1, r2, r3].join(' | ')));
+  out.push(check('no page errors', errors.length === 0, errors.join(' | ')));
+  await ctx.close();
+  return out;
+};
