@@ -55,6 +55,7 @@
   #labels .lbl.fly { color: #8fa1b8; font-size: 10px; }
   #labels .lbl.small { color: #9aa4b2; font-size: 10px; }
   #labels .lbl.ship { color: #ffb070; }
+  #labels .lbl.near { color: #f0d8c8; font-size: 10.5px; }
   #timebar { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 5;
              background: rgba(10,14,22,0.82); border: 1px solid #2a3a52; border-radius: 8px; padding: 4px 6px; }
   #timebar button { min-width: 40px; min-height: 36px; font-size: 16px; background: #16202e; color: #e8eef6;
@@ -159,6 +160,14 @@
     <div class="note">Their real paths since 1977 (JPL) and where each is now, with the light-time to
     reach it. The dated dots are the six planet flybys, drawn where they really happened. This sky's
     planets have no calendar date yet, so the planets are not there to meet them.</div>
+  </label>
+  <label>
+    <input type="checkbox" id="near-toggle" checked>
+    nearest stars: <span id="near-count">…</span> within 33 light-years <span class="tier measured">measured</span>
+    <div class="note">Every star within 10 parsecs whose distance is measured: Gaia DR3 (ESA), plus the few
+    too bright for Gaia (Sirius, α Centauri A and B, Vega, Procyon, Altair, Fomalhaut…) from SIMBAD with
+    their own measured parallax. Each sits at its real distance, so from the station near stars shift
+    against far ones. Colour from the measured colour; brown dwarfs too faint for Gaia are not here.</div>
   </label>
   <label>moons <select id="moons-mode">
       <option value="large">large only (the 24 over 100 km)</option>
@@ -981,6 +990,9 @@ function updateLabels() {
     }
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }
+  // the named nearest stars (after the bodies: a star name never crowds out a planet's)
+  if (nearCloud && nearCloud.visible)
+    for (const st of nearNamed) placeExtra('__ns' + st.id, { visible: true, getWorldPosition: v => v.copy(st.pos) }, st.label, 'lbl near');
   if (moonsMode.value === 'all' && !followCraft && !(station.deployed && station.view !== 'body'))
     for (const m of smallMoons) if (m.planet === focusKey) placeExtra('__sm' + m.id, { visible: smallCloud.visible, getWorldPosition: v => v.copy(m.pos) }, m.name.replace(/_/g, ' '), 'lbl small');
   for (let i = 0; i < flyMarks.length; i++) placeExtra('__fly' + i, flyMarks[i].mesh, flyMarks[i].text, 'lbl fly');
@@ -1334,8 +1346,99 @@ const SUN_MARKER_AU = 2000;              // beyond this the Sun's own sphere lie
 function skyObserverKm() {
   return station.deployed && station.view !== 'body' && !ladderMode ? stationPosKm(station, simDays) : null;
 }
+// ---- the nearest real stars (operator, 2026-11-30): Gaia DR3 + the bright ones Gaia misses ----
+// data/near-stars.json, built by tools/build-near-stars.py (the record of both queries). Each star at
+// its TRUE 3D position (catalog direction x distance from parallax), drawn like the named stars: on the
+// sky shell in its direction from the observer, so from the station near stars shift and far ones don't.
+// Proxima is already a full sky object (sys.proxima); its Gaia row is used as a cross-check, not drawn.
+const PC_KM = 3.0856775814913673e13;
+let nearData = null, nearErr = '';
+try { const r = await fetch('data/near-stars.json'); if (!r.ok) throw new Error('HTTP ' + r.status); nearData = await r.json(); } catch (e) { nearErr = String(e); }
+const PROXIMA_GAIA = 'gaia:5853498713190525696';
+const nearStars = [];
+let nearCloud = null;
+if (nearData) {
+  for (const st of nearData.stars) {
+    if (st.id === PROXIMA_GAIA) continue;
+    const d = starDir(st), rKm = 1000 / st.parallax_mas * PC_KM;
+    nearStars.push({ ...st, rKm, km: { x: d.x * rKm, y: d.y * rKm, z: d.z * rKm }, pos: new THREE.Vector3(),
+      label: st.common_name && st.catalog_id && st.catalog_id !== st.name && /^[α-ω]/.test(st.catalog_id) ? `${st.name} (${st.catalog_id})` : st.name });
+  }
+  const pos = new Float32Array(nearStars.length * 3), col = new Float32Array(nearStars.length * 3);
+  nearStars.forEach((st, i) => {
+    // colour from the measured BP-RP colour (blue-white ... red); brightness from the magnitude
+    const c = st.bp_rp == null ? 0.6 : Math.min(Math.max(st.bp_rp, 0), 4) / 4;
+    const b = Math.min(Math.max(1.15 - (st.mag ?? 10) / 16, 0.35), 1);
+    col.set([b * (0.75 + 0.25 * c), b * (0.85 - 0.25 * c), b * (1.0 - 0.55 * c)], i * 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  nearCloud = new THREE.Points(g, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true }));
+  nearCloud.frustumCulled = false; scene.add(nearCloud);
+  document.getElementById('near-count').textContent = String(nearStars.length + 1);   // + Proxima, drawn as its own object
+} else document.getElementById('near-count').textContent = 'not loaded';
+// named stars, brightest first: where two crowd one spot, Fomalhaut wins over its faint companion
+const nearNamed = nearStars.filter(st => st.common_name).sort((a, b) => (a.mag ?? 99) - (b.mag ?? 99));
+const nearToggle = document.getElementById('near-toggle');
+function nearFrame(o) {                 // o: the observer in km (station), or null = the Sun
+  if (!nearCloud) return;
+  nearCloud.visible = nearToggle.checked;
+  if (!nearCloud.visible) return;
+  const a = nearCloud.geometry.attributes.position, O = o || { x: 0, y: 0, z: 0 }, ou = { x: u(O.x), y: u(O.y), z: u(O.z) };
+  nearStars.forEach((st, i) => {
+    let x, y, z;
+    if (ladderMode) { const r = ladderRadius(st.rKm), d = skyDir({ x: 0, y: 0, z: 0 }, st.km); x = d.x * r; y = d.y * r; z = d.z * r; }
+    else { const d = skyDir(O, st.km); x = ou.x + d.x * STAR_SHELL; y = ou.y + d.y * STAR_SHELL; z = ou.z + d.z * STAR_SHELL; }
+    a.setXYZ(i, x, y, z); st.pos.set(x, y, z);
+  });
+  a.needsUpdate = true;
+}
+nearToggle.addEventListener('change', () => nearFrame(skyObserverKm()));
+// for tests: directions to named near stars as seen from the camera, and from a given observer (km)
+// `seen`: from the camera to where each named star is DRAWN (what you actually see)
+window.boundarySkyNear = () => {
+  const c = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+  return { shown: !!(nearCloud && nearCloud.visible), n: nearStars.length, err: nearErr,
+    seen: Object.fromEntries(nearNamed.map(s => [s.name, skyDir(c, s.pos)])) };
+};
+
+// decidable self-check: the star data says what it should, and parallax comes out as measured
+{
+  const MAS = 180 / Math.PI * 3600 * 1000, O = { x: 0, y: 0, z: 0 }, out = [];
+  let pass = !!nearData;
+  if (nearData) {
+    const src = nearData._source, all = nearData.stars;
+    const nG = all.filter(s => s.source === 'Gaia DR3').length, nS = all.length - nG;
+    const countOK = nG === src.gaia_count && nS === src.bright_added_from_simbad.length && new Set(all.map(s => s.id)).size === all.length;
+    const rangeOK = all.every(s => s.parallax_mas > 100);
+    // Proxima: the app's own value (bodies.json) vs Gaia DR3 -- two sources, one star
+    const g = all.find(s => s.id === PROXIMA_GAIA), sp = sys.proxima.data.star_position;
+    const appPlx = 1000 / (sp.distance_km / PC_KM);
+    const plxGap = Math.abs(appPlx - g.parallax_mas) / g.parallax_mas, dirGap = angleRad(starDir(sp), starDir(g)) * 180 / Math.PI * 60;
+    const proxOK = plxGap < 1e-4 && dirGap < 2;            // < 2 arcmin: Gaia is epoch 2016, the app 2000
+    const plantedCaught = !(Math.abs(appPlx - 2 * g.parallax_mas) / g.parallax_mas < 1e-4);   // a parallax x2 must fail
+    // parallax: move the observer 1 AU at right angles; each star must shift by its own measured parallax
+    let worst = 0, worstName = '';
+    for (const st of nearStars) {
+      const c = starDir(st), up = Math.abs(c.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+      const px = c.y * up.z - c.z * up.y, py = c.z * up.x - c.x * up.z, pz = c.x * up.y - c.y * up.x, pn = Math.hypot(px, py, pz);
+      const sh = angleRad(skyDir(O, st.km), skyDir({ x: px / pn * AU_KM, y: py / pn * AU_KM, z: pz / pn * AU_KM }, st.km)) * MAS;
+      const rel = Math.abs(sh - st.parallax_mas) / st.parallax_mas; if (rel > worst) { worst = rel; worstName = st.name; }
+    }
+    const parOK = worst < 0.005;
+    pass = countOK && rangeOK && proxOK && plantedCaught && parOK;
+    const ex = all.find(s => s.name === "Barnard's star");
+    out.push(`${all.length} stars (Gaia DR3 ${nG} + SIMBAD ${nS}, e.g. ${ex ? ex.name + ' at ' + (1000 / ex.parallax_mas * 3.26156).toFixed(2) + ' ly' : '?'}; ids unique, all within 10 pc) (${countOK && rangeOK ? 'OK' : 'FAIL'})`,
+      `Proxima: app ${appPlx.toFixed(2)} vs Gaia ${g.parallax_mas.toFixed(2)} mas, direction ${dirGap.toFixed(2)}' apart (${proxOK ? 'OK' : 'FAIL'}); planted x2 parallax caught (${plantedCaught ? 'OK' : 'FAIL'})`,
+      `1 AU sideways shifts every star by its measured parallax, worst ${(worst * 100).toFixed(3)}% (${worstName}) (${parOK ? 'OK' : 'FAIL'})`);
+  } else out.push('data/near-stars.json did not load: ' + nearErr);
+  console.log('[boundary-sky stars]', `self-check ${pass ? 'PASS' : 'FAIL'} — ` + out.join('; '));
+}
+
 function placeSky() {
   const o = skyObserverKm();
+  nearFrame(o);                         // the near stars: from the Sun, or from the station
   if (!o) { if (starfield) starfield.position.set(0, 0, 0); sunMarker.visible = false; return; }   // normal sky: as before
   const ou = { x: u(o.x), y: u(o.y), z: u(o.z) };
   for (const s of Object.values(sys)) if (s.star) {

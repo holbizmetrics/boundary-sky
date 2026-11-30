@@ -85,4 +85,12 @@ export const MUTANTS = [
     edits: { 'index.html': sub('Warp ${drv.factor} (conjectured)', 'Warp ${drv.factor} (derived)') } },
   { name: 'take off leaves the camera on the ship', caughtBy: 't-ship.mjs',
     edits: { 'index.html': sub("if (opt) { if (focusSel.value === 'craft:ship') { focusSel.value = 'earth'; focusSel.dispatchEvent(new Event('change')); } opt.remove(); }", 'void opt;') } },
+  { name: 'near stars drawn from the Sun even at the station (no parallax)', caughtBy: 't-stars.mjs',
+    edits: { 'index.html': sub('  nearFrame(o);                         // the near stars', '  nearFrame(null);                      // the near stars') } },
+  { name: "a near star's distance read as 1/parallax in the wrong unit (x1000)", caughtBy: 't-stars.mjs',
+    edits: { 'index.html': sub('const d = starDir(st), rKm = 1000 / st.parallax_mas * PC_KM;', 'const d = starDir(st), rKm = 1 / st.parallax_mas * PC_KM;') } },
+  { name: 'star data fails to load', caughtBy: 't-selfchecks.mjs',
+    edits: { 'index.html': sub("fetch('data/near-stars.json')", "fetch('data/near-stars-missing.json')") } },
+  { name: 'Sirius dropped from the data (Gaia-only)', caughtBy: 't-stars.mjs',
+    edits: { 'data/near-stars.json': t => { const d = JSON.parse(t); d.stars = d.stars.filter(x => x.name !== 'Sirius A'); return JSON.stringify(d); } } },
 ];

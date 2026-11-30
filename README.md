@@ -63,6 +63,23 @@ visit opens a see-through welcome over the running sky ("Take the tour" / "Just 
 (date · commit · deploy run) is written by the gated deploy into `version.json` and shown in the panel
 and on the help page; a copy that was not deployed says "dev build" instead of inventing a number.
 
+## The nearest stars
+
+All 326 stars within 10 parsecs (33 light-years) with a measured parallax, in `data/near-stars.json`,
+built by `tools/build-near-stars.py` (the record of both queries; re-run it to refresh).
+
+- **Gaia DR3** (ESA), via the ARI Heidelberg mirror: 315 stars, parallax > 100 mas, measured to
+  better than 10%. ESA's own archive address answered every path with the same web page on
+  2026-11-30, hence the mirror.
+- **SIMBAD** (CDS), via the IDIA mirror (the main server said "currently unavailable"): the names
+  (314 of 315 Gaia stars matched; 24 have proper names) and the 11 bright stars Gaia DR3 does not
+  measure (Sirius, α Cen A and B, Vega, Procyon, Altair, Fomalhaut, …), each with its own parallax and
+  bibcode.
+- Not here: brown dwarfs and stars too faint for Gaia (SIMBAD lists ~584 objects within 10 pc).
+- Self-check `[boundary-sky stars]`: counts by source, all within 10 pc, unique ids; Proxima's
+  app value against Gaia's (768.06 vs 768.07 mas); a planted ×2 parallax is caught; moving 1 AU
+  sideways shifts every star by its own measured parallax.
+
 ## The ship
 
 ☰ → *ship* flies a straight trip, aimed at where the destination will be on arrival, with a drive
