@@ -1355,11 +1355,14 @@ window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible
   // (Galilean) formula tan theta' = sin theta / (cos theta + beta) puts it at 46.4 deg at 0.95c, not 18.2.
   const N = { x: 0, y: 0, z: 1 }, side = { x: 1, y: 0, z: 0 }, degOf = v => Math.acos(Math.max(-1, Math.min(1, v.z))) * 180 / Math.PI;
   const s60 = degOf(aberrate(side, N, 0.5)), s95 = degOf(aberrate(side, N, 0.95));
+  // a star at 90 deg cannot tell the right formula from a wrong one (cos = 0 makes many agree; a planted
+  // mutant passed there, 2026-11-30), so also: a star at 60 deg at 0.5c is seen at exactly acos(0.8) = 36.87 deg
+  const s6050 = degOf(aberrate({ x: Math.sin(Math.PI / 3), y: 0, z: 0.5 }, N, 0.5));
   const st0 = { x: 0.6, y: 0.48, z: -0.64 }, back = aberrate(aberrate(st0, N, 0.9), N, -0.9);
   const tripOK = Math.hypot(back.x - st0.x, back.y - st0.y, back.z - st0.z) < 1e-12;
   const dOK = Math.abs(dopplerFactor(1, 0.95) - Math.sqrt(1.95 / 0.05)) < 1e-9 && Math.abs(dopplerFactor(-1, 0.95) - Math.sqrt(0.05 / 1.95)) < 1e-9;
   const galilean = Math.atan2(1, 0.95) * 180 / Math.PI;
-  const abOK = Math.abs(s60 - 60) < 1e-9 && Math.abs(s95 - Math.acos(0.95) * 180 / Math.PI) < 1e-9 && tripOK && dOK && Math.abs(galilean - s95) > 10;
+  const abOK = Math.abs(s60 - 60) < 1e-9 && Math.abs(s6050 - Math.acos(0.8) * 180 / Math.PI) < 1e-9 && Math.abs(s95 - Math.acos(0.95) * 180 / Math.PI) < 1e-9 && tripOK && dOK && Math.abs(galilean - s95) > 10;
   const pass = tOK && pfOK && powOK && wOK && planted && aimOK && miss > 1e5 && relOK && abOK;
   console.log('[boundary-sky ship]', `self-check ${pass ? 'PASS' : 'FAIL'} — Epstein reproduces the Researches note: ` +
     `12 flip-and-burn times (${tOK ? 'OK' : 'FAIL'}), 4 propellant fractions (${pfOK ? 'OK' : 'FAIL'}), ` +
@@ -1367,7 +1370,7 @@ window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible
     `planted "no flip" formula caught (${planted ? 'OK' : 'FAIL'}); Earth->Mars intercept aims at Mars on arrival ` +
     `(${aimOK ? 'OK' : 'FAIL'}, ${ic.iterations} iterations), where aiming at departure-Mars misses by ${Math.round(miss).toLocaleString('en')} km; ` +
     `to Proxima at 1 g (relativistic): ${(rp.days / 365.25).toFixed(2)} y home / ${(rp.shipDays / 365.25).toFixed(2)} y on board, top ${rp.peakC.toFixed(4)} c by two formulas, ` +
-    `where Newton would give ${newtonC.toFixed(2)} c (${relOK ? 'OK' : 'FAIL'}); on board: a star at 90 deg is seen at ${s60.toFixed(2)} deg at 0.5c and ${s95.toFixed(2)} deg at 0.95c ` +
+    `where Newton would give ${newtonC.toFixed(2)} c (${relOK ? 'OK' : 'FAIL'}); on board: a star at 90 deg is seen at ${s60.toFixed(2)} deg at 0.5c and ${s95.toFixed(2)} deg at 0.95c, one at 60 deg at ${s6050.toFixed(2)} deg at 0.5c ` +
     `(pre-relativity formula: ${galilean.toFixed(1)} deg), there-and-back exact, Doppler ahead ${dopplerFactor(1, 0.95).toFixed(3)} (${abOK ? 'OK' : 'FAIL'})`);
 }
 
