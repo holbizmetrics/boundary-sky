@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>boundary-sky — the ship</title>
+<style>
+  html, body { margin: 0; background: #000; color: #cfd8e3;
+               font-family: system-ui, sans-serif; font-size: 15px; line-height: 1.5; }
+  main { max-width: 640px; margin: 0 auto; padding: 12px 16px 40px; }
+  h1 { font-size: 19px; color: #e8eef6; margin: 6px 0 8px; }
+  h2 { font-size: 16px; color: #e8eef6; margin: 22px 0 6px; }
+  a { color: #9fc1e8; }
+  .note { color: #8fa1b8; font-size: 13px; }
+  .box { background: rgba(10,14,22,0.9); border: 1px solid #2a3a52; border-radius: 8px; padding: 10px 12px; margin: 12px 0; }
+  .planned { border-color: #4a3a12; }
+  .planned h2 { color: #f0cf7a; margin-top: 4px; }
+  .tier { display: inline-block; padding: 0 6px; border-radius: 9px; font-size: 12px; }
+  .derived { background: #12324a; color: #8fc8f0; }
+  .conjectured { background: #4a1a2a; color: #f0a7c0; }
+  table { border-collapse: collapse; margin: 8px 0; font-size: 14px; }
+  td, th { border-bottom: 1px solid #1e2a3a; padding: 4px 8px; text-align: left; vertical-align: top; }
+  ol, ul { padding-left: 20px; } li { margin: 3px 0; }
+</style>
+</head>
+<body>
+<main>
+<p class="note"><a href="index.html">← back to the 3D sky</a></p>
+<h1>The ship</h1>
+<p>A ship that flies a trip between two bodies (or from the station) with one of two drives from our
+research notes, so you can watch what each drive would really mean: how long, how fast, how much fuel,
+how much power.</p>
+
+<div class="box">
+<b>What it is, honestly.</b> The ship is drawn as an orange dot with a label, not to scale. It flies a
+<b>straight line</b>, aimed at where the destination <b>will be</b> when it arrives. Only its drive moves
+it: the pull of the Sun and the planets on the ship is ignored. Each drive carries the honesty of its
+source, and the panel says which.
+</div>
+
+<h2>How to fly</h2>
+<ol>
+  <li>Tap <b>☰</b>, open <b>ship</b>.</li>
+  <li>Choose <b>from</b> (a body, or the station if you deployed one) and <b>to</b>.</li>
+  <li>Choose the <b>drive</b> and, for Epstein, the ship's mass.</li>
+  <li><b>launch</b>. The camera follows the ship, and the time rate is set so the trip takes at least
+    about 10 seconds to watch (you can change it any time). The label shows how far along it is.</li>
+  <li><b>take off</b> removes the ship.</li>
+</ol>
+
+<h2>Epstein drive <span class="tier derived">derived</span></h2>
+<p>A fusion torch from <i>The Expanse</i>, worked out in
+<a href="https://github.com/holbizmetrics/Researches/tree/main/epstein-drive">Researches/epstein-drive</a>.
+Its verdict: <b>no new physics</b>, ordinary fusion energy covers every figure; the one miracle is
+<b>heat</b>.</p>
+<ul>
+  <li><b>Flip and burn:</b> accelerate to halfway, turn around, decelerate. Time = 2·√(distance / acceleration).</li>
+  <li><b>Fuel:</b> the rocket equation. Δv = 2·√(distance · acceleration); the fraction of the starting
+    mass that is propellant is 1 − e<sup>−Δv/v<sub>e</sub></sup>.</li>
+  <li><b>Power:</b> ½ · thrust · exhaust speed. A 500 t ship at 1 g is a 46.6 TW jet: more than twice
+    all of humanity's power use today.</li>
+  <li><b>Heat:</b> with a generous 1,000 m² radiator at 1,500 K, the hull may absorb at most about
+    <b>5.5 millionths</b> of that power. Real fusion designs lose tens of percent. That is the miracle.</li>
+</ul>
+<p class="note">One input is not physics: the exhaust speed, 19,000 km/s, is a fan figure, not stated in
+the books. Every trip stays below about 7% of light, so Newton's mechanics is accurate enough.</p>
+
+<h2>Warp drive <span class="tier conjectured">conjectured</span></h2>
+<p>From <a href="https://github.com/holbizmetrics/Researches/tree/main/warp-drive-feasibility">Researches/warp-drive-feasibility</a>.
+General relativity allows a warp bubble on paper, but it needs negative energy, and nobody knows a way to
+make one or how its energy grows with speed. So the ship shows <b>only speed and time</b>, never energy or
+fuel: any such number would be made up.</p>
+<p>Speed uses the warp-factor scale, speed = factor<sup>10/3</sup> × the speed of light, for factors 1 to 9:</p>
+<table>
+<tr><th>factor</th><th>speed</th><th>Earth to Neptune (about 30 AU)</th></tr>
+<tr><td>1</td><td>1 × light</td><td>about 4.2 hours</td></tr>
+<tr><td>2</td><td>10 × light</td><td>about 25 minutes</td></tr>
+<tr><td>5</td><td>214 × light</td><td>about 70 seconds</td></tr>
+<tr><td>9</td><td>1,516 × light</td><td>about 10 seconds</td></tr>
+</table>
+
+<h2>How you can trust the numbers</h2>
+<p>Every time the page loads, it checks the drives against the research note's own printed numbers, and
+the check can fail:</p>
+<ul>
+  <li>all 12 travel times of the note's table (⅓ g, 1 g, 10 g to the Moon, Mars, Jupiter, Neptune), to the
+    printed decimal;</li>
+  <li>4 propellant fractions, the 46.6 TW and the 5.5-millionths heat limit;</li>
+  <li>the warp speeds 1, 10, 214, 1,024 and 1,516 × light;</li>
+  <li>a planted wrong formula (forgetting the flip) must be caught, and is;</li>
+  <li>an Earth→Mars trip must aim exactly at Mars on arrival. Aiming at where Mars was at launch would
+    miss by millions of km.</li>
+</ul>
+<p class="note">Open the browser console and read the line starting <code>[boundary-sky ship]</code>.</p>
+
+<div class="box planned">
+<h2>Planned, not built yet</h2>
+<ul>
+  <li>Gravity on the ship (the Sun and planets pulling it off the straight line), and coasting.</li>
+  <li>A view from the ship, like the station's inside view.</li>
+  <li>Propellantless drives: not decided yet whether they go in at all.</li>
+</ul>
+</div>
+</main>
+</body>
+</html>

@@ -22,6 +22,7 @@
   .tier.derived-simplification { background: #4a3a12; color: #f0cf7a; }
   .tier.decorative { background: #3a2a4a; color: #cfa7e8; }
   .tier.conjectured { background: #4a1a2a; color: #f0a7c0; }
+  .tier.derived { background: #12324a; color: #8fc8f0; }
   #hud label { display: block; margin-top: 8px; cursor: pointer; color: #e8eef6; }
   #hud .note { color: #8fa1b8; font-size: 11.5px; }
   #hud details { margin-top: 6px; }
@@ -53,6 +54,7 @@
   #labels .lbl.craft { color: #ffc4ec; }
   #labels .lbl.fly { color: #8fa1b8; font-size: 10px; }
   #labels .lbl.small { color: #9aa4b2; font-size: 10px; }
+  #labels .lbl.ship { color: #ffb070; }
   #timebar { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; align-items: center; z-index: 5;
              background: rgba(10,14,22,0.82); border: 1px solid #2a3a52; border-radius: 8px; padding: 4px 6px; }
   #timebar button { min-width: 40px; min-height: 36px; font-size: 16px; background: #16202e; color: #e8eef6;
@@ -115,7 +117,10 @@
     vs the real Moon</a>. How long does a perfect ellipse stay right?</div>
   <div class="note" style="margin-top:6px">How to steer (mouse, touch, keys): the <b>?</b> button at the top right, or press <kbd>?</kbd>. In short: drag = rotate, right-drag or Shift+drag = pan, wheel = zoom.</div>
   <label>time rate<select id="rate-select">
-    <option value="1">1 s = 1 day</option>
+    <option value="0.0000115740740740741">1 s = 1 second (real time)</option>
+    <option value="0.000694444444444444">1 s = 1 minute</option>
+    <option value="0.0416666666666667">1 s = 1 hour</option>
+    <option value="1" selected>1 s = 1 day</option>
     <option value="30">1 s = 1 month</option>
     <option value="365.25">1 s = 1 year</option>
     <option value="3652.5">1 s = 10 years</option>
@@ -183,6 +188,32 @@
       <button id="st-remove" class="stb">take off</button>
     </div>
     <div class="note" id="st-status">No station deployed.</div>
+  </details>
+  <details id="ship-panel" style="margin-top:8px">
+    <summary>ship: fly a trip with a drive from our research</summary>
+    <div class="note">A ship that flies a straight trip with one of two drives, each as honest as
+      its source: <b>Epstein</b> (fusion torch, <span class="tier derived">derived</span>: every number
+      recomputed) or <b>warp</b> (<span class="tier conjectured">conjectured</span>: no known way to build it,
+      so only speed and time are shown). <a href="ship.html" style="color:#9fc1e8">How it works</a></div>
+    <label>from <select id="sh-from"></select></label>
+    <label>to <select id="sh-to"></select></label>
+    <label>drive <select id="sh-drive">
+      <option value="e:0.3333333333333333">Epstein, 1/3 g (cruise)</option>
+      <option value="e:1" selected>Epstein, 1 g</option>
+      <option value="e:3">Epstein, 3 g</option>
+      <option value="e:11.5">Epstein, 11.5 g (the novella's burn)</option>
+      <option value="e:30">Epstein, 30 g (the books' maximum)</option>
+      <option value="w:1">warp 1 (conjectured)</option>
+      <option value="w:2">warp 2 (conjectured)</option>
+      <option value="w:5">warp 5 (conjectured)</option>
+      <option value="w:9">warp 9 (conjectured)</option>
+    </select></label>
+    <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
+    <div style="margin-top:6px">
+      <button id="sh-launch" class="stb">launch</button>
+      <button id="sh-stop" class="stb">take off</button>
+    </div>
+    <div class="note" id="sh-status">No ship flying.</div>
   </details>
   <details>
     <summary>provenance (every body declares itself)</summary>
@@ -269,6 +300,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
+import { EpsteinDrive, WarpDrive, intercept } from './ship.js';
 
 // ---- units & time -------------------------------------------------------
 // 1 scene unit = 1000 km. All geometry derives from data/bodies.json —
@@ -617,17 +649,19 @@ document.getElementById('ladder-toggle').addEventListener('change', e => {
 
 // ---- positions: each body orbits its parent (computed per frame) --------
 const posCache = new Map();
+// bodyPosAt: any time, no cache (the ship aims where a target WILL be). bodyPosKm: the frame's
+// time, cached per frame -- the cache is keyed by body only, so it must never be asked about
+// another time (it would quietly answer with "now").
+function bodyPosAt(key, t) {
+  const s = sys[key];
+  if (s.star) return s.fixedKm;
+  if (!s.el) return { x: 0, y: 0, z: 0, r: 0 };
+  const rel = orbitAt(s.el, t), par = bodyPosAt(s.el.parent, t);
+  return { x: par.x + rel.x, y: par.y + rel.y, z: par.z + rel.z, r: rel.r };
+}
 function bodyPosKm(key, simDays) {
   if (posCache.has(key)) return posCache.get(key);
-  const s = sys[key];
-  let p;
-  if (s.star) p = s.fixedKm;
-  else if (!s.el) p = { x: 0, y: 0, z: 0, r: 0 };
-  else {
-    const rel = orbitAt(s.el, simDays);
-    const par = bodyPosKm(s.el.parent, simDays);
-    p = { x: par.x + rel.x, y: par.y + rel.y, z: par.z + rel.z, r: rel.r };
-  }
+  const p = bodyPosAt(key, simDays);
   posCache.set(key, p);
   return p;
 }
@@ -730,6 +764,8 @@ function focusDistance(key) {
 // A spacecraft can be followed too (operator, 2026-11-29): its option value is 'craft:<key>'.
 // focusKey stays a BODY (labels and the readout use it); followCraft overrides the camera target.
 let followCraft = null;
+// what the camera follows when it follows a craft: a probe's marker, or the ship's (key 'ship')
+const followed = () => followCraft === 'ship' ? { marker: shipMarker, name: 'the ship' } : craft[followCraft];
 focusSel.addEventListener('change', () => {
   const v = focusSel.value;
   if (v.startsWith('craft:')) followCraft = v.slice(6);
@@ -926,6 +962,7 @@ function updateLabels() {
   }
   // measured spacecraft before the bodies' loop: a conjectured planet must not crowd out a tracked probe
   for (const [k, c] of Object.entries(craft)) placeExtra('__' + k, c.marker, c.text, 'lbl craft');   // text follows the date
+  if (ship.flying) placeExtra('__ship', shipMarker, shipLabel(simDays), 'lbl ship');
   for (const key of keys) {
     (key === 'sun' && sunMarker.visible ? sunMarker : sys[key].mesh).getWorldPosition(_v); _v.project(camera);   // far out, the Sun is its marker
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; continue; }
@@ -1107,6 +1144,134 @@ document.getElementById('st-remove').addEventListener('click', () => {
   applyStationView();
 });
 focusSel.addEventListener('change', () => { if (station.view !== 'body') { station.view = 'body'; applyStationView(); } });
+
+// ---- ship, step 1 (operator, 2026-11-30): a trip with a drive from holbizmetrics/Researches ----
+// The physics is in ship.js (no drawing; the tests import it). Here: the panel, the dot, the path,
+// following it, and a self-check against the Researches note's own printed numbers.
+// The trip is a straight line aimed where the target WILL be at arrival (intercept). Only the drive
+// moves the ship: the Sun's and planets' pull on it is ignored (said on ship.html).
+const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '' };
+const shipMarker = new THREE.Points(
+  new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
+  new THREE.PointsMaterial({ color: 0xffb070, size: 7, sizeAttenuation: false }));
+shipMarker.visible = false; scene.add(shipMarker);
+const shipPath = new THREE.Line(
+  new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3)),
+  new THREE.LineBasicMaterial({ color: 0xffb070, transparent: true, opacity: 0.45 }));
+shipPath.visible = false; shipPath.frustumCulled = false; scene.add(shipPath);
+const shFrom = document.getElementById('sh-from'), shTo = document.getElementById('sh-to');
+const shDrive = document.getElementById('sh-drive'), shMass = document.getElementById('sh-mass');
+const shStatus = document.getElementById('sh-status');
+{
+  const o = document.createElement('option'); o.value = 'station'; o.textContent = 'the station'; shFrom.appendChild(o);
+  for (const key of Object.keys(sys)) if (GM(key) && key !== 'sun') for (const sel of [shFrom, shTo]) {
+    const b = document.createElement('option'); b.value = key; b.textContent = sys[key].data.name; sel.appendChild(b);
+  }
+  shFrom.value = 'earth'; shTo.value = 'mars';
+}
+shDrive.addEventListener('change', () => { document.getElementById('sh-mass-row').style.display = shDrive.value.startsWith('e:') ? '' : 'none'; });
+function shipDrive() {               // throws a RangeError with a readable reason
+  const [k, v] = shDrive.value.split(':');
+  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : new WarpDrive({ factor: +v });
+}
+function shipPosKm(t) {
+  if (t <= ship.t0) return ship.fromKm;
+  if (t - ship.t0 >= ship.days) return bodyPosKm(ship.toKey, t);            // arrived: rides with the target
+  const f = ship.drive.distanceAt(ship.dKm, t - ship.t0) / ship.dKm, a = ship.fromKm, b = ship.aimKm;
+  return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
+}
+const fmtDur = d => d >= 2 ? `${d.toFixed(1)} days` : d * 24 >= 2 ? `${(d * 24).toFixed(1)} hours` : `${(d * 1440).toFixed(1)} minutes`;
+function shipPlanText(drv, plan, toName) {
+  if (drv.kind === 'warp') return `Warp ${drv.factor} (conjectured): ${plan.speedC.toFixed(plan.speedC < 20 ? 2 : 0)} × the speed of light, ` +
+    `${fmtDur(plan.days)} to ${toName}. No energy or fuel number: nobody knows how a warp bubble's energy grows with speed, so any figure would be made up.`;
+  return `Epstein ${+drv.accelG.toFixed(2)} g, ${drv.massT} t (derived): ${fmtDur(plan.days)} to ${toName}, flip at halfway. ` +
+    `Top speed ${Math.round(plan.peakKmS).toLocaleString('en')} km/s (${(plan.peakC * 100).toFixed(2)}% of light). ` +
+    `${(plan.propellantFraction * 100).toFixed(1)}% of the starting mass is propellant. ` +
+    `Drive power ${(plan.jetPowerW / 1e12).toFixed(1)} TW (all of humanity today: ~20 TW); a hull with 1,000 m² of 1,500 K radiator ` +
+    `may absorb at most ${(plan.heatLeakMax * 1e6).toFixed(1)} millionths of it as heat. That containment is the drive's real miracle. ` +
+    `Exhaust speed ${drv.veKmS.toLocaleString('en')} km/s is a fan figure, not the books'.`;
+}
+document.getElementById('sh-launch').addEventListener('click', () => {
+  if (ladderMode) { shStatus.textContent = 'Switch off the distance-ladder view first: the ship flies in the true-scale sky.'; return; }
+  let drv; try { drv = shipDrive(); } catch (e) { shStatus.textContent = e.message; return; }
+  const fromKey = shFrom.value, toKey = shTo.value;
+  if (fromKey === toKey) { shStatus.textContent = 'Start and destination are the same.'; return; }
+  if (fromKey === 'station' && !station.deployed) { shStatus.textContent = 'Deploy the station first (station section above), or start from a body.'; return; }
+  const fromKm = fromKey === 'station' ? { ...stationPosKm(station, simDays) } : { ...bodyPosAt(fromKey, simDays) };
+  const ic = intercept(drv, fromKm, t => bodyPosAt(toKey, t), simDays);
+  if (!ic.converged) { shStatus.textContent = `Could not aim: ${sys[toKey].data.name} moves too far during the trip for a straight-line intercept with this drive.`; return; }
+  Object.assign(ship, { flying: true, drive: drv, fromKm, aimKm: ic.aim, toKey, t0: simDays, days: ic.days, dKm: ic.dKm, plan: drv.plan(ic.dKm) });
+  // a time rate slow enough to watch: the fastest at which the trip still takes >= 10 seconds
+  const rs = document.getElementById('rate-select'), vals = [...rs.options].map(o => parseFloat(o.value));
+  let i = 0; for (let k = 0; k < vals.length; k++) if (ic.days / vals[k] >= 10) i = k;
+  if (rs.selectedIndex !== i) { rs.selectedIndex = i; rs.dispatchEvent(new Event('change')); }
+  const secs = ic.days / vals[i];
+  ship.rateNote = `Time rate set to "${rs.options[i].textContent}": the trip lasts ${secs < 60 ? secs.toFixed(1) + ' s' : (secs / 60).toFixed(1) + ' min'} to watch.`;
+  const pos = shipPath.geometry.attributes.position;
+  pos.setXYZ(0, u(fromKm.x), u(fromKm.y), u(fromKm.z)); pos.setXYZ(1, u(ic.aim.x), u(ic.aim.y), u(ic.aim.z)); pos.needsUpdate = true;
+  let opt = focusSel.querySelector('option[value="craft:ship"]');
+  if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
+  focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
+  shStatus.textContent = shipPlanText(drv, ship.plan, sys[toKey].data.name) + ' ' + ship.rateNote;
+});
+document.getElementById('sh-stop').addEventListener('click', () => {
+  ship.flying = false; shipMarker.visible = shipPath.visible = false;
+  const opt = focusSel.querySelector('option[value="craft:ship"]');
+  if (opt) { if (focusSel.value === 'craft:ship') { focusSel.value = 'earth'; focusSel.dispatchEvent(new Event('change')); } opt.remove(); }
+  shStatus.textContent = 'No ship flying.';
+});
+function shipFrame(t) {
+  const on = ship.flying && !ladderMode;
+  shipMarker.visible = shipPath.visible = on;
+  if (!on) return;
+  const p = shipPosKm(t);
+  shipMarker.position.set(u(p.x), u(p.y), u(p.z));
+}
+const shipLabel = t => {
+  const e = t - ship.t0, name = sys[ship.toKey].data.name;
+  return e < 0 ? `ship (launches ${dateLabel(ship.t0)})` : e >= ship.days ? `ship: arrived at ${name}` : `ship → ${name}: ${Math.round(e / ship.days * 100)}%, ${fmtDur(ship.days - e)} to go`;
+};
+// for tests: where the ship is at time t, and where its destination is then
+window.boundarySkyShipAt = t => ({ pos: shipPosKm(t), target: bodyPosAt(ship.toKey, t) });
+// for tests: the ship's state
+window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible, kind: ship.drive && ship.drive.kind,
+  days: ship.days, t0: ship.t0, to: ship.toKey, posKm: ship.flying ? shipPosKm(simDays) : null,
+  targetKm: ship.flying ? bodyPosAt(ship.toKey, simDays) : null, status: shStatus.textContent });
+
+// decidable self-check: the drives reproduce the Researches note's own printed numbers
+// (Researches 4a03080, epstein-drive/epstein_calc.py parts A, D, E; warp-drive-feasibility table)
+{
+  const D = { Moon: 384400, Mars: 1.5 * 149597870.7, Jupiter: 5.2 * 149597870.7, Neptune: 30 * 149597870.7 };
+  const T = [ // [g, target, printed time, unit]  (part A, as printed: one decimal)
+    [1 / 3, 'Moon', 6.0, 'h'], [1 / 3, 'Mars', 6.1, 'd'], [1 / 3, 'Jupiter', 11.3, 'd'], [1 / 3, 'Neptune', 27.1, 'd'],
+    [1, 'Moon', 3.5, 'h'], [1, 'Mars', 3.5, 'd'], [1, 'Jupiter', 6.5, 'd'], [1, 'Neptune', 15.7, 'd'],
+    [10, 'Moon', 1.1, 'h'], [10, 'Mars', 26.6, 'h'], [10, 'Jupiter', 2.1, 'd'], [10, 'Neptune', 5.0, 'd']];
+  const P = [[1 / 3, 'Mars', 8.6], [1, 'Mars', 14.5], [1, 'Neptune', 50.3], [1 / 3, 'Neptune', 33.2]];   // part D, %
+  const timeErr = planFn => Math.max(...T.map(([g, k, v, un]) => {
+    const d = planFn(new EpsteinDrive({ accelG: g, massT: 500 }), D[k]).days; return Math.abs((un === 'h' ? d * 24 : d) - v);
+  }));
+  const tOK = timeErr((dr, d) => dr.plan(d)) <= 0.05 + 1e-9;
+  const pfOK = P.every(([g, k, v]) => Math.abs(new EpsteinDrive({ accelG: g, massT: 500 }).plan(D[k]).propellantFraction * 100 - v) <= 0.05 + 1e-9);
+  const e1 = new EpsteinDrive({ accelG: 1, massT: 500 }).plan(D.Mars);
+  const powOK = Math.abs(e1.jetPowerW / 1e12 - 46.6) <= 0.05 && Math.abs(e1.heatLeakMax - 5.5e-6) <= 0.05e-6;     // part E
+  const W = [[1, 1], [2, 10], [5, 214], [8, 1024], [9, 1516]];                                                       // warp table
+  const wOK = W.every(([f, c]) => Math.abs(new WarpDrive({ factor: f }).speedC - c) / c < 0.01);
+  // planted negative: t = sqrt(d/a) (forgetting the flip) must miss the same table
+  const planted = timeErr((dr, d) => ({ days: dr.plan(d).days / 2 })) > 0.05;
+  // intercept: Earth -> Mars at 1 g from today; the aim point IS Mars at arrival; aiming at where
+  // Mars was at departure would miss by thousands of km
+  const t0 = jdNow() - J2000_JD, from = bodyPosAt('earth', t0), dr = new EpsteinDrive({ accelG: 1, massT: 500 });   // today (the sky clock starts later)
+  const ic = intercept(dr, from, t => bodyPosAt('mars', t), t0), m = bodyPosAt('mars', t0 + ic.days);
+  const aimOK = ic.converged && Math.hypot(ic.aim.x - m.x, ic.aim.y - m.y, ic.aim.z - m.z) < 1;
+  const naive = dr.plan(Math.hypot(...['x', 'y', 'z'].map(c => bodyPosAt('mars', t0)[c] - from[c]))).days;
+  const mN = bodyPosAt('mars', t0 + naive), m0 = bodyPosAt('mars', t0), miss = Math.hypot(mN.x - m0.x, mN.y - m0.y, mN.z - m0.z);
+  const pass = tOK && pfOK && powOK && wOK && planted && aimOK && miss > 1e5;
+  console.log('[boundary-sky ship]', `self-check ${pass ? 'PASS' : 'FAIL'} — Epstein reproduces the Researches note: ` +
+    `12 flip-and-burn times (${tOK ? 'OK' : 'FAIL'}), 4 propellant fractions (${pfOK ? 'OK' : 'FAIL'}), ` +
+    `46.6 TW and 5.5 ppm at 1 g / 500 t (${powOK ? 'OK' : 'FAIL'}); warp 1-9 speeds (${wOK ? 'OK' : 'FAIL'}); ` +
+    `planted "no flip" formula caught (${planted ? 'OK' : 'FAIL'}); Earth->Mars intercept aims at Mars on arrival ` +
+    `(${aimOK ? 'OK' : 'FAIL'}, ${ic.iterations} iterations), where aiming at departure-Mars misses by ${Math.round(miss).toLocaleString('en')} km`);
+}
 
 function stationStatus() {
   if (station.mode === 'toward') {
@@ -1485,7 +1650,7 @@ let userPaused = false;
 window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.target),
   cam: camera.position.toArray(), target: controls.target.toArray(), paused: userPaused,
   rate: document.getElementById('rate-select').selectedIndex, follow: followCraft,
-  craftPos: followCraft && craft[followCraft] ? craft[followCraft].marker.position.toArray() : null,
+  craftPos: followCraft && followed() ? followed().marker.position.toArray() : null,
   offset: camera.position.clone().sub(controls.target).toArray(),               // camera relative to target
   targetFromBody: controls.target.clone().sub(sys[focusKey].mesh.position).toArray() }); // pan shows here
 {
@@ -1551,6 +1716,9 @@ window.boundarySkyView = () => ({ dist: camera.position.distanceTo(controls.targ
 // ---- animate ------------------------------------------------------------
 const rateLabel = () => {
   const d = SIM_DAYS_PER_SECOND;
+  if (d < 1 / 1440 * 0.99) return '1 second (real time)';
+  if (d < 1 / 24 * 0.99) return `${Math.round(d * 1440)} minute`;
+  if (d < 0.99) return `${Math.round(d * 24)} hour`;
   if (d < 30) return `${d} day`;
   if (d < 365) return `${(d / 30).toFixed(0)} month`;
   const y = d / 365.25;
@@ -1633,22 +1801,23 @@ renderer.setAnimationLoop(() => {
   stationFrame(simDays);
   placeSky();
   craftFrame();
+  shipFrame(simDays);
   smallMoonsFrame();
   timebarFrame();
   const onStation = station.deployed && station.view !== 'body';
   // a followed probe that is not drawn (before launch, spacecraft off, ladder view): back to the Sun
-  if (followCraft && !(craft[followCraft] && craft[followCraft].marker.visible)) {
+  if (followCraft && !(followed() && followed().marker.visible)) {
     followCraft = null; focusKey = 'sun'; focusSel.value = 'sun'; firstFrame = true;
   }
   const onCraft = !onStation && followCraft;
-  const f = onStation ? stMesh.position : onCraft ? craft[followCraft].marker.position : sys[focusKey].mesh.position;
+  const f = onStation ? stMesh.position : onCraft ? followed().marker.position : sys[focusKey].mesh.position;
   if (firstFrame) {
     // Stop any leftover glide from a drag or swipe FIRST (damping momentum). Without this,
     // a reset set the view and the glide then carried it away again, so reset could look
     // like it did nothing (S10 report, 2026-11-29). Flushing with damping off applies the
     // leftover once, before the camera is re-seated, so it cannot move the new view.
     const damp = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = damp;
-    const d = onStation ? stationDistance() : onCraft ? u(3 * AU_KM) : focusDistance(focusKey);   // a probe: close enough to see its path
+    const d = onStation ? stationDistance() : onCraft ? (followCraft === 'ship' ? u(Math.max(ship.dKm * 0.6, 2e5)) : u(3 * AU_KM)) : focusDistance(focusKey);   // a probe: close enough to see its path
     controls.target.copy(f);
     if (onStation && station.view === 'inside') {
       // On the way to a star, the first look is back home: the Sun, now one star among others.
@@ -1684,7 +1853,7 @@ renderer.setAnimationLoop(() => {
       pr += ` · ${s.data.name} m=${s.pulseMag.toFixed(2)} ` +
             `(${s.data.pulsation.mag_bright}–${s.data.pulsation.mag_faint}, ${s.data.pulsation.period_days} d)`;
   clockEl.textContent =
-    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + (followCraft && craft[followCraft] ? `following ${craft[followCraft].name} · ` : '') + `${dateLabel(simDays)} · ` +
+    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + (followCraft && followed() ? `following ${followed().name} · ` : '') + `${dateLabel(simDays)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;

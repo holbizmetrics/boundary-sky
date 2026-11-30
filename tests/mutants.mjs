@@ -77,4 +77,12 @@ export const MUTANTS = [
     edits: { 'index.html': sub("typeof v.commit === 'string' && v.commit !== BUILD.commit;", "typeof v.commit === 'string' && false;") } },
   { name: 'version line shows version.json instead of the page itself', caughtBy: 't-update.mjs',
     edits: { 'index.html': sub("status.checked++; status.live = v.commit; status.err = '';", "status.checked++; status.live = v.commit; status.err = ''; document.getElementById('version-line').textContent = 'version: ' + v.commit;") } },
+  { name: 'ship aims via the per-frame cache (at Mars now, not Mars on arrival)', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub('const ic = intercept(drv, fromKm, t => bodyPosAt(toKey, t), simDays);', 'const ic = intercept(drv, fromKm, t => bodyPosKm(toKey, t), simDays);') } },
+  { name: 'Epstein forgets the flip (t = sqrt(d/a))', caughtBy: 't-selfchecks.mjs',
+    edits: { 'ship.js': sub('const tS = 2 * Math.sqrt(d / a);', 'const tS = Math.sqrt(d / a);') } },
+  { name: 'warp labelled derived', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub('Warp ${drv.factor} (conjectured)', 'Warp ${drv.factor} (derived)') } },
+  { name: 'take off leaves the camera on the ship', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub("if (opt) { if (focusSel.value === 'craft:ship') { focusSel.value = 'earth'; focusSel.dispatchEvent(new Event('change')); } opt.remove(); }", 'void opt;') } },
 ];
