@@ -95,6 +95,9 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   numbers inside the solar system to <0.1%, and to the stars two clocks and the fuel wall (Proxima at
   1 g: 5.9 y Earth / 3.5 y on board, 95% of light, 10^25.1 times the arrival mass). Beyond the note,
   and labelled so. While the camera follows the ship, the sky is drawn from the ship.
+- **On board** (view button): the sky as the crew sees it. Aberration is exact special relativity
+  (`aberrate` in `ship.js`); the Doppler tint and brightness are qualitative from D (no spectra).
+  Decorative background hidden on board; warp gets no effect (unknown physics, said so).
 - Self-check `[boundary-sky ship]`: the note's 12 printed travel times, 4 propellant fractions,
   46.6 TW and 5.5 ppm, the warp speeds; a planted "no flip" formula must fail; an Earth→Mars
   intercept must land on Mars. Gravity on the ship is not modelled (said on `ship.html`).

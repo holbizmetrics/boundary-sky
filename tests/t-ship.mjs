@@ -61,10 +61,40 @@ export default async ({ browser, base }) => {
   await page.fill('#sky-date', mid); await page.dispatchEvent('#sky-date', 'change'); await page.waitForTimeout(600);
   const sky = await page.evaluate(() => ({ sun: window.boundarySkySky().sunMarker, lbl: window.boundarySkyLabels.sun, follow: window.boundarySkyView().follow }));
   out.push(check('halfway to Proxima, following the ship: the sky is drawn from the ship (the Sun has become a star)', sky.sun && sky.follow === 'ship', JSON.stringify(sky)));
+  // on board, halfway: Vega is SEEN where special relativity puts it, computed here from the catalogue
+  // (frame-free: the angle between Vega and Proxima, the flight direction) -- independent of the page's code
+  await page.keyboard.press('Space');                       // pause, so the page and the test see one moment
+  await page.click('#sh-view'); await page.waitForTimeout(500);
+  const ob = await page.evaluate(() => { const x = window.boundarySkyShip(), sk = window.boundarySkySky(), nr = window.boundarySkyNear();
+    const fld = document.querySelector('canvas') && (window.boundarySkyView().follow);
+    return { view: x.view, beta: x.boost && x.boost.beta, frac: x.frac, prox: sk.proxima, vega: nr.seen.Vega, clock: document.getElementById('clock').textContent }; });
+  const LYK = 9460730472580.8, AUK = 149597870.7, D2 = Math.PI / 180;
+  const eq = (ra, dec, r) => [r * Math.cos(dec * D2) * Math.cos(ra * D2), r * Math.cos(dec * D2) * Math.sin(ra * D2), r * Math.sin(dec * D2)];
+  const fs = await import('node:fs'), bodies = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/bodies.json'), 'utf8'));
+  const stars = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/near-stars.json'), 'utf8')).stars, vg = stars.find(x => x.name === 'Vega');
+  const pp = bodies.proxima.star_position, P = eq(pp.ra_deg, pp.dec_deg, pp.distance_ly * LYK), Pn = Math.hypot(...P);
+  const S = P.map(x => x * (1 - AUK / Pn) * ob.frac), V = eq(vg.ra_deg, vg.dec_deg, 1000 / vg.parallax_mas * 3.261563777 * LYK);
+  const sub = (a, b2) => a.map((x, i) => x - b2[i]), dot = (a, b2) => a.reduce((t, x, i) => t + x * b2[i], 0) / Math.hypot(...a) / Math.hypot(...b2);
+  const cosT = dot(sub(V, S), sub(P, S)), expSeen = Math.acos((cosT + ob.beta) / (1 + ob.beta * cosT)) / D2, rest = Math.acos(cosT) / D2;
+  const gotSeen = Math.acos(Math.max(-1, Math.min(1, ob.prox.x * ob.vega.x + ob.prox.y * ob.vega.y + ob.prox.z * ob.vega.z))) / D2;
+  out.push(check(`on board halfway (${(ob.beta * 100).toFixed(1)}% c): Vega, really ${rest.toFixed(1)}° from ahead, is seen at ${expSeen.toFixed(2)}° (special relativity, from the catalogue)`,
+    ob.view === 'board' && Math.abs(gotSeen - expSeen) < 0.02, `drawn at ${gotSeen.toFixed(3)}°`));
+  out.push(check('on board: the decorative background points are hidden, and the status says the sky is shifted',
+    !(await page.evaluate(() => window.boundarySkyBg && window.boundarySkyBg())) && /on board at 9\d\.\d\d% of light/.test(ob.clock), ob.clock.slice(0, 120)));
+  await page.click('#sh-view'); await page.waitForTimeout(400);
+  const off = await page.evaluate(() => { const sk = window.boundarySkySky(), nr = window.boundarySkyNear(); return Math.acos(Math.max(-1, Math.min(1, sk.proxima.x * nr.seen.Vega.x + sk.proxima.y * nr.seen.Vega.y + sk.proxima.z * nr.seen.Vega.z))) * 180 / Math.PI; });
+  // outside, the camera sits off the sky sphere's centre (the ship) by its follow distance: angles bend by up to 2 x that / radius
+  const offBound = await page.evaluate(() => window.boundarySkyView().dist / 2.5e8 * 2 * 180 / Math.PI);
+  out.push(check(`outside view: no shift, Vega back at its true ${rest.toFixed(1)}° (within the drawing's ${offBound.toFixed(2)}° off-centre bound)`, Math.abs(off - rest) < offBound, `${off.toFixed(3)}°`));
+  await page.keyboard.press('Space');
   await page.click('#sh-stop'); await page.selectOption('#sh-drive', 'w:9');
   const sirius = await page.$$eval('#sh-to option', o => (o.find(x => x.textContent.startsWith('Sirius A')) || {}).value);
   await page.selectOption('#sh-to', sirius); await page.click('#sh-launch'); await page.waitForTimeout(300);
   s = await page.evaluate(() => window.boundarySkyShip());
+  await page.click('#sh-view'); await page.waitForTimeout(300);
+  const wb = await page.evaluate(() => ({ boost: window.boundarySkyShip().boost, clock: document.getElementById('clock').textContent }));
+  out.push(check('warp on board: no shift (unknown physics), and the status says so', !wb.boost && wb.clock.includes('what the crew sees is unknown'), wb.clock.slice(0, 120)));
+  await page.click('#sh-view');
   out.push(check('warp 9 to Sirius A (8.6 ly): about 2 days, conjectured, no fuel number', s.kind === 'warp' && s.days > 1.9 && s.days < 2.2 && s.status.includes('conjectured') && !/propellant|10\^/.test(s.status), `${s.days} d: ${s.status}`));
   await page.click('#sh-stop');
   out.push(check('no page errors', errors.length === 0, errors.join(' | ')));

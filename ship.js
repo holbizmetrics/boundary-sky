@@ -58,6 +58,12 @@ export class EpsteinDrive {
       heatLeakMax: rejectW / jetPowerW,             // fraction of drive power the hull may absorb
     };
   }
+  // speed as a fraction of c after tDays (home clock): hyperbolic motion, mirrored after the flip
+  velocityC(dKm, tDays) {
+    const T = this.plan(dKm).days * DAY_S, t = Math.min(Math.max(tDays * DAY_S, 0), T), a = this.accelMS2, c = C_KM_S * 1e3;
+    const tt = t <= T / 2 ? t : T - t, w = a * tt / c;
+    return w / Math.sqrt(1 + w * w);
+  }
   // distance covered after tDays (home clock) of a dKm trip (0..dKm)
   distanceAt(dKm, tDays) {
     const T = this.plan(dKm).days * DAY_S, t = Math.min(Math.max(tDays * DAY_S, 0), T), a = this.accelMS2, c = C_KM_S * 1e3;
@@ -65,6 +71,27 @@ export class EpsteinDrive {
     const s = t <= T / 2 ? x(t) : dKm * 1e3 - x(T - t);
     return s / 1e3;
   }
+}
+
+// ---- what the crew sees (special relativity; exact, for the Epstein drive only) --------------------
+// A ship moving at beta along unit vector n. A star in rest-frame direction s (unit, from the ship) at
+// angle theta from n is SEEN at theta' with cos theta' = (cos theta + beta) / (1 + beta cos theta), in
+// the same plane: starlight crowds forward (aberration). Its light is shifted by the Doppler factor
+// D = 1 / (gamma (1 - beta cos theta)): ahead D > 1 (bluer, brighter), behind D < 1 (redder, fainter).
+// Warp is not special relativity (nobody knows what a warp crew sees), so it gets no effect at all.
+export function aberrate(s, n, beta) {
+  const c = s.x * n.x + s.y * n.y + s.z * n.z;
+  if (!beta) return { ...s };                            // beta < 0 runs it backwards (self-check round trip)
+  const cp = (c + beta) / (1 + beta * c), sp = Math.sqrt(Math.max(0, 1 - cp * cp));
+  let px = s.x - c * n.x, py = s.y - c * n.y, pz = s.z - c * n.z;
+  const pn = Math.hypot(px, py, pz);
+  if (pn < 1e-12) return { ...s };                       // dead ahead or dead behind: stays put
+  px /= pn; py /= pn; pz /= pn;
+  return { x: cp * n.x + sp * px, y: cp * n.y + sp * py, z: cp * n.z + sp * pz };
+}
+export function dopplerFactor(cosTheta, beta) {
+  const g = 1 / Math.sqrt(1 - beta * beta);
+  return 1 / (g * (1 - beta * cosTheta));
 }
 
 export class WarpDrive {
