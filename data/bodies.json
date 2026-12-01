@@ -661,7 +661,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 186036.8,
-      "sidereal_period_days": 0.9448807,
+      "sidereal_period_days": 0.9448807466093458,
       "eccentricity": 0.021756,
       "inclination_deg": 27.0027,
       "ascending_node_deg": 172.0569,
@@ -670,7 +670,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Mimas (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 25.7606,
+      "mean_anomaly_at_j2000_deg": 25.760551662595333,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Mimas, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
@@ -705,7 +705,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 238419.9,
-      "sidereal_period_days": 1.3753906,
+      "sidereal_period_days": 1.3753905639114008,
       "eccentricity": 0.006352,
       "inclination_deg": 28.052,
       "ascending_node_deg": 169.5066,
@@ -714,7 +714,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Enceladus (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 3.9456,
+      "mean_anomaly_at_j2000_deg": 3.9455975015827676,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Enceladus, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
@@ -749,7 +749,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 294980.3,
-      "sidereal_period_days": 1.8878003,
+      "sidereal_period_days": 1.887800270817384,
       "eccentricity": 0.00097,
       "inclination_deg": 27.2207,
       "ascending_node_deg": 167.9977,
@@ -758,7 +758,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Tethys (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 351.2883,
+      "mean_anomaly_at_j2000_deg": 351.2882693307374,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Tethys, yearly 1975-2030",
@@ -792,7 +792,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 377652.2,
-      "sidereal_period_days": 2.7369156,
+      "sidereal_period_days": 2.7369155797990286,
       "eccentricity": 0.002928,
       "inclination_deg": 28.0414,
       "ascending_node_deg": 169.4702,
@@ -801,7 +801,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Dione (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 332.0595,
+      "mean_anomaly_at_j2000_deg": 332.0594810759809,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Dione, yearly 1975-2030",
@@ -835,7 +835,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 527225.3,
-      "sidereal_period_days": 4.5175027,
+      "sidereal_period_days": 4.517502701057157,
       "eccentricity": 0.0008,
       "inclination_deg": 28.2414,
       "ascending_node_deg": 168.9842,
@@ -844,7 +844,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Rhea (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 206.9081,
+      "mean_anomaly_at_j2000_deg": 206.90808309184445,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Rhea, yearly 1975-2030",
@@ -878,7 +878,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 1485060.7,
-      "sidereal_period_days": 21.3256497,
+      "sidereal_period_days": 21.325649737030393,
       "eccentricity": 0.126731,
       "inclination_deg": 27.209,
       "ascending_node_deg": 168.305,
@@ -887,7 +887,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Hyperion (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 72.7236,
+      "mean_anomaly_at_j2000_deg": 72.72364458174434,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Hyperion, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
@@ -922,7 +922,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 3562566.6,
-      "sidereal_period_days": 79.3309073,
+      "sidereal_period_days": 79.33090730521812,
       "eccentricity": 0.027862,
       "inclination_deg": 17.2382,
       "ascending_node_deg": 139.6918,
@@ -931,7 +931,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Iapetus (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 208.0162,
+      "mean_anomaly_at_j2000_deg": 208.01619055614674,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Iapetus, yearly 1975-2030",
@@ -965,7 +965,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 12943784.5,
-      "sidereal_period_days": 550.3198453,
+      "sidereal_period_days": 550.31984533608,
       "eccentricity": 0.165405,
       "inclination_deg": 173.2587,
       "ascending_node_deg": 263.199,
@@ -974,7 +974,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Phoebe (sat441l), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 58.2234,
+      "mean_anomaly_at_j2000_deg": 58.22344064062247,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Phoebe, yearly 1975-2030",
@@ -1008,7 +1008,7 @@
     "orbit": {
       "parent": "saturn",
       "semi_major_axis_km": 152034.0,
-      "sidereal_period_days": 0.6985823,
+      "sidereal_period_days": 0.6985822573668292,
       "eccentricity": 0.006167,
       "inclination_deg": 27.9841,
       "ascending_node_deg": 169.8495,
@@ -1017,7 +1017,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Janus (sat415_merged_DE437), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 73.774,
+      "mean_anomaly_at_j2000_deg": 73.7740013685139,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Janus, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
@@ -1052,7 +1052,7 @@
     "orbit": {
       "parent": "uranus",
       "semi_major_axis_km": 190941.3,
-      "sidereal_period_days": 2.5203791,
+      "sidereal_period_days": 2.5203791384161414,
       "eccentricity": 0.001521,
       "inclination_deg": 97.7193,
       "ascending_node_deg": 167.6455,
@@ -1061,7 +1061,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Ariel (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 152.6835,
+      "mean_anomaly_at_j2000_deg": 152.6834766265847,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Ariel, yearly 1975-2030",
@@ -1095,7 +1095,7 @@
     "orbit": {
       "parent": "uranus",
       "semi_major_axis_km": 266012.2,
-      "sidereal_period_days": 4.1441768,
+      "sidereal_period_days": 4.144176794426504,
       "eccentricity": 0.00417,
       "inclination_deg": 97.6661,
       "ascending_node_deg": 167.6382,
@@ -1104,7 +1104,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Umbriel (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 271.2377,
+      "mean_anomaly_at_j2000_deg": 271.23774965456323,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Umbriel, yearly 1975-2030",
@@ -1138,7 +1138,7 @@
     "orbit": {
       "parent": "uranus",
       "semi_major_axis_km": 436292.7,
-      "sidereal_period_days": 8.7058696,
+      "sidereal_period_days": 8.705869571877757,
       "eccentricity": 0.002479,
       "inclination_deg": 97.8184,
       "ascending_node_deg": 167.6178,
@@ -1147,7 +1147,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Titania (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 74.3739,
+      "mean_anomaly_at_j2000_deg": 74.37385649942007,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Titania, yearly 1975-2030",
@@ -1181,7 +1181,7 @@
     "orbit": {
       "parent": "uranus",
       "semi_major_axis_km": 583549.9,
-      "sidereal_period_days": 13.4632373,
+      "sidereal_period_days": 13.463237305955998,
       "eccentricity": 0.000552,
       "inclination_deg": 97.8759,
       "ascending_node_deg": 167.7555,
@@ -1190,7 +1190,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Oberon (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 93.5081,
+      "mean_anomaly_at_j2000_deg": 93.50809337980712,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Oberon, yearly 1975-2030",
@@ -1224,7 +1224,7 @@
     "orbit": {
       "parent": "uranus",
       "semi_major_axis_km": 129871.8,
-      "sidereal_period_days": 1.413479,
+      "sidereal_period_days": 1.4134789727616888,
       "eccentricity": 0.00151,
       "inclination_deg": 97.2542,
       "ascending_node_deg": 172.0876,
@@ -1233,7 +1233,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Miranda (ura184_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 62.5995,
+      "mean_anomaly_at_j2000_deg": 62.59949388971137,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Miranda, yearly 1975-2030 plus 3-hourly over 10 days at 2000 and 2026",
@@ -1267,7 +1267,7 @@
     "orbit": {
       "parent": "neptune",
       "semi_major_axis_km": 5511154.8,
-      "sidereal_period_days": 360.1114445,
+      "sidereal_period_days": 360.11144446412436,
       "eccentricity": 0.750651,
       "inclination_deg": 5.0606,
       "ascending_node_deg": 319.5912,
@@ -1276,7 +1276,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Nereid (nep098_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 216.5198,
+      "mean_anomaly_at_j2000_deg": 216.51980684205705,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Nereid, yearly 1975-2030",
@@ -1310,7 +1310,7 @@
     "orbit": {
       "parent": "neptune",
       "semi_major_axis_km": 117674.8,
-      "sidereal_period_days": 1.1223147,
+      "sidereal_period_days": 1.1223147407782852,
       "eccentricity": 0.000495,
       "inclination_deg": 28.9916,
       "ascending_node_deg": 48.2795,
@@ -1319,7 +1319,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Proteus (nep098_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 283.6269,
+      "mean_anomaly_at_j2000_deg": 283.6268816802599,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Proteus, yearly 1975-2030",
@@ -1353,7 +1353,7 @@
     "orbit": {
       "parent": "pluto",
       "semi_major_axis_km": 19595.8,
-      "sidereal_period_days": 6.3872221,
+      "sidereal_period_days": 6.387222128165739,
       "eccentricity": 0.000161,
       "inclination_deg": 112.8908,
       "ascending_node_deg": 227.3917,
@@ -1362,7 +1362,7 @@
         "tier": "measured",
         "source": "JPL Horizons osculating elements of Charon (plu060_merged), planet-centred, ecliptic J2000, at 2000-01-01 12:00 TDB"
       },
-      "mean_anomaly_at_j2000_deg": 148.6669,
+      "mean_anomaly_at_j2000_deg": 148.66686520750858,
       "mean_anomaly_provenance": {
         "tier": "derived",
         "from": "JPL Horizons positions of Charon, yearly 1975-2030",

@@ -80,5 +80,11 @@ jobs:
       - uses: actions/upload-pages-artifact@v3
         with:
           path: _site
+      # IF THIS STEP FAILS with "No artifacts named github-pages were found" (seen 2026-11-29 on #15 and
+      # 2026-12-01 on #27): GitHub's lookup missed an upload that had just succeeded. Do NOT re-run the
+      # failed job -- the re-run then finds TWO artifacts (the first attempt's appears) and fails with
+      # "Multiple artifacts". Start a FRESH run instead: Actions -> Deploy to Pages (gated) -> Run workflow
+      # (or: gh api -X POST repos/<owner>/<repo>/actions/workflows/deploy.yml/dispatches -f ref=master).
+      # The fresh run tests again before it deploys, so the gate holds.
       - id: deployment
         uses: actions/deploy-pages@v4

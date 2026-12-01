@@ -1692,12 +1692,15 @@ function craftFrame() {
     const angDeg = (a, b) => { const c = [a.Y*b.Z-a.Z*b.Y, a.Z*b.X-a.X*b.Z, a.X*b.Y-a.Y*b.X];
       return Math.atan2(Math.hypot(...c), a.X*b.X + a.Y*b.Y + a.Z*b.Z) * 180 / Math.PI; };
     const errOf = (el, r) => angDeg(toEcl(orbitAt(el, r[0] - J2000_JD)), { X: r[1], Y: r[2], Z: r[3] });
-    let enforcedWorst = 0, worstKey = '', fails = [], reported = [], n = 0;
+    let enforcedWorst = 0, worstKey = '', worstLim = L.default, fails = [], reported = [], n = 0;
+    const dateErrs = {};
+    window.boundarySkyDateErrs = () => JSON.parse(JSON.stringify(dateErrs));
     for (const [k, b] of Object.entries(DC.bodies)) {
-      const lim = k in L ? L[k] : L.default, worst = Math.max(...b.rows.map(r => errOf(sys[k].el, r)));
+      const errs = b.rows.map(r => errOf(sys[k].el, r)); dateErrs[k] = errs;   // per date, for tests
+      const lim = k in L ? L[k] : L.default, worst = Math.max(...errs);
       if (lim === null) { reported.push(`${sys[k].data.name} ${worst.toFixed(0)}°`); continue; }   // reason: the body's render_approximations status
       n++; if (worst > lim) fails.push(`${k} ${worst.toFixed(2)}° > ${lim}°`);
-      if (sys[k].el.parent === 'sun' && worst > enforcedWorst) { enforcedWorst = worst; worstKey = sys[k].data.name; }   // the headline group: bodies orbiting the Sun
+      if (sys[k].el.parent === 'sun' && worst > enforcedWorst) { enforcedWorst = worst; worstKey = sys[k].data.name; worstLim = lim; }   // the headline group: bodies orbiting the Sun
     }
     // planted negative: Jupiter started 10 deg further along its orbit must break the 0.5 deg limit
     const jp = { ...sys.jupiter.el, M0: sys.jupiter.el.M0 + 10 * Math.PI / 180 };
@@ -1708,7 +1711,7 @@ function craftFrame() {
       const p = toEcl(orbitAt(sys.jupiter.el, f.jd_tdb - J2000_JD)), [X, Y, Z] = f.helio_km;
       meet = `; on ${f.date_tdb} Voyager 1 passes the app's Jupiter at ${(Math.hypot(p.X - X, p.Y - Y, p.Z - Z) / 1e6).toFixed(1)} million km (JPL: ${(f.closest_km_from_centre / 1e6).toFixed(2)})`; }
     ok = fails.length === 0 && plantedCaught && n >= 32;   // 36 dated bodies; 4 moons a fixed ellipse cannot follow are reported only
-    msg = `${n} bodies within their limits on 5 dates 1979-2026; planets, Pluto and both comets worst ${enforcedWorst.toFixed(2)}° (${worstKey}, limit ${L.default}°)` +
+    msg = `${n} bodies within their limits on 5 dates 1979-2026; planets, Pluto and both comets worst ${enforcedWorst.toFixed(2)}° (${worstKey}, its limit ${worstLim}°)` +
       `${fails.length ? '; OVER LIMIT: ' + fails.join(', ') : ''}; planted Jupiter +10° ${plantedCaught ? 'caught' : 'MISSED'}${meet}${reported.length ? '; reported, not enforced (a fixed ellipse cannot follow them): ' + reported.join(', ') : ''}`;
   } catch (e) { msg = `could not run: ${e}`; }
   console.log('[boundary-sky date]', `self-check ${ok ? 'PASS' : 'FAIL'} — ${msg}`);
