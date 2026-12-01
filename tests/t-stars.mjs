@@ -43,11 +43,11 @@ export default async ({ browser, base }) => {
   const sunSeen = (await page.evaluate(() => window.boundarySkyNear())).seen;
   const st = nm => data.stars.find(s => s.name === nm), V = nm => { const s = st(nm); return vec(s.ra_deg, s.dec_deg, 1000 / s.parallax_mas * PC_LY); };
   const exp0 = ang(V("Barnard's star"), V('Vega')), got0 = deg(sunSeen["Barnard's star"], sunSeen.Vega);
-  // the sky is drawn on a sphere (radius 2.5e8 units) around the Sun; the camera near Earth sits ~1.5e5 units
-  // off its centre, which bends a drawn angle by up to 1.5e5/2.5e8 rad = 0.034 deg. So the bound is that, not 0.01.
-  const camOff = await page.evaluate(() => Math.hypot(...window.boundarySkyView().cam)), bound = camOff / 2.5e8 * 2 / D;
-  out.push(check(`near the Sun: Barnard's star to Vega is ${exp0.toFixed(3)}° apart, as the catalogue says (within the drawing's ${bound.toFixed(3)}° off-centre bound)`,
-    Math.abs(got0 - exp0) < bound, `got ${got0.toFixed(4)}°`));
+  // the sky is drawn around the CAMERA (since 2026-12-01), so a drawn angle is the true one from there; from
+  // near Earth that equals the catalogue's to well under 0.01 deg (Barnard's parallax is 0.55 arcsec). Before,
+  // the sphere sat around the Sun and the camera off its centre: up to 0.068 deg was allowed here.
+  out.push(check(`near the Sun: Barnard's star to Vega is ${exp0.toFixed(3)}° apart, as the catalogue says (drawn within 0.01°)`,
+    Math.abs(got0 - exp0) < 0.01, `got ${got0.toFixed(4)}°, off by ${Math.abs(got0 - exp0).toFixed(4)}°`));
   // Station halfway to Proxima: Barnard's star must move by what plain geometry predicts
   const p = bodies.proxima.star_position, O = vec(p.ra_deg, p.dec_deg, 2.12325);
   const sub = (a, b) => a.map((x, i) => x - b[i]);

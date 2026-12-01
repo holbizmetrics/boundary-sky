@@ -65,7 +65,11 @@ export default async ({ browser, base }) => {
   out.push(check('halfway to Proxima, following the ship: the sky is drawn from the ship (the Sun has become a star)', sky.sun && sky.follow === 'ship', JSON.stringify(sky)));
   // on board, halfway: Vega is SEEN where special relativity puts it, computed here from the catalogue
   // (frame-free: the angle between Vega and Proxima, the flight direction) -- independent of the page's code
-  await page.keyboard.press('Space');                       // pause, so the page and the test see one moment
+  // pause with the BUTTON and confirm it: a Space key-press here went to the date field (the page ignores
+  // keys typed into inputs), so time kept running and the on-board and outside checks saw different moments
+  // (found 2026-12-01: an unexplained 0.086 deg, traced to this)
+  if (!(await page.evaluate(() => window.boundarySkyView().paused))) await page.click('#play-pause');
+  out.push(check('paused for the measurements (the sky clock stands still)', await page.evaluate(() => window.boundarySkyView().paused)));
   await page.click('#sh-view'); await page.waitForTimeout(500);
   const ob = await page.evaluate(() => { const x = window.boundarySkyShip(), sk = window.boundarySkySky(), nr = window.boundarySkyNear();
     const fld = document.querySelector('canvas') && (window.boundarySkyView().follow);
@@ -80,15 +84,16 @@ export default async ({ browser, base }) => {
   const cosT = dot(sub(V, S), sub(P, S)), expSeen = Math.acos((cosT + ob.beta) / (1 + ob.beta * cosT)) / D2, rest = Math.acos(cosT) / D2;
   const gotSeen = Math.acos(Math.max(-1, Math.min(1, ob.prox.x * ob.vega.x + ob.prox.y * ob.vega.y + ob.prox.z * ob.vega.z))) / D2;
   out.push(check(`on board halfway (${(ob.beta * 100).toFixed(1)}% c): Vega, really ${rest.toFixed(1)}° from ahead, is seen at ${expSeen.toFixed(2)}° (special relativity, from the catalogue)`,
-    ob.view === 'board' && Math.abs(gotSeen - expSeen) < 0.02, `drawn at ${gotSeen.toFixed(3)}°`));
+    ob.view === 'board' && Math.abs(gotSeen - expSeen) < 0.01, `drawn at ${gotSeen.toFixed(4)}°, off by ${Math.abs(gotSeen - expSeen).toFixed(4)}°`));
   out.push(check('on board: the decorative background points are hidden, and the status says the sky is shifted',
     !(await page.evaluate(() => window.boundarySkyBg && window.boundarySkyBg())) && /on board at 9\d\.\d\d% of light/.test(ob.clock), ob.clock.slice(0, 120)));
   await page.click('#sh-view'); await page.waitForTimeout(400);
   const off = await page.evaluate(() => { const sk = window.boundarySkySky(), nr = window.boundarySkyNear(); return Math.acos(Math.max(-1, Math.min(1, sk.proxima.x * nr.seen.Vega.x + sk.proxima.y * nr.seen.Vega.y + sk.proxima.z * nr.seen.Vega.z))) * 180 / Math.PI; });
-  // outside, the camera sits off the sky sphere's centre (the ship) by its follow distance: angles bend by up to 2 x that / radius
-  const offBound = await page.evaluate(() => window.boundarySkyView().dist / 2.5e8 * 2 * 180 / Math.PI);
-  out.push(check(`outside view: no shift, Vega back at its true ${rest.toFixed(1)}° (within the drawing's ${offBound.toFixed(2)}° off-centre bound)`, Math.abs(off - rest) < offBound, `${off.toFixed(3)}°`));
-  await page.keyboard.press('Space');
+  // outside, the camera sits ~2e9 km from the ship. The sky is drawn around the camera (since 2026-12-01),
+  // so Vega's angle is the true one from there: from the ship's own place it differs by under 0.01 deg.
+  // Before, the sphere sat around the ship and up to 0.95 deg of bend was allowed here.
+  out.push(check(`outside view: no shift, Vega back at its true ${rest.toFixed(1)}° (drawn within 0.02°)`, Math.abs(off - rest) < 0.02, `${off.toFixed(3)}°, off by ${Math.abs(off - rest).toFixed(3)}°`));
+  if (await page.evaluate(() => window.boundarySkyView().paused)) await page.click('#play-pause');
   await page.click('#sh-stop'); await page.selectOption('#sh-drive', 'w:9');
   const sirius = await page.$$eval('#sh-to option', o => (o.find(x => x.textContent.startsWith('Sirius A')) || {}).value);
   await page.selectOption('#sh-to', sirius); await page.click('#sh-launch'); await page.waitForTimeout(300);

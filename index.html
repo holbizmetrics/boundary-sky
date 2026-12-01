@@ -1452,12 +1452,12 @@ document.getElementById('near-count').textContent = nearSky ? String(nearStars.l
 addStarOptions(document.getElementById('sh-to'), false);
 if (nearStars.length) { addStarOptions(document.getElementById('sh-to'), true); addStarOptions(stStar, true); }
 const nearToggle = document.getElementById('near-toggle');
-function nearFrame(o) {                 // o: the observer in km (station, ship), or null = the Sun
+function nearFrame(o, c) {              // o: the observer (station, ship) or null; c: the camera, where the sky is drawn around
   if (!nearSky) return;
-  nearSky.frame({ visible: nearToggle.checked, observerKm: o, ladderRadius: ladderMode ? ladderRadius : null,
+  nearSky.frame({ visible: nearToggle.checked, observerKm: c, ladderRadius: ladderMode ? ladderRadius : null,
     boost: o && !ladderMode ? shipBoost(simDays) : null, seen: seenDir, doppler: dopplerFactor });
 }
-nearToggle.addEventListener('change', () => nearFrame(skyObserverKm()));
+nearToggle.addEventListener('change', () => placeSky());
 // for tests: `seen` = from the camera to where each named star is DRAWN (what you actually see)
 window.boundarySkyNear = () => {
   const c = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
@@ -1470,20 +1470,26 @@ window.boundarySkyNear = () => {
   console.log('[boundary-sky stars]', `self-check ${r.pass ? 'PASS' : 'FAIL'} — ` + r.lines.join('; '));
 }
 
+// The sky is drawn AROUND THE CAMERA (2026-12-01): every star at its true direction from where the camera
+// is, on a sphere centred on the camera. It used to be centred on the station or ship (or the Sun), so a
+// camera standing off that centre -- the ship's outside view, ~2e9 km out -- saw directions bent by up to
+// about 1 degree (measured by t-ship/t-stars). Called after the camera has moved this frame, just before
+// drawing: centring on last frame's camera would bend them again when the camera follows a fast ship.
+// The observer (station, ship) still decides WHAT sky it is: the Sun marker, and the on-board view.
+const cameraKm = () => ({ x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT });
 function placeSky() {
-  const o = skyObserverKm();
-  nearFrame(o);                         // the near stars: from the Sun, or from the station
-  if (!o) { if (starfield) starfield.position.set(0, 0, 0); sunMarker.visible = false; return; }   // normal sky: as before
-  const ou = { x: u(o.x), y: u(o.y), z: u(o.z) };
-  const boost = shipBoost(simDays);
+  if (ladderMode) { nearFrame(null, null); if (starfield) starfield.position.set(0, 0, 0); sunMarker.visible = false; return; }   // the ladder places its own
+  const o = skyObserverKm(), c = cameraKm(), cu = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
+  nearFrame(o, c);
+  const boost = o ? shipBoost(simDays) : null;
   for (const s of Object.values(sys)) if (s.star) {
-    const d = seenDir(skyDir(o, starTrueKm(s)), boost);
-    s.mesh.position.set(ou.x + d.x * STAR_SHELL, ou.y + d.y * STAR_SHELL, ou.z + d.z * STAR_SHELL);
+    const d = seenDir(skyDir(c, starTrueKm(s)), boost);
+    s.mesh.position.set(cu.x + d.x * STAR_SHELL, cu.y + d.y * STAR_SHELL, cu.z + d.z * STAR_SHELL);
   }
-  if (starfield) starfield.position.set(ou.x, ou.y, ou.z);
-  const far = Math.hypot(o.x, o.y, o.z) > SUN_MARKER_AU * AU_KM;
+  if (starfield) starfield.position.set(cu.x, cu.y, cu.z);
+  const far = !!o && Math.hypot(o.x, o.y, o.z) > SUN_MARKER_AU * AU_KM;   // far out (station, ship): the Sun becomes a star
   sunMarker.visible = far;
-  if (far) { const d = seenDir(skyDir(o, { x: 0, y: 0, z: 0 }), boost); sunMarker.position.set(ou.x + d.x * STAR_SHELL, ou.y + d.y * STAR_SHELL, ou.z + d.z * STAR_SHELL); }
+  if (far) { const d = seenDir(skyDir(c, { x: 0, y: 0, z: 0 }), boost); sunMarker.position.set(cu.x + d.x * STAR_SHELL, cu.y + d.y * STAR_SHELL, cu.z + d.z * STAR_SHELL); }
 }
 // for tests: directions seen from the camera, to each star and to the Sun
 window.boundarySkySky = () => {
@@ -1963,7 +1969,6 @@ renderer.setAnimationLoop(() => {
   }
 
   stationFrame(simDays);
-  placeSky();
   craftFrame();
   shipFrame(simDays);
   smallMoonsFrame();
@@ -2040,6 +2045,7 @@ renderer.setAnimationLoop(() => {
   }
 
   controls.update();
+  placeSky();                           // after the camera moved: the sky is centred on where it IS now
   renderer.render(scene, camera);
   updateLabels();
 });
