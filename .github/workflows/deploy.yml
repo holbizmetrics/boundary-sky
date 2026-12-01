@@ -38,8 +38,10 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Browser tests
         run: node tests/run.mjs
-      - name: Mutants
-        run: node tests/run.mjs --mutants
+      # The mutant check (each planted bug must turn its test red) is NOT repeated here: it measures
+      # whether the TESTS can fail, not whether the site works, and it already ran on the PR (ci.yml)
+      # for the code being merged. Repeating it doubled deploy time (~7 -> ~14 min, 2026-12-01).
+      # The gate above is unchanged: no deploy unless every browser test passes.
 
   deploy:
     needs: test              # <-- the gate: no deploy unless the test job is green

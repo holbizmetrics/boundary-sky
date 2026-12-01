@@ -12,6 +12,23 @@ const ang = (a, b) => { const n = v => Math.hypot(...v), d = a.reduce((s, x, i) 
 const deg = (a, c) => Math.acos(Math.max(-1, Math.min(1, a.x * c.x + a.y * c.y + a.z * c.z))) / D;
 export default async ({ browser, base }) => {
   const out = [];
+  // the class's own rule, without a browser: a Doppler tint never sticks -- after a frame with a boost,
+  // a frame without one puts every star back on its catalogue colour
+  {
+    // load the class from the SERVED site (where a planted bug lives), not from the repo: importing the
+    // repo file made this check blind to its own mutant (2026-12-01). near-stars.js imports nothing.
+    const src = await (await fetch(`${base}/near-stars.js`)).text();
+    const THREE = await import('three'), { NearStars } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+    const scene = { add() {} }, starDir = sp => { const a = sp.ra_deg * D, d = sp.dec_deg * D; return { x: Math.cos(d) * Math.cos(a), y: Math.sin(d), z: Math.cos(d) * Math.sin(a) }; };
+    const skyDir = (f, t) => { const x = t.x - f.x, y = t.y - f.y, z = t.z - f.z, n = Math.hypot(x, y, z); return { x: x / n, y: y / n, z: z / n }; };
+    const ns = new NearStars(data, { THREE, scene, starDir, skyDir, u: k => k / 1000, shell: 2.5e8 });
+    const col = () => Array.from(ns.cloud.geometry.attributes.color.array);
+    const base0 = col(), common = { visible: true, observerKm: { x: 1e12, y: 0, z: 0 }, ladderRadius: null, seen: (d, b) => b ? { x: d.x, y: d.y, z: d.z } : d, doppler: (c, b) => 1 / (Math.sqrt(1 - b * b) ** -1 * (1 - b * c)) };
+    ns.frame({ ...common, boost: { n: { x: 1, y: 0, z: 0 }, beta: 0.9 } }); const tinted = col();
+    ns.frame({ ...common, boost: null }); const after = col();
+    const changed = tinted.some((v, i) => Math.abs(v - base0[i]) > 1e-6), back = after.every((v, i) => Math.abs(v - base0[i]) < 1e-6);
+    out.push(check('NearStars: a boost tints the stars, and the next unboosted frame restores every catalogue colour', changed && back, JSON.stringify({ changed, back })));
+  }
   const nG = data.stars.filter(s => s.source === 'Gaia DR3').length;
   out.push(check(`data: ${data.stars.length} stars (Gaia ${nG} + SIMBAD ${data.stars.length - nG}), all with parallax > 100 mas, each with its source`,
     data.stars.length > 300 && data.stars.every(s => s.parallax_mas > 100 && s.source) && ['Sirius A', 'Vega', 'Rigel Kentaurus', "Barnard's star"].every(n => data.stars.some(s => s.name === n))));

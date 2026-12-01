@@ -66,7 +66,8 @@ and on the help page; a copy that was not deployed says "dev build" instead of i
 ## The nearest stars
 
 All 326 stars within 10 parsecs (33 light-years) with a measured parallax, in `data/near-stars.json`,
-built by `tools/build-near-stars.py` (the record of both queries; re-run it to refresh).
+built by `tools/build-near-stars.py` (the record of both queries; re-run it to refresh). The stars,
+their drawing and self-check are the class `NearStars` in `near-stars.js`; `index.html` only wires it in.
 
 - **Gaia DR3** (ESA), via the ARI Heidelberg mirror: 315 stars, parallax > 100 mas, measured to
   better than 10%. ESA's own archive address answered every path with the same web page on
