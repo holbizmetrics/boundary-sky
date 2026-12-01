@@ -220,6 +220,7 @@
     <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
     <div style="margin-top:6px">
       <button id="sh-launch" class="stb">launch</button>
+      <button id="sh-view" class="stb">view: outside</button>
       <button id="sh-stop" class="stb">take off</button>
     </div>
     <div class="note" id="sh-status">No ship flying.</div>
@@ -309,7 +310,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
-import { EpsteinDrive, WarpDrive, intercept } from './ship.js';
+import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
 
 // ---- units & time -------------------------------------------------------
 // 1 scene unit = 1000 km. All geometry derives from data/bodies.json —
@@ -1162,7 +1163,7 @@ focusSel.addEventListener('change', () => { if (station.view !== 'body') { stati
 // following it, and a self-check against the Researches note's own printed numbers.
 // The trip is a straight line aimed where the target WILL be at arrival (intercept). Only the drive
 // moves the ship: the Sun's and planets' pull on it is ignored (said on ship.html).
-const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '' };
+const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '', view: 'outside' };
 const shipMarker = new THREE.Points(
   new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
   new THREE.PointsMaterial({ color: 0xffb070, size: 7, sizeAttenuation: false }));
@@ -1246,7 +1247,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   shStatus.textContent = shipPlanText(drv, ship.plan, target.name) + (target.star ? ' The ship stops 1 AU short of the star.' : '') + ' ' + ship.rateNote;
 });
 document.getElementById('sh-stop').addEventListener('click', () => {
-  ship.flying = false; shipMarker.visible = shipPath.visible = false;
+  ship.flying = false; shipMarker.visible = shipPath.visible = false; ship.view = 'outside'; applyShipView();
   const opt = focusSel.querySelector('option[value="craft:ship"]');
   if (opt) { if (focusSel.value === 'craft:ship') { focusSel.value = 'earth'; focusSel.dispatchEvent(new Event('change')); } opt.remove(); }
   shStatus.textContent = 'No ship flying.';
@@ -1269,6 +1270,38 @@ function shipFrame(t) {
   g.setXYZ(1, u(a.x + dx / n * s1), u(a.y + dy / n * s1), u(a.z + dz / n * s1));
   g.needsUpdate = true;
 }
+// ---- on board (operator, 2026-11-30): the sky as the crew sees it ------------------------------------
+// Epstein only: at speed beta along the flight direction n, every real star is drawn where the crew SEES it
+// (aberration: crowded forward) and tinted by its Doppler factor D (ahead bluer and brighter, behind redder
+// and fainter). Positions are exact special relativity; colour and brightness are QUALITATIVE from D
+// (a real colour shift needs each star's spectrum). The decorative background points are hidden on board:
+// they have no real directions to bend. Warp gets no effect: nobody knows what a warp crew sees.
+const SHIP_EYE = 0.001;
+function shipBoost(t) {               // { n, beta } while the crew's sky is shifted, else null
+  if (!(ship.flying && ship.view === 'board' && followCraft === 'ship' && ship.drive.kind === 'epstein')) return null;
+  const e = t - ship.t0; if (e <= 0 || e >= ship.days) return null;
+  const a = ship.fromKm, b = ship.aimKm, n = skyDir(a, b);
+  return { n, beta: ship.drive.velocityC(ship.dKm, e) };
+}
+const seenDir = (d, boost) => boost ? aberrate(d, boost.n, boost.beta) : d;
+window.boundarySkyBg = () => !!(starfield && starfield.visible);   // for tests: is the decorative background drawn
+const shViewBtn = document.getElementById('sh-view');
+function applyShipView() {
+  const board = ship.flying && ship.view === 'board' && followCraft === 'ship';
+  controls.minDistance = board ? SHIP_EYE : 0;
+  controls.maxDistance = board ? SHIP_EYE : Infinity;
+  controls.enableZoom = controls.enablePan = !board;
+  if (starfield) starfield.visible = !board && !ladderMode;
+  shViewBtn.textContent = board ? 'view: on board' : 'view: outside';
+  firstFrame = true;
+}
+shViewBtn.addEventListener('click', () => {
+  if (!ship.flying) { shStatus.textContent = 'Launch the ship first.'; return; }
+  if (followCraft !== 'ship') { focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change')); }
+  ship.view = ship.view === 'board' ? 'outside' : 'board';
+  applyShipView();
+});
+focusSel.addEventListener('change', () => { if (ship.view === 'board' && focusSel.value !== 'craft:ship') { ship.view = 'outside'; applyShipView(); } });
 const shipLabel = t => {
   const e = t - ship.t0, name = ship.target.name;
   return e < 0 ? `ship (launches ${dateLabel(ship.t0)})` : e >= ship.days ? `ship: arrived at ${name}` : `ship → ${name}: ${Math.round(e / ship.days * 100)}%, ${fmtDur(ship.days - e)} to go`;
@@ -1276,7 +1309,8 @@ const shipLabel = t => {
 // for tests: where the ship is at time t, and where its destination is then
 window.boundarySkyShipAt = t => ({ pos: shipPosKm(t), target: ship.target.at(t) });
 // for tests: the ship's state
-window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible, kind: ship.drive && ship.drive.kind,
+window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible, kind: ship.drive && ship.drive.kind, view: ship.view,
+  boost: (b => b && { beta: b.beta, n: b.n })(shipBoost(simDays)), frac: ship.flying ? ship.drive.distanceAt(ship.dKm, simDays - ship.t0) / ship.dKm : null,
   days: ship.days, t0: ship.t0, to: ship.toKey, posKm: ship.flying ? shipPosKm(simDays) : null,
   targetKm: ship.flying ? ship.target.at(simDays) : null, star: !!(ship.target && ship.target.star), dKm: ship.dKm,
   plan: ship.plan && JSON.parse(JSON.stringify(ship.plan)), status: shStatus.textContent });
@@ -1316,14 +1350,28 @@ window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible
   const newtonC = aMS * (2 * Math.sqrt(dP * 1e3 / aMS)) / 2 / cMS;
   const relOK = Math.abs(vHyp - rp.peakC) < 1e-9 && Math.abs(dr.distanceAt(dP, rp.days / 2) / dP - 0.5) < 1e-9 &&
     rp.shipDays < rp.days && rp.peakC < 1 && newtonC > 1;
-  const pass = tOK && pfOK && powOK && wOK && planted && aimOK && miss > 1e5 && relOK;
+  // what the crew sees: a star at 90 deg seen at acos(beta) (beta 0.5 -> 60 deg exactly); there and back
+  // (beta, then -beta) returns the star; D ahead = sqrt((1+beta)/(1-beta)). Planted: the pre-relativity
+  // (Galilean) formula tan theta' = sin theta / (cos theta + beta) puts it at 46.4 deg at 0.95c, not 18.2.
+  const N = { x: 0, y: 0, z: 1 }, side = { x: 1, y: 0, z: 0 }, degOf = v => Math.acos(Math.max(-1, Math.min(1, v.z))) * 180 / Math.PI;
+  const s60 = degOf(aberrate(side, N, 0.5)), s95 = degOf(aberrate(side, N, 0.95));
+  // a star at 90 deg cannot tell the right formula from a wrong one (cos = 0 makes many agree; a planted
+  // mutant passed there, 2026-11-30), so also: a star at 60 deg at 0.5c is seen at exactly acos(0.8) = 36.87 deg
+  const s6050 = degOf(aberrate({ x: Math.sin(Math.PI / 3), y: 0, z: 0.5 }, N, 0.5));
+  const st0 = { x: 0.6, y: 0.48, z: -0.64 }, back = aberrate(aberrate(st0, N, 0.9), N, -0.9);
+  const tripOK = Math.hypot(back.x - st0.x, back.y - st0.y, back.z - st0.z) < 1e-12;
+  const dOK = Math.abs(dopplerFactor(1, 0.95) - Math.sqrt(1.95 / 0.05)) < 1e-9 && Math.abs(dopplerFactor(-1, 0.95) - Math.sqrt(0.05 / 1.95)) < 1e-9;
+  const galilean = Math.atan2(1, 0.95) * 180 / Math.PI;
+  const abOK = Math.abs(s60 - 60) < 1e-9 && Math.abs(s6050 - Math.acos(0.8) * 180 / Math.PI) < 1e-9 && Math.abs(s95 - Math.acos(0.95) * 180 / Math.PI) < 1e-9 && tripOK && dOK && Math.abs(galilean - s95) > 10;
+  const pass = tOK && pfOK && powOK && wOK && planted && aimOK && miss > 1e5 && relOK && abOK;
   console.log('[boundary-sky ship]', `self-check ${pass ? 'PASS' : 'FAIL'} — Epstein reproduces the Researches note: ` +
     `12 flip-and-burn times (${tOK ? 'OK' : 'FAIL'}), 4 propellant fractions (${pfOK ? 'OK' : 'FAIL'}), ` +
     `46.6 TW and 5.5 ppm at 1 g / 500 t (${powOK ? 'OK' : 'FAIL'}); warp 1-9 speeds (${wOK ? 'OK' : 'FAIL'}); ` +
     `planted "no flip" formula caught (${planted ? 'OK' : 'FAIL'}); Earth->Mars intercept aims at Mars on arrival ` +
     `(${aimOK ? 'OK' : 'FAIL'}, ${ic.iterations} iterations), where aiming at departure-Mars misses by ${Math.round(miss).toLocaleString('en')} km; ` +
     `to Proxima at 1 g (relativistic): ${(rp.days / 365.25).toFixed(2)} y home / ${(rp.shipDays / 365.25).toFixed(2)} y on board, top ${rp.peakC.toFixed(4)} c by two formulas, ` +
-    `where Newton would give ${newtonC.toFixed(2)} c (${relOK ? 'OK' : 'FAIL'})`);
+    `where Newton would give ${newtonC.toFixed(2)} c (${relOK ? 'OK' : 'FAIL'}); on board: a star at 90 deg is seen at ${s60.toFixed(2)} deg at 0.5c and ${s95.toFixed(2)} deg at 0.95c, one at 60 deg at ${s6050.toFixed(2)} deg at 0.5c ` +
+    `(pre-relativity formula: ${galilean.toFixed(1)} deg), there-and-back exact, Doppler ahead ${dopplerFactor(1, 0.95).toFixed(3)} (${abOK ? 'OK' : 'FAIL'})`);
 }
 
 function stationStatus() {
@@ -1413,7 +1461,8 @@ if (nearData) {
     // colour from the measured BP-RP colour (blue-white ... red); brightness from the magnitude
     const c = st.bp_rp == null ? 0.6 : Math.min(Math.max(st.bp_rp, 0), 4) / 4;
     const b = Math.min(Math.max(1.15 - (st.mag ?? 10) / 16, 0.35), 1);
-    col.set([b * (0.75 + 0.25 * c), b * (0.85 - 0.25 * c), b * (1.0 - 0.55 * c)], i * 3);
+    st.baseCol = [b * (0.75 + 0.25 * c), b * (0.85 - 0.25 * c), b * (1.0 - 0.55 * c)];
+    col.set(st.baseCol, i * 3);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
@@ -1437,13 +1486,23 @@ function nearFrame(o) {                 // o: the observer in km (station), or n
   nearCloud.visible = nearToggle.checked;
   if (!nearCloud.visible) return;
   const a = nearCloud.geometry.attributes.position, O = o || { x: 0, y: 0, z: 0 }, ou = { x: u(O.x), y: u(O.y), z: u(O.z) };
+  const boost = o && !ladderMode ? shipBoost(simDays) : null, col = nearCloud.geometry.attributes.color;
   nearStars.forEach((st, i) => {
     let x, y, z;
     if (ladderMode) { const r = ladderRadius(st.rKm), d = skyDir({ x: 0, y: 0, z: 0 }, st.km); x = d.x * r; y = d.y * r; z = d.z * r; }
-    else { const d = skyDir(O, st.km); x = ou.x + d.x * STAR_SHELL; y = ou.y + d.y * STAR_SHELL; z = ou.z + d.z * STAR_SHELL; }
+    else {
+      const d0 = skyDir(O, st.km), d = seenDir(d0, boost); x = ou.x + d.x * STAR_SHELL; y = ou.y + d.y * STAR_SHELL; z = ou.z + d.z * STAR_SHELL;
+      if (boost) {                      // qualitative: brightness and tint from the Doppler factor
+        const D = dopplerFactor(d0.x * boost.n.x + d0.y * boost.n.y + d0.z * boost.n.z, boost.beta);
+        const I = Math.min(Math.max(D, 0.12), 2.2), f = Math.min(Math.max(Math.log2(D) / 3, -1), 1), b = st.baseCol;
+        const tint = f > 0 ? [0.55, 0.72, 1] : [1, 0.42, 0.25], k = Math.abs(f);
+        col.setXYZ(i, ...[0, 1, 2].map(j => Math.min(1, I * (b[j] * (1 - k) + tint[j] * k))));
+        st.tinted = true;
+      } else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }
+    }
     a.setXYZ(i, x, y, z); st.pos.set(x, y, z);
   });
-  a.needsUpdate = true;
+  a.needsUpdate = true; col.needsUpdate = true;
 }
 nearToggle.addEventListener('change', () => nearFrame(skyObserverKm()));
 // for tests: directions to named near stars as seen from the camera, and from a given observer (km)
@@ -1492,14 +1551,15 @@ function placeSky() {
   nearFrame(o);                         // the near stars: from the Sun, or from the station
   if (!o) { if (starfield) starfield.position.set(0, 0, 0); sunMarker.visible = false; return; }   // normal sky: as before
   const ou = { x: u(o.x), y: u(o.y), z: u(o.z) };
+  const boost = shipBoost(simDays);
   for (const s of Object.values(sys)) if (s.star) {
-    const d = skyDir(o, starTrueKm(s));
+    const d = seenDir(skyDir(o, starTrueKm(s)), boost);
     s.mesh.position.set(ou.x + d.x * STAR_SHELL, ou.y + d.y * STAR_SHELL, ou.z + d.z * STAR_SHELL);
   }
   if (starfield) starfield.position.set(ou.x, ou.y, ou.z);
   const far = Math.hypot(o.x, o.y, o.z) > SUN_MARKER_AU * AU_KM;
   sunMarker.visible = far;
-  if (far) { const d = skyDir(o, { x: 0, y: 0, z: 0 }); sunMarker.position.set(ou.x + d.x * STAR_SHELL, ou.y + d.y * STAR_SHELL, ou.z + d.z * STAR_SHELL); }
+  if (far) { const d = seenDir(skyDir(o, { x: 0, y: 0, z: 0 }), boost); sunMarker.position.set(ou.x + d.x * STAR_SHELL, ou.y + d.y * STAR_SHELL, ou.z + d.z * STAR_SHELL); }
 }
 // for tests: directions seen from the camera, to each star and to the Sun
 window.boundarySkySky = () => {
@@ -1979,6 +2039,10 @@ renderer.setAnimationLoop(() => {
         camera.position.copy(f).add(new THREE.Vector3(-h.x, -h.y, -h.z).multiplyScalar(STATION_EYE)); }
       else camera.position.copy(f).add(new THREE.Vector3(0, 0, STATION_EYE));
     }
+    else if (onCraft && followCraft === 'ship' && ship.view === 'board') {   // on board: look where the ship flies
+      const n = skyDir(ship.fromKm, ship.aimKm);
+      camera.position.copy(f).add(new THREE.Vector3(-n.x, -n.y, -n.z).multiplyScalar(SHIP_EYE));
+    }
     else camera.position.copy(f).add(new THREE.Vector3(0, d * 0.27, d));
     prevFocus.copy(f);
     firstFrame = false;
@@ -2007,7 +2071,7 @@ renderer.setAnimationLoop(() => {
       pr += ` · ${s.data.name} m=${s.pulseMag.toFixed(2)} ` +
             `(${s.data.pulsation.mag_bright}–${s.data.pulsation.mag_faint}, ${s.data.pulsation.period_days} d)`;
   clockEl.textContent =
-    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + (followCraft && followed() ? `following ${followed().name} · ` : '') + `${dateLabel(simDays)} · ` +
+    (userPaused ? '⏸ paused (Space) · ' : '') + (station.deployed && station.view === 'inside' ? 'inside the station · ' : '') + (ship.flying && ship.view === 'board' && followCraft === 'ship' ? (b => b ? `on board at ${(b.beta * 100).toFixed(2)}% of light: stars seen crowded ahead (aberration), tinted by Doppler (qualitative) · ` : ship.drive.kind === 'warp' ? 'on board (warp: what the crew sees is unknown, so the sky is unshifted) · ' : 'on board · ')(shipBoost(simDays)) : '') + (followCraft && followed() ? `following ${followed().name} · ` : '') + `${dateLabel(simDays)} · ` +
     `Earth–Sun ${Math.round(ep.r).toLocaleString('en')} km` +
     (mp ? ` · Earth–Moon ${Math.round(mp.r).toLocaleString('en')} km` : '') +
     fr + pr + prec + ` · 1 s = ${rateLabel()} · ` + selfCheck.msg;

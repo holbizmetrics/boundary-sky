@@ -99,4 +99,10 @@ export const MUTANTS = [
     edits: { 'index.html': sub('const STAR_STOP_KM = 149597870.7;', 'const STAR_STOP_KM = 0.001;') } },
   { name: 'sky not drawn from the followed ship', caughtBy: 't-ship.mjs',
     edits: { 'index.html': sub("  if (followCraft === 'ship' && ship.flying) return shipPosKm(simDays);\n", '') } },
+  { name: 'aberration by the pre-relativity rule (no 1 + beta cos theta)', caughtBy: 't-selfchecks.mjs',
+    edits: { 'ship.js': sub('const cp = (c + beta) / (1 + beta * c),', 'const cp = Math.min(1, c + beta),') } },
+  { name: 'on board, starlight crowded BEHIND (flight direction reversed)', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub('const a = ship.fromKm, b = ship.aimKm, n = skyDir(a, b);', 'const a = ship.fromKm, b = ship.aimKm, n = skyDir(b, a);') } },
+  { name: 'decorative points left on the on-board sky', caughtBy: 't-ship.mjs',
+    edits: { 'index.html': sub('if (starfield) starfield.visible = !board && !ladderMode;', 'if (starfield) starfield.visible = !ladderMode;') } },
 ];
