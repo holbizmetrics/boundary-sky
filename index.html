@@ -315,6 +315,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
 import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
+import { NearStars } from './near-stars.js';
 
 // ---- units & time -------------------------------------------------------
 // 1 scene unit = 1000 km. All geometry derives from data/bodies.json —
@@ -996,7 +997,7 @@ function updateLabels() {
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }
   // the named nearest stars (after the bodies: a star name never crowds out a planet's)
-  if (nearCloud && nearCloud.visible)
+  if (nearSky && nearSky.visible)
     for (const st of nearNamed) placeExtra('__ns' + st.id, { visible: true, getWorldPosition: v => v.copy(st.pos) }, st.label, 'lbl near');
   if (moonsMode.value === 'all' && !followCraft && !(station.deployed && station.view !== 'body'))
     for (const m of smallMoons) if (m.planet === focusKey) placeExtra('__sm' + m.id, { visible: smallCloud.visible, getWorldPosition: v => v.copy(m.pos) }, m.name.replace(/_/g, ' '), 'lbl small');
@@ -1443,40 +1444,15 @@ function skyObserverKm() {            // the sky is drawn from here: the station
   return null;
 }
 // ---- the nearest real stars (operator, 2026-11-30): Gaia DR3 + the bright ones Gaia misses ----
-// data/near-stars.json, built by tools/build-near-stars.py (the record of both queries). Each star at
-// its TRUE 3D position (catalog direction x distance from parallax), drawn like the named stars: on the
-// sky shell in its direction from the observer, so from the station near stars shift and far ones don't.
-// Proxima is already a full sky object (sys.proxima); its Gaia row is used as a cross-check, not drawn.
-const PC_KM = 3.0856775814913673e13;
+// The stars, their cloud, drawing and self-check live in near-stars.js (class NearStars). Here: loading,
+// the switch, the ship's destinations, the test hook. Proxima is already a full sky object
+// (sys.proxima), so its Gaia row is a cross-check, not drawn twice.
+const PROXIMA_GAIA = 'gaia:5853498713190525696';
 let nearData = null, nearErr = '';
 try { const r = await fetch('data/near-stars.json'); if (!r.ok) throw new Error('HTTP ' + r.status); nearData = await r.json(); } catch (e) { nearErr = String(e); }
-const PROXIMA_GAIA = 'gaia:5853498713190525696';
-const nearStars = [];
-let nearCloud = null;
-if (nearData) {
-  for (const st of nearData.stars) {
-    if (st.id === PROXIMA_GAIA) continue;
-    const d = starDir(st), rKm = 1000 / st.parallax_mas * PC_KM;
-    nearStars.push({ ...st, rKm, km: { x: d.x * rKm, y: d.y * rKm, z: d.z * rKm }, pos: new THREE.Vector3(),
-      label: st.common_name && st.catalog_id && st.catalog_id !== st.name && /^[α-ω]/.test(st.catalog_id) ? `${st.name} (${st.catalog_id})` : st.name });
-  }
-  const pos = new Float32Array(nearStars.length * 3), col = new Float32Array(nearStars.length * 3);
-  nearStars.forEach((st, i) => {
-    // colour from the measured BP-RP colour (blue-white ... red); brightness from the magnitude
-    const c = st.bp_rp == null ? 0.6 : Math.min(Math.max(st.bp_rp, 0), 4) / 4;
-    const b = Math.min(Math.max(1.15 - (st.mag ?? 10) / 16, 0.35), 1);
-    st.baseCol = [b * (0.75 + 0.25 * c), b * (0.85 - 0.25 * c), b * (1.0 - 0.55 * c)];
-    col.set(st.baseCol, i * 3);
-  });
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  nearCloud = new THREE.Points(g, new THREE.PointsMaterial({ size: 3, sizeAttenuation: false, vertexColors: true }));
-  nearCloud.frustumCulled = false; scene.add(nearCloud);
-  document.getElementById('near-count').textContent = String(nearStars.length + 1);   // + Proxima, drawn as its own object
-} else document.getElementById('near-count').textContent = 'not loaded';
-// named stars, brightest first: where two crowd one spot, Fomalhaut wins over its faint companion
-const nearNamed = nearStars.filter(st => st.common_name).sort((a, b) => (a.mag ?? 99) - (b.mag ?? 99));
+const nearSky = nearData ? new NearStars(nearData, { THREE, scene, starDir, skyDir, u, shell: STAR_SHELL }, { exclude: [PROXIMA_GAIA] }) : null;
+const nearStars = nearSky ? nearSky.stars : [], nearNamed = nearSky ? nearSky.named : [];
+document.getElementById('near-count').textContent = nearSky ? String(nearStars.length + 1) : 'not loaded';   // + Proxima
 { // the ship can fly to stars: the two named sky stars, then the named nearest stars, nearest first
   const g = document.createElement('optgroup'); g.label = 'stars';
   const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; g.appendChild(o); };
@@ -1485,69 +1461,22 @@ const nearNamed = nearStars.filter(st => st.common_name).sort((a, b) => (a.mag ?
   document.getElementById('sh-to').appendChild(g);
 }
 const nearToggle = document.getElementById('near-toggle');
-function nearFrame(o) {                 // o: the observer in km (station), or null = the Sun
-  if (!nearCloud) return;
-  nearCloud.visible = nearToggle.checked;
-  if (!nearCloud.visible) return;
-  const a = nearCloud.geometry.attributes.position, O = o || { x: 0, y: 0, z: 0 }, ou = { x: u(O.x), y: u(O.y), z: u(O.z) };
-  const boost = o && !ladderMode ? shipBoost(simDays) : null, col = nearCloud.geometry.attributes.color;
-  nearStars.forEach((st, i) => {
-    let x, y, z;
-    if (ladderMode) { const r = ladderRadius(st.rKm), d = skyDir({ x: 0, y: 0, z: 0 }, st.km); x = d.x * r; y = d.y * r; z = d.z * r; }
-    else {
-      const d0 = skyDir(O, st.km), d = seenDir(d0, boost); x = ou.x + d.x * STAR_SHELL; y = ou.y + d.y * STAR_SHELL; z = ou.z + d.z * STAR_SHELL;
-      if (boost) {                      // qualitative: brightness and tint from the Doppler factor
-        const D = dopplerFactor(d0.x * boost.n.x + d0.y * boost.n.y + d0.z * boost.n.z, boost.beta);
-        const I = Math.min(Math.max(D, 0.12), 2.2), f = Math.min(Math.max(Math.log2(D) / 3, -1), 1), b = st.baseCol;
-        const tint = f > 0 ? [0.55, 0.72, 1] : [1, 0.42, 0.25], k = Math.abs(f);
-        col.setXYZ(i, ...[0, 1, 2].map(j => Math.min(1, I * (b[j] * (1 - k) + tint[j] * k))));
-        st.tinted = true;
-      } else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }
-    }
-    a.setXYZ(i, x, y, z); st.pos.set(x, y, z);
-  });
-  a.needsUpdate = true; col.needsUpdate = true;
+function nearFrame(o) {                 // o: the observer in km (station, ship), or null = the Sun
+  if (!nearSky) return;
+  nearSky.frame({ visible: nearToggle.checked, observerKm: o, ladderRadius: ladderMode ? ladderRadius : null,
+    boost: o && !ladderMode ? shipBoost(simDays) : null, seen: seenDir, doppler: dopplerFactor });
 }
 nearToggle.addEventListener('change', () => nearFrame(skyObserverKm()));
-// for tests: directions to named near stars as seen from the camera, and from a given observer (km)
-// `seen`: from the camera to where each named star is DRAWN (what you actually see)
+// for tests: `seen` = from the camera to where each named star is DRAWN (what you actually see)
 window.boundarySkyNear = () => {
   const c = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
-  return { shown: !!(nearCloud && nearCloud.visible), n: nearStars.length, err: nearErr,
+  return { shown: !!(nearSky && nearSky.visible), n: nearStars.length, err: nearErr,
     seen: Object.fromEntries(nearNamed.map(s => [s.name, skyDir(c, s.pos)])) };
 };
-
-// decidable self-check: the star data says what it should, and parallax comes out as measured
-{
-  const MAS = 180 / Math.PI * 3600 * 1000, O = { x: 0, y: 0, z: 0 }, out = [];
-  let pass = !!nearData;
-  if (nearData) {
-    const src = nearData._source, all = nearData.stars;
-    const nG = all.filter(s => s.source === 'Gaia DR3').length, nS = all.length - nG;
-    const countOK = nG === src.gaia_count && nS === src.bright_added_from_simbad.length && new Set(all.map(s => s.id)).size === all.length;
-    const rangeOK = all.every(s => s.parallax_mas > 100);
-    // Proxima: the app's own value (bodies.json) vs Gaia DR3 -- two sources, one star
-    const g = all.find(s => s.id === PROXIMA_GAIA), sp = sys.proxima.data.star_position;
-    const appPlx = 1000 / (sp.distance_km / PC_KM);
-    const plxGap = Math.abs(appPlx - g.parallax_mas) / g.parallax_mas, dirGap = angleRad(starDir(sp), starDir(g)) * 180 / Math.PI * 60;
-    const proxOK = plxGap < 1e-4 && dirGap < 2;            // < 2 arcmin: Gaia is epoch 2016, the app 2000
-    const plantedCaught = !(Math.abs(appPlx - 2 * g.parallax_mas) / g.parallax_mas < 1e-4);   // a parallax x2 must fail
-    // parallax: move the observer 1 AU at right angles; each star must shift by its own measured parallax
-    let worst = 0, worstName = '';
-    for (const st of nearStars) {
-      const c = starDir(st), up = Math.abs(c.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
-      const px = c.y * up.z - c.z * up.y, py = c.z * up.x - c.x * up.z, pz = c.x * up.y - c.y * up.x, pn = Math.hypot(px, py, pz);
-      const sh = angleRad(skyDir(O, st.km), skyDir({ x: px / pn * AU_KM, y: py / pn * AU_KM, z: pz / pn * AU_KM }, st.km)) * MAS;
-      const rel = Math.abs(sh - st.parallax_mas) / st.parallax_mas; if (rel > worst) { worst = rel; worstName = st.name; }
-    }
-    const parOK = worst < 0.005;
-    pass = countOK && rangeOK && proxOK && plantedCaught && parOK;
-    const ex = all.find(s => s.name === "Barnard's star");
-    out.push(`${all.length} stars (Gaia DR3 ${nG} + SIMBAD ${nS}, e.g. ${ex ? ex.name + ' at ' + (1000 / ex.parallax_mas * 3.26156).toFixed(2) + ' ly' : '?'}; ids unique, all within 10 pc) (${countOK && rangeOK ? 'OK' : 'FAIL'})`,
-      `Proxima: app ${appPlx.toFixed(2)} vs Gaia ${g.parallax_mas.toFixed(2)} mas, direction ${dirGap.toFixed(2)}' apart (${proxOK ? 'OK' : 'FAIL'}); planted x2 parallax caught (${plantedCaught ? 'OK' : 'FAIL'})`,
-      `1 AU sideways shifts every star by its measured parallax, worst ${(worst * 100).toFixed(3)}% (${worstName}) (${parOK ? 'OK' : 'FAIL'})`);
-  } else out.push('data/near-stars.json did not load: ' + nearErr);
-  console.log('[boundary-sky stars]', `self-check ${pass ? 'PASS' : 'FAIL'} — ` + out.join('; '));
+{ // decidable self-check (the checks themselves: NearStars.selfCheck)
+  const r = nearSky ? nearSky.selfCheck({ proxima: { id: PROXIMA_GAIA, starPosition: sys.proxima.data.star_position }, angleRad, auKm: AU_KM })
+                    : { pass: false, lines: ['data/near-stars.json did not load: ' + nearErr] };
+  console.log('[boundary-sky stars]', `self-check ${r.pass ? 'PASS' : 'FAIL'} — ` + r.lines.join('; '));
 }
 
 function placeSky() {

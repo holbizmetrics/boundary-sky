@@ -6,7 +6,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 export default async ({ browser, base }) => {
   const out = [];
-  const { EpsteinDrive, WarpDrive } = await import(pathToFileURL(path.join(ROOT, 'ship.js')).href);
+  // from the SERVED site, not the repo, so a planted bug in ship.js reaches these checks too (2026-12-01)
+  const shipSrc = await (await fetch(`${base}/ship.js`)).text();
+  const { EpsteinDrive, WarpDrive } = await import('data:text/javascript;base64,' + Buffer.from(shipSrc).toString('base64'));
   const throws = f => { try { f(); return false; } catch (e) { return e instanceof RangeError && e.message.length > 10; } };
   out.push(check('drives refuse impossible input with a reason (0 g, 31 g, negative mass, warp 0.5, warp 10)',
     [() => new EpsteinDrive({ accelG: 0, massT: 500 }), () => new EpsteinDrive({ accelG: 31, massT: 500 }),

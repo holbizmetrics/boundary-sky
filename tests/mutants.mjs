@@ -88,7 +88,7 @@ export const MUTANTS = [
   { name: 'near stars drawn from the Sun even at the station (no parallax)', caughtBy: 't-stars.mjs',
     edits: { 'index.html': sub('  nearFrame(o);                         // the near stars', '  nearFrame(null);                      // the near stars') } },
   { name: "a near star's distance read as 1/parallax in the wrong unit (x1000)", caughtBy: 't-stars.mjs',
-    edits: { 'index.html': sub('const d = starDir(st), rKm = 1000 / st.parallax_mas * PC_KM;', 'const d = starDir(st), rKm = 1 / st.parallax_mas * PC_KM;') } },
+    edits: { 'near-stars.js': sub('const d = env.starDir(st), rKm = 1000 / st.parallax_mas * PC_KM;', 'const d = env.starDir(st), rKm = 1 / st.parallax_mas * PC_KM;') } },
   { name: 'star data fails to load', caughtBy: 't-selfchecks.mjs',
     edits: { 'index.html': sub("fetch('data/near-stars.json')", "fetch('data/near-stars-missing.json')") } },
   { name: 'Sirius dropped from the data (Gaia-only)', caughtBy: 't-stars.mjs',
@@ -109,4 +109,6 @@ export const MUTANTS = [
     edits: { 'index.html': sub('  timebarFrame();\n  modeFrame();', '  timebarFrame();') } },
   { name: 'view badge placed over the bottom line', caughtBy: 't-mode.mjs',
     edits: { 'index.html': sub("const b = clockH + 16 + (hint.hidden ? 0 : hint.offsetHeight + 6);", "const b = 10;") } },
+  { name: 'Doppler tint sticks after leaving the ship (colour never restored)', caughtBy: 't-stars.mjs',
+    edits: { 'near-stars.js': sub("} else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }", '}') } },
 ];
