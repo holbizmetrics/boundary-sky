@@ -61,6 +61,21 @@ export default async ({ browser, base }) => {
   out.push(check(`halfway to Proxima: Barnard's star moves ${expShift.toFixed(2)}° (geometry from the catalogue), Vega ${expVega.toFixed(2)}°`,
     Math.abs(gotShift - expShift) < 0.01 * expShift + 0.01 && Math.abs(gotVega - expVega) < 0.01 * expVega + 0.01, `got ${gotShift.toFixed(3)}°, ${gotVega.toFixed(3)}°`));
   out.push(check('and the near star moves more than the far one', gotShift > 2 * gotVega, `${gotShift} vs ${gotVega}`));
+  // the station toward any nearest star: Sirius A, halfway; then a distance past the star is refused and the
+  // refusal STAYS readable while the station is deployed (it used to flash for one frame and vanish)
+  await page.click('#st-remove');
+  const sir = await page.$$eval('#st-star option', o => (o.find(x => x.textContent.startsWith('Sirius A')) || {}).value);
+  out.push(check("the station's star list offers the nearest stars (Sirius A among them)", !!sir));
+  if (!sir) { await ctx.close(); return out; }
+  await page.selectOption('#st-star', sir); const half = await page.inputValue('#st-ly');
+  await page.click('#st-deploy'); await page.waitForTimeout(300);
+  const ok = await page.textContent('#st-status');
+  out.push(check(`station toward Sirius A (a nearest star), halfway at ${half} ly`, !!sir && ok.includes('Sirius A') && ok.includes(half + ' light-years out'), ok));
+  await page.fill('#st-ly', '9'); await page.click('#st-deploy'); await page.waitForTimeout(1500);
+  const refused = await page.textContent('#st-status');
+  out.push(check('9 ly toward Sirius A (8.6 ly away) is refused, and the reason is still there 1.5 s later', refused.includes('less than 8.6') && refused.includes('Sirius A'), refused));
+  await page.fill('#st-ly', '2'); await page.click('#st-deploy'); await page.waitForTimeout(300);
+  out.push(check('a valid deploy right after replaces the refusal at once', (await page.textContent('#st-status')).includes('2 light-years out')));
   out.push(check('no page errors', errors.length === 0, errors.join(' | ')));
   await ctx.close();
   return out;

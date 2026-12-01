@@ -1131,34 +1131,39 @@ function applyStationView() {
     : station.view === 'outside' ? 'view: outside' : 'view: inside';
   firstFrame = true;
 }
+// A refusal must stay on screen: while a station is deployed, the status line is rewritten every frame,
+// so a refusal used to flash for one frame and vanish (found 2026-12-01: asking for 9 ly toward Sirius A,
+// which is 8.6 ly away, showed nothing). Every refusal goes through here and holds for 6 s.
+let stNoticeUntil = 0;
+function stNotice(text) { stStatus.textContent = text; stNoticeUntil = performance.now() + 6000; }
 document.getElementById('st-deploy').addEventListener('click', () => {
-  if (ladderMode) { stStatus.textContent = 'Switch off the distance-ladder view first: the station lives in the true-scale sky.'; return; }
+  if (ladderMode) { stNotice('Switch off the distance-ladder view first: the station lives in the true-scale sky.'); return; }
   if (stWhere.value === 'toward') {
-    const k = stStar.value, s = sys[k], ly = parseFloat(stLy.value), dLy = s.data.star_position.distance_ly;
-    if (!(ly > 0 && ly < dLy)) { stStatus.textContent = `Choose more than 0 and less than ${dLy} light-years: ${s.data.name} itself is ${dLy} light-years away.`; return; }
-    const P = starTrueKm(s), f = ly * LY_KM / s.data.star_position.distance_km;
+    const k = stStar.value, t = starTarget(k), ly = parseFloat(stLy.value), dLy = +t.ly.toFixed(4);
+    if (!(ly > 0 && ly < dLy)) { stNotice(`Choose more than 0 and less than ${dLy} light-years: ${t.name} itself is ${dLy} light-years away.`); return; }
+    const P = t.km, f = ly * LY_KM / Math.hypot(P.x, P.y, P.z);
     Object.assign(station, { mode: 'toward', parent: null, star: k, ly, fixedKm: { x: P.x * f, y: P.y * f, z: P.z * f } });
   } else if (stWhere.value === 'here') {
     Object.assign(station, { mode: 'here', parent: null, fixedKm: {
       x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT } });
   } else {
     const k = stBody.value, r = parseFloat(stRadius.value), R = sys[k].data.radius_km;
-    if (!(r > R)) { stStatus.textContent = `That is inside ${sys[k].data.name}: the radius must be more than ${R.toLocaleString('en')} km, its own radius.`; return; }
+    if (!(r > R)) { stNotice(`That is inside ${sys[k].data.name}: the radius must be more than ${R.toLocaleString('en')} km, its own radius.`); return; }
     Object.assign(station, { mode: 'orbit', parent: k, rKm: r, periodDays: stationPeriodDays(k, r), t0: simDays });
   }
-  station.deployed = true;
+  station.deployed = true; stNoticeUntil = 0;     // a success replaces a refusal at once
   if (station.view === 'body') station.view = 'outside';
   applyStationView();
 });
 stViewBtn.addEventListener('click', () => {
-  if (!station.deployed) { stStatus.textContent = 'Deploy the station first.'; return; }
-  if (ladderMode) { stStatus.textContent = 'The station is hidden in the distance-ladder view.'; return; }
+  if (!station.deployed) { stNotice('Deploy the station first.'); return; }
+  if (ladderMode) { stNotice('The station is hidden in the distance-ladder view.'); return; }
   station.view = { body: 'outside', outside: 'inside', inside: 'body' }[station.view];
   applyStationView();
 });
 document.getElementById('st-remove').addEventListener('click', () => {
   station.deployed = false; station.view = 'body';
-  stMesh.visible = stRing.visible = false; stStatus.textContent = 'No station deployed.';
+  stMesh.visible = stRing.visible = false; stStatus.textContent = 'No station deployed.'; stNoticeUntil = 0;
   applyStationView();
 });
 focusSel.addEventListener('change', () => { if (station.view !== 'body') { station.view = 'body'; applyStationView(); } });
@@ -1198,8 +1203,7 @@ function shipDrive() {               // throws a RangeError with a readable reas
 // so the star stays a direction in the drawn sky instead of a point at zero distance).
 const STAR_STOP_KM = 149597870.7;
 function shipTarget(key) {
-  if (key.startsWith('star:')) { const s = sys[key.slice(5)], p = starTrueKm(s); return { name: s.data.name, star: true, at: () => p }; }
-  if (key.startsWith('near:')) { const st = nearStars.find(x => x.id === key.slice(5)); return { name: st.label, star: true, at: () => st.km }; }
+  if (key.startsWith('star:') || key.startsWith('near:')) { const t = starTarget(key); return { name: t.name, star: true, at: () => t.km }; }
   return { name: sys[key].data.name, star: false, at: t => bodyPosAt(key, t) };
 }
 function shipPosKm(t) {
@@ -1381,8 +1385,8 @@ window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible
 
 function stationStatus() {
   if (station.mode === 'toward') {
-    const s = sys[station.star].data, left = s.star_position.distance_ly - station.ly;
-    return `Station on the line from the Sun to ${s.name}, ${station.ly} light-years out (${+left.toFixed(4)} to go). ` +
+    const t = starTarget(station.star), left = t.ly - station.ly;
+    return `Station on the line from the Sun to ${t.name}, ${station.ly} light-years out (${+left.toFixed(4)} to go). ` +
       `The sky is drawn from here: the Sun is one more star.`;
   }
   if (station.mode === 'here') {
@@ -1408,6 +1412,7 @@ function stationFrame(t) {
   if (station.mode === 'orbit') {
     stRing.position.copy(sys[station.parent].mesh.position); stRing.scale.setScalar(u(station.rKm)); stRing.visible = true;
   } else stRing.visible = false;
+  if (performance.now() < stNoticeUntil) return;   // a refusal stays readable; the live status waits
   const msg = stationStatus(); if (stStatus.textContent !== msg) stStatus.textContent = msg;
 }
 const stationDistance = () => station.mode === 'orbit' ? Math.max(1, u(station.rKm) * 3) : 300;
@@ -1421,12 +1426,28 @@ const stationDistance = () => station.mode === 'orbit' ? Math.max(1, u(station.r
 const AU_KM = 149597870.7;               // IAU 2012, exact by definition
 const LY_KM = 9460730472580.8;           // IAU light-year (Julian year x c), exact by definition
 const stStar = document.getElementById('st-star'), stLy = document.getElementById('st-ly');
-for (const key of Object.keys(sys)) if (sys[key].star) {
-  const o = document.createElement('option'); o.value = key; o.textContent = sys[key].data.name; stStar.appendChild(o);
-}
-stStar.value = 'proxima'; stLy.value = +(sys.proxima.data.star_position.distance_ly / 2).toFixed(4);
-stStar.addEventListener('change', () => { stLy.value = +(sys[stStar.value].data.star_position.distance_ly / 2).toFixed(4); });
+addStarOptions(stStar, false);         // the nearest stars are added once they are loaded (below)
+stStar.value = 'star:proxima'; stLy.value = +(starTarget('star:proxima').ly / 2).toFixed(4);
+stStar.addEventListener('change', () => { stLy.value = +(starTarget(stStar.value).ly / 2).toFixed(4); });
 function starTrueKm(s) { const d = starDir(s.data.star_position), r = s.data.star_position.distance_km; return { x: d.x * r, y: d.y * r, z: d.z * r }; }
+// A star as a destination, for the station AND the ship (one definition, so the two cannot drift apart):
+// 'star:<key>' = a named sky star (sys), 'near:<id>' = one of the nearest stars (near-stars.js).
+function starTarget(key) {
+  if (key.startsWith('star:')) { const s = sys[key.slice(5)]; return { name: s.data.name, km: starTrueKm(s), ly: s.data.star_position.distance_ly }; }
+  const st = nearStars.find(x => x.id === key.slice(5));
+  return { name: st.label, km: st.km, ly: st.rKm / LY_KM };
+}
+// the same star list in a <select>: the two named sky stars, then the named nearest stars, nearest first
+function addStarOptions(select, withNear) {
+  const g = document.createElement('optgroup'); g.label = withNear ? 'nearest stars (Gaia, SIMBAD)' : 'stars';
+  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; g.appendChild(o); };
+  if (withNear) {
+    for (const st of [...nearNamed].sort((a, b) => a.rKm - b.rKm)) add('near:' + st.id, `${st.label} (${(st.rKm / LY_KM).toFixed(1)} ly)`);
+  } else {
+    for (const [k, s] of Object.entries(sys)) if (s.star) add('star:' + k, `${s.data.name} (${s.data.star_position.distance_ly} ly)`);
+  }
+  select.appendChild(g);
+}
 function skyDir(from, to) {
   const x = to.x - from.x, y = to.y - from.y, z = to.z - from.z, n = Math.hypot(x, y, z);
   return { x: x / n, y: y / n, z: z / n };
@@ -1453,13 +1474,9 @@ try { const r = await fetch('data/near-stars.json'); if (!r.ok) throw new Error(
 const nearSky = nearData ? new NearStars(nearData, { THREE, scene, starDir, skyDir, u, shell: STAR_SHELL }, { exclude: [PROXIMA_GAIA] }) : null;
 const nearStars = nearSky ? nearSky.stars : [], nearNamed = nearSky ? nearSky.named : [];
 document.getElementById('near-count').textContent = nearSky ? String(nearStars.length + 1) : 'not loaded';   // + Proxima
-{ // the ship can fly to stars: the two named sky stars, then the named nearest stars, nearest first
-  const g = document.createElement('optgroup'); g.label = 'stars';
-  const add = (v, t) => { const o = document.createElement('option'); o.value = v; o.textContent = t; g.appendChild(o); };
-  for (const [k, s] of Object.entries(sys)) if (s.star) add('star:' + k, `${s.data.name} (${s.data.star_position.distance_ly} ly)`);
-  for (const st of [...nearNamed].sort((a, b) => a.rKm - b.rKm)) add('near:' + st.id, `${st.label} (${(st.rKm / LY_KM).toFixed(1)} ly)`);
-  document.getElementById('sh-to').appendChild(g);
-}
+// star destinations: the ship gets both groups; the station's list gets the nearest stars too
+addStarOptions(document.getElementById('sh-to'), false);
+if (nearStars.length) { addStarOptions(document.getElementById('sh-to'), true); addStarOptions(stStar, true); }
 const nearToggle = document.getElementById('near-toggle');
 function nearFrame(o) {                 // o: the observer in km (station, ship), or null = the Sun
   if (!nearSky) return;
