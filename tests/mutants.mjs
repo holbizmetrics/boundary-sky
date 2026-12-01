@@ -64,7 +64,7 @@ export const MUTANTS = [
   { name: 'full-screen button disconnected', caughtBy: 't-help.mjs',
     edits: { 'index.html': sub("fs.addEventListener('click', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()", "fs.addEventListener('click-off', () => { document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()") } },
   { name: "Dione back on its one-instant (osculating) period instead of the fitted mean period", caughtBy: 't-selfchecks.mjs',
-    edits: { 'data/bodies.json': sub('"sidereal_period_days": 2.7369156,', '"sidereal_period_days": 2.7403458,') } },
+    edits: { 'data/bodies.json': sub('"sidereal_period_days": 2.7369155797990286,', '"sidereal_period_days": 2.7403458,') } },
   { name: "'all known moons' switch disconnected", caughtBy: 't-moons.mjs',
     edits: { 'index.html': sub("const on = moonsMode.value === 'all' && !ladderMode;", 'const on = false;') } },
   { name: 'small-moon data fails to load', caughtBy: 't-selfchecks.mjs',
@@ -117,4 +117,6 @@ export const MUTANTS = [
     edits: { 'index.html': sub("addStarOptions(document.getElementById('sh-to'), true); addStarOptions(stStar, true);", "addStarOptions(document.getElementById('sh-to'), true);") } },
   { name: 'station may orbit inside its body (radius rule gone)', caughtBy: 't-station.mjs',
     edits: { 'station.js': sub('if (!(rKm > R)) return', 'if (false) return') } },
+  { name: "Mimas' period rounded to 7 decimals again", caughtBy: 't-date.mjs',
+    edits: { 'data/bodies.json': sub('"sidereal_period_days": 0.9448807466093458,', '"sidereal_period_days": 0.9448807,') } },
 ];
