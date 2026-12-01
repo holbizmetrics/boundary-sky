@@ -81,6 +81,13 @@ their drawing and self-check are the class `NearStars` in `near-stars.js`; `inde
   app value against Gaia's (768.06 vs 768.07 mas); a planted ×2 parallax is caught; moving 1 AU
   sideways shifts every star by its own measured parallax.
 
+## Code layout
+
+`index.html` wires the page; self-contained pieces live in their own modules, each a class that owns
+its state and enforces its rules, with a browser-free test that loads the SERVED copy (so a planted
+bug reaches it): `orbit.js` (Kepler), `ship.js` (drives, relativity), `near-stars.js` (the nearest
+stars), `station.js` (the station's placement rules, position and period).
+
 ## The ship
 
 ☰ → *ship* flies a straight trip, aimed at where the destination will be on arrival, with a drive
