@@ -75,6 +75,9 @@
   #scale-hint { position: fixed; left: 10px; right: 10px; color: #cfd8e3; font-size: 12px;
                 background: rgba(10,14,22,0.75); padding: 4px 8px; border-radius: 6px; }
   #scale-hint[hidden] { display: none; }
+  #mode-badge { position: fixed; right: 10px; z-index: 4; color: #e8eef6; font-size: 13px; font-weight: 600;
+                background: rgba(16,32,52,0.88); border: 1px solid #2a4a6a; padding: 4px 10px; border-radius: 6px;
+                max-width: 70vw; pointer-events: none; }
   #clock { position: fixed; bottom: 10px; left: 10px; right: 10px; color: #8fa1b8;
            font-size: 12px; background: rgba(10,14,22,0.7); padding: 4px 8px;
            border-radius: 6px; }
@@ -290,6 +293,7 @@
 </div>
 <div id="scale-hint" hidden>The planets are on these orbits, but smaller than a pixel here. Switch on <b>radii ×20</b> (☰) to see them.</div>
 <div id="clock"></div>
+<div id="mode-badge" role="status" aria-label="current view"></div>
 <div id="invite" hidden>
   <p id="invite-text">At true scale, how far away do you think the Moon is?
     Take a guess, then look at the <b>Earth–Moon</b> number at the bottom.
@@ -956,7 +960,7 @@ function updateLabels() {
   // A name whose anchor sits under the panel or the time bar would be printed on top of their text
   // (seen riding with Saturn, 2026-11-30): it is skipped, and says why. The label is drawn from its
   // anchor rightward, so the test is the anchor point plus a few px of the label's height.
-  const covers = ['hud', 'timebar', 'update', 'scale-hint', 'clock'].map(id => document.getElementById(id))
+  const covers = ['hud', 'timebar', 'update', 'scale-hint', 'clock', 'mode-badge'].map(id => document.getElementById(id))
     .filter(el => el && !el.hidden && getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect());
   const covered = (x, y) => covers.some(r => x >= r.left - 6 && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8);
   for (const key of Object.keys(labelEls)) labelEls[key].style.display = 'none';
@@ -1962,6 +1966,29 @@ const SKY_START = simDays;   // where the sky opened (for tests: the welcome let
   }
   window.boundarySkySetDate = iso => { const ms = Date.parse(iso); simDays = ms / 864e5 + UNIX_EPOCH_JD - J2000_JD; };   // for tests
 }
+// ---- which view you are in (operator, 2026-12-01): always visible, bottom right -------------------------
+// One plain line, computed from the same state the camera uses; stacked above the bottom line and the
+// true-scale hint so it never covers them.
+function viewModeText() {
+  if (ladderMode) return 'distance-ladder view (log radius)';
+  if (station.deployed && station.view === 'inside') return 'inside the station';
+  if (station.deployed && station.view === 'outside') return 'the station, from outside';
+  if (followCraft === 'ship' && ship.flying) {
+    if (ship.view === 'board') { const b = shipBoost(simDays);
+      return ship.drive.kind === 'warp' ? 'on board the ship (warp)' : b ? `on board the ship · ${(b.beta * 100).toFixed(2)}% of light` : 'on board the ship'; }
+    return `following the ship → ${ship.target.name}`;
+  }
+  if (followCraft && followed()) return `following ${followed().name}`;
+  return `riding with ${sys[focusKey].data.name}`;
+}
+const modeBadge = document.getElementById('mode-badge');
+function modeFrame() {
+  const t = viewModeText();
+  if (modeBadge.textContent !== t) modeBadge.textContent = t;
+  const clockH = document.getElementById('clock').offsetHeight, hint = document.getElementById('scale-hint');
+  const b = clockH + 16 + (hint.hidden ? 0 : hint.offsetHeight + 6);
+  if (modeBadge.style.bottom !== b + 'px') modeBadge.style.bottom = b + 'px';
+}
 function timebarFrame() {
   const btn = document.getElementById('play-pause'), inp = document.getElementById('sky-date');
   // Narrow screens (the S10): top right collided with the folded panel (measured 2026-11-29), so the bar
@@ -2018,6 +2045,7 @@ renderer.setAnimationLoop(() => {
   shipFrame(simDays);
   smallMoonsFrame();
   timebarFrame();
+  modeFrame();
   const onStation = station.deployed && station.view !== 'body';
   // a followed probe that is not drawn (before launch, spacecraft off, ladder view): back to the Sun
   if (followCraft && !(followed() && followed().marker.visible)) {

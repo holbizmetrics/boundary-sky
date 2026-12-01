@@ -105,4 +105,8 @@ export const MUTANTS = [
     edits: { 'index.html': sub('const a = ship.fromKm, b = ship.aimKm, n = skyDir(a, b);', 'const a = ship.fromKm, b = ship.aimKm, n = skyDir(b, a);') } },
   { name: 'decorative points left on the on-board sky', caughtBy: 't-ship.mjs',
     edits: { 'index.html': sub('if (starfield) starfield.visible = !board && !ladderMode;', 'if (starfield) starfield.visible = !ladderMode;') } },
+  { name: 'view badge never updated', caughtBy: 't-mode.mjs',
+    edits: { 'index.html': sub('  timebarFrame();\n  modeFrame();', '  timebarFrame();') } },
+  { name: 'view badge placed over the bottom line', caughtBy: 't-mode.mjs',
+    edits: { 'index.html': sub("const b = clockH + 16 + (hint.hidden ? 0 : hint.offsetHeight + 6);", "const b = 10;") } },
 ];
