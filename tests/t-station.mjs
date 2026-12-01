@@ -9,6 +9,22 @@ async function planetLabel(page) {
 const following = page => page.evaluate(() => document.getElementById('focus-select').selectedOptions[0].textContent);
 export default async ({ browser, base }) => {
   const out = [];
+  // the class's own rules, without a browser, loaded from the SERVED site (so a planted bug reaches it)
+  {
+    const src = await (await fetch(`${base}/station.js`)).text();
+    const { Station } = await import('data:text/javascript;base64,' + Buffer.from(src).toString('base64'));
+    const world = { GM: () => 398600.435436, bodyPosKm: () => ({ x: 0, y: 0, z: 0 }), radiusOf: () => 6371, nameOf: () => 'Earth' };
+    const st = new Station(world);
+    const inside = st.deployOrbit('earth', 6000, 0), ok = st.deployOrbit('earth', 20000, 0);
+    out.push(check('Station: an orbit inside the body is refused with the reason; outside it is accepted',
+      /inside Earth/.test(inside || '') && ok === null && st.deployed, `${inside} / ${ok}`));
+    out.push(check('Station: 20,000 km around Earth = one orbit every 7.82 hours (the station page says so)', Math.abs(st.periodDays * 24 - 7.82) < 0.005, st.periodDays * 24));
+    const tgt = { name: 'Proxima', km: { x: 4.0175e13, y: 0, z: 0 }, ly: 4.2465 };
+    const r0 = st.deployToward('star:proxima', tgt, 0), r5 = st.deployToward('star:proxima', tgt, 5), r2 = st.deployToward('star:proxima', tgt, 2.12325);
+    out.push(check('Station: toward a star, 0 ly and beyond the star are refused, halfway is accepted', /more than 0/.test(r0 || '') && /4\.2465/.test(r5 || '') && r2 === null && st.mode === 'toward', `${r0} | ${r5} | ${r2}`));
+    st.view = 'body'; const seq = [st.cycleView(), st.cycleView(), st.cycleView()].join(' -> ');
+    out.push(check('Station: view cycles outside -> inside -> body', seq === 'outside -> inside -> body', seq));
+  }
   let { ctx, page, errors } = await open(browser, `${base}/index.html`, DESKTOP);
   await ready3d(page); await closeCard(page);
   await page.click('#station-panel summary');

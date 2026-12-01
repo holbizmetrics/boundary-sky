@@ -316,6 +316,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
 import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
+import { Station } from './station.js';
 
 // ---- units & time -------------------------------------------------------
 // 1 scene unit = 1000 km. All geometry derives from data/bodies.json —
@@ -1090,14 +1091,12 @@ document.getElementById('rate-select').addEventListener('change', e => {
 // said on station.html). Hidden in the distance-ladder view, whose log radius would put it
 // somewhere false.
 const STATION_EYE = 0.001;                  // inside: the eye sits 1 km behind the station point
-const station = { deployed: false, mode: null, parent: null, rKm: 0, periodDays: 0, t0: 0, fixedKm: null, view: 'body' };
+// The station's state, position, period and placement rules: class Station (station.js). The names
+// below are thin wrappers so every existing call site (and the self-check) reads as before.
 const GM = key => (sys[key] && sys[key].data.gm_km3_s2) || null;
-const stationPeriodDays = (parentKey, rKm) => 2 * Math.PI * Math.sqrt(rKm ** 3 / GM(parentKey)) / 86400;
-function stationPosKm(st, t) {
-  if (st.mode === 'here' || st.mode === 'toward') return st.fixedKm;
-  const p = bodyPosKm(st.parent, t), a = 2 * Math.PI * (t - st.t0) / st.periodDays;
-  return { x: p.x + st.rKm * Math.cos(a), y: p.y, z: p.z + st.rKm * Math.sin(a) };
-}
+const station = new Station({ GM, bodyPosKm, radiusOf: k => sys[k].data.radius_km, nameOf: k => sys[k].data.name });
+const stationPeriodDays = (parentKey, rKm) => station.periodFor(parentKey, rKm);
+function stationPosKm(st, t) { return Station.positionOf(st, t, bodyPosKm); }
 const stMesh = new THREE.Points(
   new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
   new THREE.PointsMaterial({ color: 0x7fe0a7, size: 7, sizeAttenuation: false }));
@@ -1138,32 +1137,22 @@ let stNoticeUntil = 0;
 function stNotice(text) { stStatus.textContent = text; stNoticeUntil = performance.now() + 6000; }
 document.getElementById('st-deploy').addEventListener('click', () => {
   if (ladderMode) { stNotice('Switch off the distance-ladder view first: the station lives in the true-scale sky.'); return; }
-  if (stWhere.value === 'toward') {
-    const k = stStar.value, t = starTarget(k), ly = parseFloat(stLy.value), dLy = +t.ly.toFixed(4);
-    if (!(ly > 0 && ly < dLy)) { stNotice(`Choose more than 0 and less than ${dLy} light-years: ${t.name} itself is ${dLy} light-years away.`); return; }
-    const P = t.km, f = ly * LY_KM / Math.hypot(P.x, P.y, P.z);
-    Object.assign(station, { mode: 'toward', parent: null, star: k, ly, fixedKm: { x: P.x * f, y: P.y * f, z: P.z * f } });
-  } else if (stWhere.value === 'here') {
-    Object.assign(station, { mode: 'here', parent: null, fixedKm: {
-      x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT } });
-  } else {
-    const k = stBody.value, r = parseFloat(stRadius.value), R = sys[k].data.radius_km;
-    if (!(r > R)) { stNotice(`That is inside ${sys[k].data.name}: the radius must be more than ${R.toLocaleString('en')} km, its own radius.`); return; }
-    Object.assign(station, { mode: 'orbit', parent: k, rKm: r, periodDays: stationPeriodDays(k, r), t0: simDays });
-  }
-  station.deployed = true; stNoticeUntil = 0;     // a success replaces a refusal at once
-  if (station.view === 'body') station.view = 'outside';
+  const why = stWhere.value === 'toward' ? station.deployToward(stStar.value, starTarget(stStar.value), parseFloat(stLy.value))
+    : stWhere.value === 'here' ? station.deployHere({ x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT })
+    : station.deployOrbit(stBody.value, parseFloat(stRadius.value), simDays);
+  if (why) { stNotice(why); return; }              // a rule refused: its reason stays on screen
+  stNoticeUntil = 0;                               // a success replaces a refusal at once
   applyStationView();
 });
 stViewBtn.addEventListener('click', () => {
   if (!station.deployed) { stNotice('Deploy the station first.'); return; }
   if (ladderMode) { stNotice('The station is hidden in the distance-ladder view.'); return; }
-  station.view = { body: 'outside', outside: 'inside', inside: 'body' }[station.view];
+  station.cycleView();
   applyStationView();
 });
 document.getElementById('st-remove').addEventListener('click', () => {
-  station.deployed = false; station.view = 'body';
-  stMesh.visible = stRing.visible = false; stStatus.textContent = 'No station deployed.'; stNoticeUntil = 0;
+  station.remove();
+  stMesh.visible = stRing.visible = false; stStatus.textContent = station.status(starTarget); stNoticeUntil = 0;
   applyStationView();
 });
 focusSel.addEventListener('change', () => { if (station.view !== 'body') { station.view = 'body'; applyStationView(); } });
@@ -1383,22 +1372,7 @@ window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible
     `(pre-relativity formula: ${galilean.toFixed(1)} deg), there-and-back exact, Doppler ahead ${dopplerFactor(1, 0.95).toFixed(3)} (${abOK ? 'OK' : 'FAIL'})`);
 }
 
-function stationStatus() {
-  if (station.mode === 'toward') {
-    const t = starTarget(station.star), left = t.ly - station.ly;
-    return `Station on the line from the Sun to ${t.name}, ${station.ly} light-years out (${+left.toFixed(4)} to go). ` +
-      `The sky is drawn from here: the Sun is one more star.`;
-  }
-  if (station.mode === 'here') {
-    const p = station.fixedKm, km = Math.hypot(p.x, p.y, p.z), au = km / AU_KM;
-    return au < 6000 ? `Station fixed in space, ${au.toFixed(au < 10 ? 3 : 1)} AU from the Sun.`
-                     : `Station fixed in space, ${(km / LY_KM).toFixed(3)} light-years from the Sun.`;
-  }
-  const b = sys[station.parent].data, P = station.periodDays;
-  const per = P < 1 ? `${(P * 24).toFixed(2)} hours` : `${P.toFixed(2)} days`;
-  return `Station in orbit around ${b.name}, ${Math.round(station.rKm).toLocaleString('en')} km from its centre ` +
-    `(${Math.round(station.rKm - b.radius_km).toLocaleString('en')} km above the surface): one orbit every ${per}, from ${b.name}'s GM (JPL).`;
-}
+function stationStatus() { return station.status(starTarget); }
 function stationFrame(t) {
   if (!station.deployed) return;
   if (ladderMode) {

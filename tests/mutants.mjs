@@ -9,8 +9,8 @@ export const MUTANTS = [
   { name: 'go-to-body does nothing', caughtBy: 't-station.mjs',
     edits: { 'index.html': sub('function goNearest(px, py) {', 'function goNearest(px, py) { return null;') } },
   { name: 'station orbit ignores gravity (fixed 1-day period)', caughtBy: 't-station.mjs',
-    edits: { 'index.html': sub('const stationPeriodDays = (parentKey, rKm) => 2 * Math.PI * Math.sqrt(rKm ** 3 / GM(parentKey)) / 86400;',
-                               'const stationPeriodDays = (parentKey, rKm) => 1;') } },
+    edits: { 'station.js': sub('periodFor(parent, rKm) { return 2 * Math.PI * Math.sqrt(rKm ** 3 / this.world.GM(parent)) / 86400; }',
+                               'periodFor(parent, rKm) { return 1; }') } },
   { name: 'tour card no longer folds the panel', caughtBy: 't-tour.mjs',
     edits: { 'index.html': sub("    if (hudBox.classList.contains('collapsed')) return;\n    foldedByCard = true;", "    return;\n    foldedByCard = true;") } },
   { name: 'true-scale hint never shown', caughtBy: 't-labels.mjs',
@@ -115,4 +115,6 @@ export const MUTANTS = [
     edits: { 'index.html': sub("  if (performance.now() < stNoticeUntil) return;   // a refusal stays readable; the live status waits\n", '') } },
   { name: 'station list without the nearest stars', caughtBy: 't-stars.mjs',
     edits: { 'index.html': sub("addStarOptions(document.getElementById('sh-to'), true); addStarOptions(stStar, true);", "addStarOptions(document.getElementById('sh-to'), true);") } },
+  { name: 'station may orbit inside its body (radius rule gone)', caughtBy: 't-station.mjs',
+    edits: { 'station.js': sub('if (!(rKm > R)) return', 'if (false) return') } },
 ];
