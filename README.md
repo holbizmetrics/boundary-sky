@@ -86,7 +86,8 @@ their drawing and self-check are the class `NearStars` in `near-stars.js`; `inde
 `index.html` wires the page; self-contained pieces live in their own modules, each a class that owns
 its state and enforces its rules, with a browser-free test that loads the SERVED copy (so a planted
 bug reaches it): `orbit.js` (Kepler), `ship.js` (drives, relativity), `near-stars.js` (the nearest
-stars), `station.js` (the station's placement rules, position and period).
+stars), `station.js` (the station's placement rules, position and period), `sun-star.js` (the Sun seen
+from far away: its point, and its magnitude from there).
 
 ## The ship
 

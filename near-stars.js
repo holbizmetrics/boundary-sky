@@ -5,7 +5,9 @@
 // rules on every frame:
 //   1. every star is drawn in its TRUE direction from the observer (catalogue direction x distance from
 //      parallax), or, on board a ship near light speed, where the crew SEES it (the boost);
-//   2. its colour is its catalogue colour whenever it is not Doppler-tinted (a tint never sticks).
+//   2. its colour is its catalogue colour whenever it is not Doppler-tinted (a tint never sticks);
+//   3. far from home its brightness is what its light has left at THAT distance (inverse-square law):
+//      fly to a star and it becomes the brightest in the sky. Back home it is the catalogue's again.
 // The page (index.html) keeps everything that touches the page itself: loading the file, the switch,
 // labels, the ship's destination list, and the test hooks. Moved out of index.html on 2026-12-01 as one
 // slice (no behaviour change); the tests that held before hold unchanged.
@@ -38,9 +40,10 @@ export class NearStars {
   }
 
   // colour from the measured BP-RP colour (blue-white ... red); brightness from the magnitude
-  static colourOf(st) {
+  // mag: the magnitude to draw it at (default: the catalogue's, as seen from home)
+  static colourOf(st, mag = st.mag) {
     const c = st.bp_rp == null ? 0.6 : Math.min(Math.max(st.bp_rp, 0), 4) / 4;
-    const b = Math.min(Math.max(1.15 - (st.mag ?? 10) / 16, 0.35), 1);
+    const b = Math.min(Math.max(1.15 - (mag ?? 10) / 16, 0.35), 1);
     return [b * (0.75 + 0.25 * c), b * (0.85 - 0.25 * c), b * (1.0 - 0.55 * c)];
   }
 
@@ -49,7 +52,13 @@ export class NearStars {
   // observerKm: where the sky is seen from (null = the Sun). ladderRadius: a function when the
   // distance-ladder view is on, else null. boost: { n, beta } on board near light speed, else null;
   // seen(d, boost) bends a direction, doppler(cos, beta) gives the Doppler factor.
-  frame({ visible, observerKm, ladderRadius, boost, seen, doppler }) {
+  // brightFromKm: where the stars' BRIGHTNESS is judged from (a far station or ship), else null = home.
+  // magnitude there = catalogue magnitude + 5 log10(distance from there / distance from the Sun)
+  magFrom(st, fromKm) {
+    if (st.mag == null) return null;
+    return st.mag + 5 * Math.log10(Math.hypot(st.km.x - fromKm.x, st.km.y - fromKm.y, st.km.z - fromKm.z) / st.rKm);
+  }
+  frame({ visible, observerKm, ladderRadius, boost, seen, doppler, brightFromKm = null }) {
     this.cloud.visible = visible;
     if (!visible) return;
     const { skyDir, u, shell } = this.env;
@@ -63,11 +72,13 @@ export class NearStars {
         x = ou.x + d.x * shell; y = ou.y + d.y * shell; z = ou.z + d.z * shell;
         if (boost) {                    // qualitative: brightness and tint from the Doppler factor
           const D = doppler(d0.x * boost.n.x + d0.y * boost.n.y + d0.z * boost.n.z, boost.beta);
-          const I = Math.min(Math.max(D, 0.12), 2.2), f = Math.min(Math.max(Math.log2(D) / 3, -1), 1), b = st.baseCol;
+          const I = Math.min(Math.max(D, 0.12), 2.2), f = Math.min(Math.max(Math.log2(D) / 3, -1), 1);
+          const b = brightFromKm ? NearStars.colourOf(st, this.magFrom(st, brightFromKm)) : st.baseCol;
           const tint = f > 0 ? [0.55, 0.72, 1] : [1, 0.42, 0.25], k = Math.abs(f);
           col.setXYZ(i, ...[0, 1, 2].map(j => Math.min(1, I * (b[j] * (1 - k) + tint[j] * k))));
           st.tinted = true;
-        } else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }
+        } else if (brightFromKm) { col.setXYZ(i, ...NearStars.colourOf(st, this.magFrom(st, brightFromKm))); st.tinted = true; }
+        else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }
       }
       a.setXYZ(i, x, y, z); st.pos.set(x, y, z);
     });
