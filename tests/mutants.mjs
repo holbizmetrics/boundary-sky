@@ -120,7 +120,7 @@ export const MUTANTS = [
   { name: 'view badge placed over the bottom line', caughtBy: 't-mode.mjs',
     edits: { 'index.html': sub("const b = clockH + 16 + (hint.hidden ? 0 : hint.offsetHeight + 6);", "const b = 10;") } },
   { name: 'Doppler tint sticks after leaving the ship (colour never restored)', caughtBy: 't-stars.mjs',
-    edits: { 'near-stars.js': sub("} else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }", '}') } },
+    edits: { 'near-stars.js': sub("        else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }", '') } },
   { name: 'a station refusal is overwritten at once (no hold)', caughtBy: 't-stars.mjs',
     edits: { 'index.html': sub("  if (performance.now() < stNoticeUntil) return;   // a refusal stays readable; the live status waits\n", '') } },
   { name: 'station list without the nearest stars', caughtBy: 't-stars.mjs',
