@@ -4,6 +4,16 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'Sun as a star: magnitude law with 2.5 for the 5', caughtBy: 't-sunview.mjs',
+    edits: { 'sun-star.js': sub('return absMag + 5 * Math.log10(dKm / PC_KM / 10);', 'return absMag + 2.5 * Math.log10(dKm / PC_KM / 10);') } },
+  { name: '"look at the Sun" turns the view AWAY from the Sun', caughtBy: 't-sunview.mjs',
+    edits: { 'index.html': sub('camera.position.set(t.x - h.x * dist, t.y - h.y * dist, t.z - h.z * dist);', 'camera.position.set(t.x + h.x * dist, t.y + h.y * dist, t.z + h.z * dist);') } },
+  { name: 'far from home the stars keep their catalogue brightness', caughtBy: 't-sunview.mjs',
+    edits: { 'near-stars.js': sub('} else if (brightFromKm) {', '} else if (false) {') } },
+  { name: "the Sun's label never gets its magnitude", caughtBy: 't-sunview.mjs',
+    edits: { 'index.html': sub("if (key === 'sun') e.textContent = sunStar.labelText();", 'void 0;') } },
+  { name: 'the Sun stays a point when the ship has been taken off', caughtBy: 't-sunview.mjs',
+    edits: { 'sun-star.js': sub('this.marker.visible = !!show;\n    if (!show) { this.dKm = null; return; }', 'if (!show) { return; }\n    this.marker.visible = true;') } },
   { name: 'keyboard listener disconnected', caughtBy: 't-keys.mjs',
     edits: { 'index.html': sub("addEventListener('keydown', e => {", "addEventListener('keydown-off', e => {") } },
   { name: 'go-to-body does nothing', caughtBy: 't-station.mjs',
@@ -110,7 +120,7 @@ export const MUTANTS = [
   { name: 'view badge placed over the bottom line', caughtBy: 't-mode.mjs',
     edits: { 'index.html': sub("const b = clockH + 16 + (hint.hidden ? 0 : hint.offsetHeight + 6);", "const b = 10;") } },
   { name: 'Doppler tint sticks after leaving the ship (colour never restored)', caughtBy: 't-stars.mjs',
-    edits: { 'near-stars.js': sub("} else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }", '}') } },
+    edits: { 'near-stars.js': sub("        else if (st.tinted) { col.setXYZ(i, ...st.baseCol); st.tinted = false; }", '') } },
   { name: 'a station refusal is overwritten at once (no hold)', caughtBy: 't-stars.mjs',
     edits: { 'index.html': sub("  if (performance.now() < stNoticeUntil) return;   // a refusal stays readable; the live status waits\n", '') } },
   { name: 'station list without the nearest stars', caughtBy: 't-stars.mjs',

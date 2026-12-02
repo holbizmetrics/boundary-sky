@@ -198,6 +198,7 @@
       <button id="st-deploy" class="stb">deploy</button>
       <button id="st-view" class="stb">view: off</button>
       <button id="st-remove" class="stb">take off</button>
+      <button id="st-sun" class="stb" title="turn the view to the Sun">look at the Sun</button>
     </div>
     <div class="note" id="st-status">No station deployed.</div>
   </details>
@@ -225,6 +226,7 @@
       <button id="sh-launch" class="stb">launch</button>
       <button id="sh-view" class="stb">view: outside</button>
       <button id="sh-stop" class="stb">take off</button>
+      <button id="sh-sun" class="stb" title="turn the view to the Sun">look at the Sun</button>
     </div>
     <div class="note" id="sh-status">No ship flying.</div>
   </details>
@@ -316,6 +318,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
 import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
+import { SunAsStar } from './sun-star.js';
 import { Station } from './station.js';
 
 // ---- units & time -------------------------------------------------------
@@ -995,6 +998,7 @@ function updateLabels() {
       e.textContent = d.name + (conj ? ' (conjectured)' : '');
       labelLayer.appendChild(e);
     }
+    if (key === 'sun') e.textContent = sunStar.labelText();     // far out: how bright the Sun is from here
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }
   // the named nearest stars (after the bodies: a star name never crowds out a planet's)
@@ -1427,10 +1431,10 @@ function skyDir(from, to) {
   return { x: x / n, y: y / n, z: z / n };
 }
 const angleRad = (a, b) => Math.atan2(Math.hypot(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x), a.x * b.x + a.y * b.y + a.z * b.z);
-const sunMarker = new THREE.Points(
-  new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
-  new THREE.PointsMaterial({ color: 0xfff4d6, size: 6, sizeAttenuation: false }));
-sunMarker.visible = false; scene.add(sunMarker);
+// Far out, the Sun is one star among the others: the point, its brightness and its label live in
+// sun-star.js (class SunAsStar). The colour rule is the nearest stars' own, so the Sun is not special.
+const sunStar = new SunAsStar({ THREE, scene, colourOf: NearStars.colourOf, shell: STAR_SHELL });
+const sunMarker = sunStar.marker;
 const SUN_MARKER_AU = 2000;              // beyond this the Sun's own sphere lies past the far clip plane (~4,000 AU)
 function skyObserverKm() {            // the sky is drawn from here: the station's view, or the followed ship
   if (ladderMode) return null;
@@ -1455,7 +1459,8 @@ const nearToggle = document.getElementById('near-toggle');
 function nearFrame(o, c) {              // o: the observer (station, ship) or null; c: the camera, where the sky is drawn around
   if (!nearSky) return;
   nearSky.frame({ visible: nearToggle.checked, observerKm: c, ladderRadius: ladderMode ? ladderRadius : null,
-    boost: o && !ladderMode ? shipBoost(simDays) : null, seen: seenDir, doppler: dopplerFactor });
+    boost: o && !ladderMode ? shipBoost(simDays) : null, seen: seenDir, doppler: dopplerFactor,
+    brightFromKm: o && !ladderMode ? o : null });   // far from home, each star as bright as it is from THERE
 }
 nearToggle.addEventListener('change', () => placeSky());
 // for tests: `seen` = from the camera to where each named star is DRAWN (what you actually see)
@@ -1478,7 +1483,7 @@ window.boundarySkyNear = () => {
 // The observer (station, ship) still decides WHAT sky it is: the Sun marker, and the on-board view.
 const cameraKm = () => ({ x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT });
 function placeSky() {
-  if (ladderMode) { nearFrame(null, null); if (starfield) starfield.position.set(0, 0, 0); sunMarker.visible = false; return; }   // the ladder places its own
+  if (ladderMode) { nearFrame(null, null); if (starfield) starfield.position.set(0, 0, 0); sunStar.frame({ show: false }); return; }   // the ladder places its own
   const o = skyObserverKm(), c = cameraKm(), cu = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
   nearFrame(o, c);
   const boost = o ? shipBoost(simDays) : null;
@@ -1488,8 +1493,42 @@ function placeSky() {
   }
   if (starfield) starfield.position.set(cu.x, cu.y, cu.z);
   const far = !!o && Math.hypot(o.x, o.y, o.z) > SUN_MARKER_AU * AU_KM;   // far out (station, ship): the Sun becomes a star
-  sunMarker.visible = far;
-  if (far) { const d = seenDir(skyDir(c, { x: 0, y: 0, z: 0 }), boost); sunMarker.position.set(cu.x + d.x * STAR_SHELL, cu.y + d.y * STAR_SHELL, cu.z + d.z * STAR_SHELL); }
+  sunStar.frame({ show: far, observerKm: o, centre: cu, dir: far ? seenDir(skyDir(c, { x: 0, y: 0, z: 0 }), boost) : null });
+}
+// Turn the view to the Sun, wherever you are: the camera swings round what it is looking at (the ship,
+// the station, a body) until the Sun is ahead. On board a fast ship that is where the crew SEES it.
+// From inside (on board, inside the station) the Sun is exactly straight ahead. From outside, the thing
+// you ride with sits in the middle of the view and would cover the Sun's point, so the Sun is put
+// LOOK_SUN_ABOVE_DEG above it (2026-12-02: seen in a screenshot, the ship's dot sat on the Sun).
+const LOOK_SUN_ABOVE_DEG = 3;
+function lookAtSun() {
+  const t = controls.target, tk = { x: t.x * KM_PER_UNIT, y: t.y * KM_PER_UNIT, z: t.z * KM_PER_UNIT };
+  if (ladderMode) return 'Not in the distance-ladder view: switch it off first.';
+  if (Math.hypot(tk.x, tk.y, tk.z) < 1) return 'You are riding with the Sun: it is what you are looking at.';
+  const h = seenDir(skyDir(tk, { x: 0, y: 0, z: 0 }), skyObserverKm() ? shipBoost(simDays) : null);
+  const dist = camera.position.distanceTo(t);
+  const inside = (ship.flying && ship.view === 'board' && followCraft === 'ship') || (station.deployed && station.view === 'inside');
+  if (!inside) {                        // tilt the view down by a few degrees, so the Sun stands above the middle
+    const up = Math.abs(h.y) < 0.99 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 }, k = up.x * h.x + up.y * h.y + up.z * h.z;
+    const p = { x: up.x - k * h.x, y: up.y - k * h.y, z: up.z - k * h.z }, pn = Math.hypot(p.x, p.y, p.z);
+    const a = LOOK_SUN_ABOVE_DEG * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a) / pn;
+    h.x = h.x * c - p.x * sn; h.y = h.y * c - p.y * sn; h.z = h.z * c - p.z * sn;
+  }
+  const damp = controls.enableDamping; controls.enableDamping = false; controls.update(); controls.enableDamping = damp;   // stop a leftover glide
+  camera.position.set(t.x - h.x * dist, t.y - h.y * dist, t.z - h.z * dist);
+  controls.update();
+  return sunStar.visible ? sunStar.labelText() + '.' : 'Looking at the Sun.';
+}
+for (const [id, statusId] of [['sh-sun', 'sh-status'], ['st-sun', 'st-status']])
+  document.getElementById(id).addEventListener('click', () => { document.getElementById(statusId).textContent = lookAtSun(); });
+// for tests: the Sun as a star (shown, magnitude, distance, label) and a named star's drawn colour
+window.boundarySkySunStar = () => ({ shown: sunStar.visible, mag: sunStar.mag, dKm: sunStar.dKm, label: sunStar.labelText(),
+  colour: sunStar.marker.material.color.toArray() });
+window.boundarySkyNearColour = name => { const i = nearStars.findIndex(s => s.name === name), a = nearSky && nearSky.cloud.geometry.attributes.color;
+  return i < 0 ? null : [a.getX(i), a.getY(i), a.getZ(i)]; };
+{ // decidable self-check (the checks themselves: SunAsStar.selfCheck)
+  const r = SunAsStar.selfCheck({ auKm: AU_KM, proximaKm: sys.proxima.data.star_position.distance_km });
+  console.log('[boundary-sky sunstar]', `self-check ${r.pass ? 'PASS' : 'FAIL'} — ` + r.lines.join('; '));
 }
 // for tests: directions seen from the camera, to each star and to the Sun
 window.boundarySkySky = () => {
