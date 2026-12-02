@@ -319,6 +319,8 @@ import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js
 import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
+import { HostStars } from './host-stars.js';
+import { pulsationMag, magBrightness, CEPHEID_RISE_FRAC } from './cepheid.js';
 import { Station } from './station.js';
 
 // ---- units & time -------------------------------------------------------
@@ -399,24 +401,7 @@ function ladderRadius(rKm) {
 }
 const LADDER_MARKER_UNITS = 60;       // every body drawn as one readable marker size
 
-// ---- Cepheid pulsation (rung 8, animated) -------------------------------
-// A Cepheid physically breathes: it swells and shrinks on a fixed period, and
-// its brightness rides with it. The PERIOD and the apparent-magnitude range
-// are MEASURED (tier: measured); the light-curve SHAPE here is a knowing
-// derived-simplification — real Cepheid curves rise fast and fall slow (a
-// sawtooth, not a sine), and that asymmetry is itself a measured signature, so
-// we honour it with a piecewise ramp rather than pretend it is sinusoidal.
-const CEPHEID_RISE_FRAC = 0.25;       // fraction of the period spent brightening (fast rise)
-function pulsationMag(p, simDays) {
-  const phase = ((simDays / p.period_days) % 1 + 1) % 1; // 0 at maximum brightness
-  const span = p.mag_faint - p.mag_bright;
-  // phase 0 = brightest; dim slowly to the trough, then brighten fast back to 0
-  return phase < (1 - CEPHEID_RISE_FRAC)
-    ? p.mag_bright + span * (phase / (1 - CEPHEID_RISE_FRAC))            // slow decline
-    : p.mag_faint - span * ((phase - (1 - CEPHEID_RISE_FRAC)) / CEPHEID_RISE_FRAC); // fast rise
-}
-// apparent brightness relative to the star's own maximum: flux = 10^(-0.4 Δmag)
-const magBrightness = (mag, magBright) => Math.pow(10, -0.4 * (mag - magBright));
+// Cepheid pulsation (rung 8): the light curve lives in cepheid.js (pulsationMag, magBrightness).
 
 // ---- renderer / scene / camera -----------------------------------------
 const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
@@ -999,10 +984,12 @@ function updateLabels() {
       labelLayer.appendChild(e);
     }
     if (key === 'sun') e.textContent = sunStar.labelText();     // far out: how bright the Sun is from here
+    else if (sys[key].star) { const h = hostStars.shown.find(x => x.id === 'star:' + key); e.textContent = h ? h.label : sys[key].data.name; }   // arrived: it is a sun
     e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
   }
   // the named nearest stars (after the bodies: a star name never crowds out a planet's)
   if (nearSky && nearSky.visible)
+    hostStars.shown.forEach((h, i) => { if (!h.id.startsWith('star:')) placeExtra('__host' + i, h.point, h.label, 'lbl near'); });   // a sun's name before the dots'
     for (const st of nearNamed) placeExtra('__ns' + st.id, { visible: true, getWorldPosition: v => v.copy(st.pos) }, st.label, 'lbl near');
   if (moonsMode.value === 'all' && !followCraft && !(station.deployed && station.view !== 'body'))
     for (const m of smallMoons) if (m.planet === focusKey) placeExtra('__sm' + m.id, { visible: smallCloud.visible, getWorldPosition: v => v.copy(m.pos) }, m.name.replace(/_/g, ' '), 'lbl small');
@@ -1483,7 +1470,8 @@ window.boundarySkyNear = () => {
 // The observer (station, ship) still decides WHAT sky it is: the Sun marker, and the on-board view.
 const cameraKm = () => ({ x: camera.position.x * KM_PER_UNIT, y: camera.position.y * KM_PER_UNIT, z: camera.position.z * KM_PER_UNIT });
 function placeSky() {
-  if (ladderMode) { nearFrame(null, null); if (starfield) starfield.position.set(0, 0, 0); sunStar.frame({ show: false }); return; }   // the ladder places its own
+  if (ladderMode) { nearFrame(null, null); if (starfield) starfield.position.set(0, 0, 0); sunStar.frame({ show: false });
+    hostStars.frame({ observerKm: null }); return; }   // the ladder places its own
   const o = skyObserverKm(), c = cameraKm(), cu = { x: camera.position.x, y: camera.position.y, z: camera.position.z };
   nearFrame(o, c);
   const boost = o ? shipBoost(simDays) : null;
@@ -1494,6 +1482,32 @@ function placeSky() {
   if (starfield) starfield.position.set(cu.x, cu.y, cu.z);
   const far = !!o && Math.hypot(o.x, o.y, o.z) > SUN_MARKER_AU * AU_KM;   // far out (station, ship): the Sun becomes a star
   sunStar.frame({ show: far, observerKm: o, centre: cu, dir: far ? seenDir(skyDir(c, { x: 0, y: 0, z: 0 }), boost) : null });
+  hostStars.frame({ observerKm: o, cameraKm: c, centre: cu, seen: d => seenDir(d, boost) });
+}
+// ---- a star you have travelled to is a sun (2026-12-02): host-stars.js (class HostStars) ----
+// Candidates: every nearest star, plus the two sky stars. Proxima's magnitude is its Gaia row's (the row
+// the nearest-stars cloud leaves out because Proxima is its own sky object); delta Cephei's is its live
+// pulsating one, so near it the glow breathes.
+const SUN_MAG_AT_1AU = { G: SunAsStar.apparentMag(AU_KM, SunAsStar.ABS_MAG_G), V: SunAsStar.apparentMag(AU_KM, SunAsStar.ABS_MAG_V) };
+const hostStars = (() => {
+  const cands = nearStars.map(st => ({ id: 'near:' + st.id, name: st.label, km: st.km, rKm: st.rKm, band: st.band || 'V', mag: st.mag, colour: NearStars.colourOf(st, 0) }));
+  const rgb = hex => new THREE.Color(hex).toArray();
+  const pg = nearData && nearData.stars.find(x => x.id === PROXIMA_GAIA), px = sys.proxima, dc = sys.delta_cephei;
+  if (pg) cands.push({ id: 'star:proxima', name: px.data.name, km: starTrueKm(px), rKm: px.data.star_position.distance_km, band: pg.band, mag: pg.mag, colour: rgb(px.data.color) });
+  if (dc) cands.push({ id: 'star:delta_cephei', name: dc.data.name, km: starTrueKm(dc), rKm: dc.data.star_position.distance_km, band: 'V',
+    mag: () => pulsationMag(dc.data.pulsation, simDays), colour: rgb(dc.data.color) });
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64;      // a soft round glow
+  const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
+  gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  g2.fillStyle = gr; g2.fillRect(0, 0, 64, 64);
+  return new HostStars({ THREE, scene, shell: STAR_SHELL, glow: new THREE.CanvasTexture(cv), sunMagAt1AU: SUN_MAG_AT_1AU }, cands);
+})();
+// for tests: the stars that are suns right now
+window.boundarySkyHosts = () => hostStars.shown.map(h => ({ id: h.id, name: h.name, mag: h.mag, dKm: h.dKm, sizePx: h.sizePx, ratio: h.ratio, label: h.label,
+  dir: skyDir({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, h.point.position) }));
+{ // decidable self-check (the checks themselves: HostStars.selfCheck)
+  const r = HostStars.selfCheck({ sunMagAt1AU: SUN_MAG_AT_1AU });
+  console.log('[boundary-sky hoststars]', `self-check ${r.pass ? 'PASS' : 'FAIL'} — ` + r.lines.join('; '));
 }
 // Turn the view to the Sun, wherever you are: the camera swings round what it is looking at (the ship,
 // the station, a body) until the Sun is ahead. On board a fast ship that is where the crew SEES it.
