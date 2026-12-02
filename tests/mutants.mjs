@@ -4,6 +4,20 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'every star in range glows, however faint (threshold ignored)', caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('if (m < HostStars.THRESHOLD_MAG) found.push({ c, m, dKm });', 'found.push({ c, m, dKm });') } },
+  { name: 'a sun is judged from home, not from the ship (observer ignored)', caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('const dKm = Math.hypot(c.km.x - observerKm.x, c.km.y - observerKm.y, c.km.z - observerKm.z);', 'const dKm = c.rKm * 1e-6;') } },
+  { name: 'light compared with the Sun upside down (brighter reads as fainter)', caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('return 10 ** (-0.4 * (m - sunMagAt1AU));', 'return 10 ** (0.4 * (m - sunMagAt1AU));') } },
+  { name: 'a double star shows one sun only', caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('found.slice(0, HostStars.MAX)', 'found.slice(0, 1)') } },
+  { name: "Proxima's own label never becomes the sun's", caughtBy: 't-hoststar.mjs',
+    edits: { 'index.html': sub("e.textContent = h ? h.label : sys[key].data.name; }", "e.textContent = sys[key].data.name; }") } },
+  { name: 'the glow is the same size for every sun', caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('return Math.min(Math.max(s.minPx + s.pxPerMag * (HostStars.THRESHOLD_MAG - m), s.minPx), s.maxPx);', 'return s.minPx;') } },
+  { name: 'Cepheid light curve rises slowly and falls fast (shape reversed)', caughtBy: 't-hoststar.mjs',
+    edits: { 'cepheid.js': sub('export const CEPHEID_RISE_FRAC = 0.25;', 'export const CEPHEID_RISE_FRAC = 0.75;') } },
   { name: 'Sun as a star: magnitude law with 2.5 for the 5', caughtBy: 't-sunview.mjs',
     edits: { 'sun-star.js': sub('return absMag + 5 * Math.log10(dKm / PC_KM / 10);', 'return absMag + 2.5 * Math.log10(dKm / PC_KM / 10);') } },
   { name: '"look at the Sun" turns the view AWAY from the Sun', caughtBy: 't-sunview.mjs',
