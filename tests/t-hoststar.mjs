@@ -5,6 +5,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { open, ready3d, closeCard, check, DESKTOP, ROOT } from './lib.mjs';
 const data = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/near-stars.json'), 'utf8'));
+const radii = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/star-radii.json'), 'utf8')).radii;
+const bodies = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/bodies.json'), 'utf8'));
+const R_SUN = 695700, discDeg = (r, d) => 2 * Math.asin(r / d) / D;
 const PC_KM = 3.0856775814913673e13, AU_KM = 149597870.7, D = Math.PI / 180, M_V = 4.81, M_G = 4.67;
 const SUN1AU = { V: M_V + 5 * Math.log10(AU_KM / PC_KM / 10), G: M_G + 5 * Math.log10(AU_KM / PC_KM / 10) };
 const load = async (base, f) => import('data:text/javascript;base64,' + Buffer.from(await (await fetch(`${base}/${f}`)).text()).toString('base64'));
@@ -54,6 +57,20 @@ export default async ({ browser, base }) => {
     /1\.5 times the Sun's light on Earth$/.test(`x, ${HostStars.ratioText(1.51)}`) && HostStars.ratioText(1 / 3139) === "1/3,139 of the Sun's light on Earth" &&
     /from here$/.test(new HostStars({ THREE, scene, shell: 1, glow: null, sunMagAt1AU: SUN1AU }, [cand('v', far, 0)]).frame({ ...common, observerKm: { x: far * 0.95, y: 0, z: 0 } })[0].label)));
 
+  // the disc: true angular size 2 asin(R/d); none without a radius
+  const sunDeg = HostStars.discDeg(R_SUN, AU_KM);
+  let inside = false; try { HostStars.discDeg(10, 5); } catch (e) { inside = e instanceof RangeError; }
+  const dh = new HostStars({ THREE, scene, shell: 100, glow: null, sunMagAt1AU: SUN1AU },
+    [cand('withR', far, 0, { radiusKm: 1.224 * R_SUN }), cand('noR', -far, 0)]);
+  const dd = dh.frame({ ...common, observerKm: { x: far - AU_KM, y: 0, z: 0 } });
+  const d0 = dh.discs[0];
+  out.push(check('disc: the Sun from Earth is 0.533°; a 1.224-Sun star from 1 AU is drawn on the sky sphere at exactly its angular size; none for a star without a radius; inside a star is refused',
+    Math.abs(sunDeg - 0.5330) < 0.0005 && inside && dd.length === 1 && Math.abs(dd[0].discDeg - discDeg(1.224 * R_SUN, AU_KM)) < 1e-9 &&
+    d0.visible && Math.abs(2 * Math.atan(d0.scale.x / 100) / D - dd[0].discDeg) < 1e-9 && d0.position.toArray().join() === dh.points[0].position.toArray().join() &&
+    !dh.discs[1].visible, JSON.stringify({ sunDeg, dd: dd.map(x => [x.id, x.discDeg]) })));
+  const noR = new HostStars({ THREE, scene, shell: 100, glow: null, sunMagAt1AU: SUN1AU }, [cand('noR', far, 0)]).frame({ ...common, observerKm: { x: far - AU_KM, y: 0, z: 0 } });
+  out.push(check('a sun whose radius is not known says so, and gets no disc', /, its size is not known$/.test(noR[0].label) && noR[0].discDeg === null, noR[0].label));
+
   // the Cepheid light curve (cepheid.js, moved out of the page): brightest at phase 0, faintest at the end of the slow decline
   const { pulsationMag, magBrightness, CEPHEID_RISE_FRAC } = await load(base, 'cepheid.js');
   const P = { period_days: 5.366249, mag_bright: 3.48, mag_faint: 4.37 };
@@ -76,7 +93,13 @@ export default async ({ browser, base }) => {
     /Toliman/.test(h[1].name) && Math.abs(h[1].dKm - sepAB) < 1.01 * AU_KM && Math.abs(h[1].mag - (B.mag + 5 * Math.log10(h[1].dKm / (1000 / B.parallax_mas * PC_KM)))) < 1e-6 && h[1].sizePx < h[0].sizePx,
     JSON.stringify(h.map(x => [x.name, x.mag, x.dKm / AU_KM, x.sizePx, x.ratio]))));
   let L = await labels(page);
-  out.push(check("its label in the sky says so, and replaces the plain name", L.some(t => /^Rigel Kentaurus \(α Cen A\): magnitude -27\.2 from here, 1\.5 times the Sun's light on Earth$/.test(t)) && !L.includes('Rigel Kentaurus (α Cen A)'), JSON.stringify(L)));
+  out.push(check("its label in the sky says so, and replaces the plain name", L.some(t => /^Rigel Kentaurus \(α Cen A\): magnitude -27\.2 from here, 1\.5 times the Sun's light on Earth, disc 0\.65° \(the Sun from Earth: 0\.53°\)$/.test(t)) && !L.includes('Rigel Kentaurus (α Cen A)'), JSON.stringify(L)));
+  // its disc, from the radius file and the distance the page reports: drawn at exactly that size
+  const radA = radii[A.id].r_rsun * R_SUN, radB = radii[B.id].r_rsun * R_SUN;
+  out.push(check(`α Centauri A's disc: ${discDeg(radA, h[0].dKm).toFixed(3)}° from 1 AU (radius ${radii[A.id].r_rsun} Suns, interferometry), drawn at that size; B's: ${(discDeg(radB, h[1].dKm) * 60).toFixed(2)}′`,
+    h[0].discShown && Math.abs(h[0].discDeg - discDeg(radA, h[0].dKm)) < 1e-12 && Math.abs(h[0].discSeenDeg - h[0].discDeg) < 1e-6 && h[0].discDeg > 0.6 && h[0].discDeg < 0.7 &&
+    h[1].discShown && Math.abs(h[1].discDeg - discDeg(radB, h[1].dKm)) < 1e-12 && Math.abs(h[1].discSeenDeg - h[1].discDeg) < 1e-6,
+    JSON.stringify(h.map(x => [x.name, x.discDeg, x.discSeenDeg]))));
   await page.click('#sh-stop'); await page.waitForTimeout(500);
   out.push(check('ship taken off: no sun left', (await page.evaluate(() => window.boundarySkyHosts())).length === 0));
 
@@ -89,12 +112,22 @@ export default async ({ browser, base }) => {
   out.push(check(`arrived at Proxima: magnitude ${wantP.toFixed(1)}, 1/${Math.round(1 / ratioP).toLocaleString('en')} of the Sun's light on Earth (Gaia band against the Sun in that band)`,
     h.length >= 1 && h[0].id === 'star:proxima' && Math.abs(h[0].mag - wantP) < 0.01 && Math.abs(h[0].ratio / ratioP - 1) < 0.01 &&
     L.some(t => t.startsWith('Proxima Centauri: magnitude -18.2 from here, 1/3,1')) && !L.includes('Proxima Centauri'), JSON.stringify({ h: h.map(x => [x.id, x.mag, x.ratio]), L })));
+  const rP = bodies.proxima.radius_km;
+  out.push(check(`Proxima's disc uses its measured radius (${(rP / R_SUN).toFixed(4)} Suns, bodies.json): ${(discDeg(rP, h[0].dKm) * 60).toFixed(1)}′ from 1 AU, and the label says so`,
+    h[0].discShown && Math.abs(h[0].discDeg - discDeg(rP, h[0].dKm)) < 1e-12 && Math.abs(h[0].discSeenDeg - h[0].discDeg) < 1e-6 &&
+    L.some(t => /^Proxima Centauri: .*, disc 4\.9′ \(the Sun from Earth: 0\.53°\)$/.test(t)), JSON.stringify({ d: h[0].discDeg, L })));
   const acen = h.find(x => /Rigel Kentaurus/.test(x.name));
   out.push(check('from Proxima, α Centauri A is brilliant (about magnitude -6.5) but no sun: it glows small and its label makes no comparison with sunlight',
     !!acen && acen.mag < -6 && acen.mag > -7 && acen.sizePx < 14 && / from here$/.test(acen.label), JSON.stringify(acen)));
   await page.click('#sh-stop'); await page.waitForTimeout(500);
   L = await labels(page);
   out.push(check("back home: Proxima's label is its plain name again", L.every(t => !/^Proxima Centauri: /.test(t)) && (await page.evaluate(() => window.boundarySkyHosts())).length === 0, JSON.stringify(L)));
+  // control: Vega has no radius here (a fast rotator, left out on purpose): a sun, but no disc, and the label says so
+  await flyTo(page, 'Vega');
+  h = await page.evaluate(() => window.boundarySkyHosts());
+  out.push(check('at Vega (no radius in the file, on purpose): a sun with a glow, no disc, and the label says its size is not known',
+    h.length >= 1 && /^Vega/.test(h[0].name) && !h[0].discShown && h[0].discDeg === null && /, its size is not known$/.test(h[0].label) && !radii[star('Vega').id],
+    JSON.stringify(h.map(x => [x.name, x.discDeg, x.label]))));
   out.push(check('0 page errors', errors.length === 0, errors.join(' | ')));
   await ctx.close();
   return out;

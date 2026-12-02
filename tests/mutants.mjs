@@ -4,6 +4,18 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: "an arriving star's disc drawn at twice its true angle", caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('disc.scale.setScalar(s * Math.tan(deg * Math.PI / 360));', 'disc.scale.setScalar(s * Math.tan(deg * Math.PI / 180));') } },
+  { name: 'angular diameter computed as the half-angle', caughtBy: 't-hoststar.mjs',
+    edits: { 'host-stars.js': sub('return 2 * Math.asin(rKm / dKm) * 180 / Math.PI;', 'return Math.asin(rKm / dKm) * 180 / Math.PI;') } },
+  { name: "the nearest stars' radii never reach the disc", caughtBy: 't-hoststar.mjs',
+    edits: { 'index.html': sub('radiusKm: radiusKmOf(st.id) }));', 'radiusKm: null }));') } },
+  { name: "Gaia's radius for Proxima doubled (data)", caughtBy: 't-selfchecks.mjs',
+    edits: { 'data/star-radii.json': t => { const d = JSON.parse(t); d.radii['gaia:5853498713190525696'].r_rsun *= 2; return JSON.stringify(d); } } },
+  { name: 'distance-ladder view: one decade is 60 units, not 600 (sky-geometry.js)', caughtBy: 't-stars.mjs',
+    edits: { 'sky-geometry.js': sub('export const LADDER_UNITS_PER_DECADE = 600;', 'export const LADDER_UNITS_PER_DECADE = 60;') } },
+  { name: 'RA/Dec turned into the scene with the obliquity the wrong way (sky-geometry.js)', caughtBy: 't-stars.mjs',
+    edits: { 'sky-geometry.js': sub('const ecly = ey * Math.cos(OBLIQUITY) + ez * Math.sin(OBLIQUITY);', 'const ecly = ey * Math.cos(OBLIQUITY) - ez * Math.sin(OBLIQUITY);') } },
   { name: 'every star in range glows, however faint (threshold ignored)', caughtBy: 't-hoststar.mjs',
     edits: { 'host-stars.js': sub('if (m < HostStars.THRESHOLD_MAG) found.push({ c, m, dKm });', 'found.push({ c, m, dKm });') } },
   { name: 'a sun is judged from home, not from the ship (observer ignored)', caughtBy: 't-hoststar.mjs',

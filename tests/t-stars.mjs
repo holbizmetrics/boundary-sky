@@ -29,6 +29,16 @@ export default async ({ browser, base }) => {
     const changed = tinted.some((v, i) => Math.abs(v - base0[i]) > 1e-6), back = after.every((v, i) => Math.abs(v - base0[i]) < 1e-6);
     out.push(check('NearStars: a boost tints the stars, and the next unboosted frame restores every catalogue colour', changed && back, JSON.stringify({ changed, back })));
   }
+  // sky-geometry.js (moved out of the page 2026-12-02): the distance-ladder scale is the one the README
+  // states -- 600 scene units per decade of km above 100,000 km, which puts Proxima at about 5162
+  {
+    const src = await (await fetch(`${base}/sky-geometry.js`)).text(), orbitSrc = await (await fetch(`${base}/orbit.js`)).text();
+    const orbitUrl = 'data:text/javascript;base64,' + Buffer.from(orbitSrc).toString('base64');
+    const g = await import('data:text/javascript;base64,' + Buffer.from(src.replace("'./orbit.js'", `'${orbitUrl}'`)).toString('base64'));
+    const prox = g.ladderRadius(4.0175e13);
+    out.push(check('distance ladder: 1e6 km is one decade (600 units), the floor is 0, Proxima sits at about 5162 (README)',
+      Math.abs(g.ladderRadius(1e6) - 600) < 1e-9 && g.ladderRadius(1e5) === 0 && g.ladderRadius(0) === 0 && Math.abs(prox - 5162) < 1, `${g.ladderRadius(1e6)} ${prox}`));
+  }
   const nG = data.stars.filter(s => s.source === 'Gaia DR3').length;
   out.push(check(`data: ${data.stars.length} stars (Gaia ${nG} + SIMBAD ${data.stars.length - nG}), all with parallax > 100 mas, each with its source`,
     data.stars.length > 300 && data.stars.every(s => s.parallax_mas > 100 && s.source) && ['Sirius A', 'Vega', 'Rigel Kentaurus', "Barnard's star"].every(n => data.stars.some(s => s.name === n))));

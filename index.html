@@ -321,6 +321,7 @@ import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
 import { HostStars } from './host-stars.js';
 import { pulsationMag, magBrightness, CEPHEID_RISE_FRAC } from './cepheid.js';
+import { starDir, ladderRadius, LADDER_MARKER_UNITS } from './sky-geometry.js';
 import { Station } from './station.js';
 
 // ---- units & time -------------------------------------------------------
@@ -376,30 +377,7 @@ function dateLabel(d) { const t = new Date(msOf(d)); return isNaN(t) ? `day ${d.
 // The distance is measured (parallax); the drawn position is NOT to scale —
 // the true distance is 67x beyond the far clip plane. Only the direction is real.
 const STAR_SHELL = 2.5e8; // scene units — the same shell the decorative starfield sits on
-const OBLIQUITY = 23.4393 * DEG;
-function starDir(sp) { // RA/Dec (J2000 equatorial) -> scene unit vector (scene y = ecliptic north)
-  const a = sp.ra_deg * DEG, d = sp.dec_deg * DEG;
-  const ex = Math.cos(d) * Math.cos(a), ey = Math.cos(d) * Math.sin(a), ez = Math.sin(d);
-  const ecly = ey * Math.cos(OBLIQUITY) + ez * Math.sin(OBLIQUITY); // rotate -obliquity about x
-  const eclz = -ey * Math.sin(OBLIQUITY) + ez * Math.cos(OBLIQUITY);
-  return { x: ex, y: eclz, z: ecly };
-}
-
-// ---- distance-ladder view (scale chasm made readable) -------------------
-// The true-scale sky cannot hold the Moon AND Proxima in one frame: Proxima
-// is ~9000x Neptune's orbit and 67x beyond the far clip plane. This is a
-// DISPLAY transform (tier: derived-simplification) that maps radial distance
-// onto a base-10 LOG axis — one decade of km = a fixed number of scene units.
-// Direction is preserved exactly; radius is deliberately distorted, so orbit
-// SHAPES are meaningless here (hidden). Off by default; the honest sky is linear.
-const LADDER_FLOOR_KM = 1e5;          // 100,000 km — inside the Moon's orbit; the axis origin
-const LADDER_UNITS_PER_DECADE = 600;  // scene units per factor-of-10 in km
-function ladderRadius(rKm) {
-  if (rKm <= 0) return 0;
-  const r = Math.max(rKm, LADDER_FLOOR_KM);
-  return LADDER_UNITS_PER_DECADE * (Math.log10(r) - Math.log10(LADDER_FLOOR_KM));
-}
-const LADDER_MARKER_UNITS = 60;       // every body drawn as one readable marker size
+// starDir (RA/Dec -> scene) and the distance-ladder transform live in sky-geometry.js.
 
 // Cepheid pulsation (rung 8): the light curve lives in cepheid.js (pulsationMag, magBrightness).
 
@@ -1436,6 +1414,10 @@ function skyObserverKm() {            // the sky is drawn from here: the station
 const PROXIMA_GAIA = 'gaia:5853498713190525696';
 let nearData = null, nearErr = '';
 try { const r = await fetch('data/near-stars.json'); if (!r.ok) throw new Error('HTTP ' + r.status); nearData = await r.json(); } catch (e) { nearErr = String(e); }
+// how big each nearest star is (tools/build-star-radii.py): only used to draw the disc of a star you arrive at
+let radiiData = null, radiiErr = '';
+try { const r = await fetch('data/star-radii.json'); if (!r.ok) throw new Error('HTTP ' + r.status); radiiData = await r.json(); } catch (e) { radiiErr = String(e); }
+const radiusKmOf = id => { const x = radiiData && radiiData.radii[id]; return x ? x.r_rsun * HostStars.R_SUN_KM : null; };
 const nearSky = nearData ? new NearStars(nearData, { THREE, scene, starDir, skyDir, u, shell: STAR_SHELL }, { exclude: [PROXIMA_GAIA] }) : null;
 const nearStars = nearSky ? nearSky.stars : [], nearNamed = nearSky ? nearSky.named : [];
 document.getElementById('near-count').textContent = nearSky ? String(nearStars.length + 1) : 'not loaded';   // + Proxima
@@ -1490,12 +1472,15 @@ function placeSky() {
 // pulsating one, so near it the glow breathes.
 const SUN_MAG_AT_1AU = { G: SunAsStar.apparentMag(AU_KM, SunAsStar.ABS_MAG_G), V: SunAsStar.apparentMag(AU_KM, SunAsStar.ABS_MAG_V) };
 const hostStars = (() => {
-  const cands = nearStars.map(st => ({ id: 'near:' + st.id, name: st.label, km: st.km, rKm: st.rKm, band: st.band || 'V', mag: st.mag, colour: NearStars.colourOf(st, 0) }));
+  const cands = nearStars.map(st => ({ id: 'near:' + st.id, name: st.label, km: st.km, rKm: st.rKm, band: st.band || 'V', mag: st.mag, colour: NearStars.colourOf(st, 0),
+    radiusKm: radiusKmOf(st.id) }));
   const rgb = hex => new THREE.Color(hex).toArray();
   const pg = nearData && nearData.stars.find(x => x.id === PROXIMA_GAIA), px = sys.proxima, dc = sys.delta_cephei;
-  if (pg) cands.push({ id: 'star:proxima', name: px.data.name, km: starTrueKm(px), rKm: px.data.star_position.distance_km, band: pg.band, mag: pg.mag, colour: rgb(px.data.color) });
+  // the two sky stars carry their own radius in bodies.json (Proxima's: 0.1542 R_sun from interferometry)
+  if (pg) cands.push({ id: 'star:proxima', name: px.data.name, km: starTrueKm(px), rKm: px.data.star_position.distance_km, band: pg.band, mag: pg.mag, colour: rgb(px.data.color),
+    radiusKm: px.data.radius_km });
   if (dc) cands.push({ id: 'star:delta_cephei', name: dc.data.name, km: starTrueKm(dc), rKm: dc.data.star_position.distance_km, band: 'V',
-    mag: () => pulsationMag(dc.data.pulsation, simDays), colour: rgb(dc.data.color) });
+    mag: () => pulsationMag(dc.data.pulsation, simDays), colour: rgb(dc.data.color), radiusKm: dc.data.radius_km });
   const cv = document.createElement('canvas'); cv.width = cv.height = 64;      // a soft round glow
   const g2 = cv.getContext('2d'), gr = g2.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
@@ -1504,10 +1489,32 @@ const hostStars = (() => {
 })();
 // for tests: the stars that are suns right now
 window.boundarySkyHosts = () => hostStars.shown.map(h => ({ id: h.id, name: h.name, mag: h.mag, dKm: h.dKm, sizePx: h.sizePx, ratio: h.ratio, label: h.label,
+  discDeg: h.discDeg, discShown: h.disc.visible,
+  discSeenDeg: h.disc.visible ? 2 * Math.atan(h.disc.scale.x / camera.position.distanceTo(h.disc.position)) * 180 / Math.PI : null,   // as drawn
   dir: skyDir({ x: camera.position.x, y: camera.position.y, z: camera.position.z }, h.point.position) }));
 { // decidable self-check (the checks themselves: HostStars.selfCheck)
   const r = HostStars.selfCheck({ sunMagAt1AU: SUN_MAG_AT_1AU });
   console.log('[boundary-sky hoststars]', `self-check ${r.pass ? 'PASS' : 'FAIL'} — ` + r.lines.join('; '));
+}
+// ---- decidable self-check for the star radii: the file says what it holds, and Gaia's MODELLED radii
+// agree with MEASURED ones where both exist (held out: neither number was chosen to fit the other) ----
+{
+  const rd = radiiData, src = rd && rd._source, R = rd ? rd.radii : {};
+  const ids = new Set(nearStars.map(s => s.id).concat(PROXIMA_GAIA));
+  const countOK = !!rd && Object.keys(R).filter(k => k.startsWith('gaia:')).length === src.gaia_with_radius &&
+    Object.keys(R).length === src.gaia_with_radius + src.bright_with_radius && Object.keys(R).every(k => ids.has(k)) &&
+    Object.values(R).every(x => x.r_rsun > 0.05 && x.r_rsun < 5 && x.source);
+  // Proxima: Gaia FLAME (modelled) vs bodies.json's 0.1542 R_sun (interferometry). Barnard's star: Gaia vs
+  // 0.201 +- 0.008 R_sun, Lane et al. 2001 (Palomar Testbed Interferometer), as cited in arXiv:1201.2189.
+  const gap = (id, measured) => R[id] ? (R[id].r_rsun - measured) / measured : NaN;
+  const gP = gap(PROXIMA_GAIA, sys.proxima.data.radius_km / HostStars.R_SUN_KM), gB = gap('gaia:4472832130942575872', 0.201);
+  const heldOut = Math.abs(gP) < 0.10 && Math.abs(gB) < 0.10;
+  const planted = !(Math.abs(gap(PROXIMA_GAIA, sys.proxima.data.radius_km / HostStars.R_SUN_KM / 2)) < 0.10);   // half the measured radius must fail
+  const ok = countOK && heldOut && planted;
+  console.log('[boundary-sky radii]', rd ? `self-check ${ok ? 'PASS' : 'FAIL'} — ${Object.keys(R).length} radii (Gaia ${src.gaia_with_radius} of ${src.gaia_stars}, ` +
+    `interferometry ${src.bright_with_radius}), all ids known (${countOK ? 'OK' : 'FAIL'}); Gaia's modelled radius vs measured: Proxima ${(gP * 100).toFixed(1)}%, ` +
+    `Barnard's star ${(gB * 100).toFixed(1)}% (within 10%: ${heldOut ? 'OK' : 'FAIL'}); planted half-size radius caught (${planted ? 'OK' : 'FAIL'})`
+    : 'self-check FAIL — data/star-radii.json did not load: ' + radiiErr);
 }
 // Turn the view to the Sun, wherever you are: the camera swings round what it is looking at (the ship,
 // the station, a body) until the Sun is ahead. On board a fast ship that is where the crew SEES it.

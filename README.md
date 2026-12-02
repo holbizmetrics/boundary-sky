@@ -88,7 +88,13 @@ its state and enforces its rules, with a browser-free test that loads the SERVED
 bug reaches it): `orbit.js` (Kepler), `ship.js` (drives, relativity), `near-stars.js` (the nearest
 stars), `station.js` (the station's placement rules, position and period), `sun-star.js` (the Sun seen
 from far away: its point, and its magnitude from there), `host-stars.js` (a star you have travelled to,
-drawn as a sun), `cepheid.js` (the Cepheid light curve; pure functions).
+drawn as a sun, with its true-size disc), `cepheid.js` (the Cepheid light curve; pure functions),
+`sky-geometry.js` (RA/Dec into the scene, and the distance-ladder scale; pure functions).
+
+Star radii (`data/star-radii.json`, built by `tools/build-star-radii.py`): Gaia DR3 FLAME radii for 147
+of the 315 Gaia stars (modelled from brightness and distance, not measured discs), and interferometric
+radii from papers for Sirius A, Procyon A, Fomalhaut, α Cen A and B. The page's self-check holds
+Gaia's modelled radius against a measured one where both exist: Proxima +5.3%, Barnard's star +0.6%.
 
 ## The ship
 
