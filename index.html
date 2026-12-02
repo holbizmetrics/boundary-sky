@@ -8,7 +8,7 @@
   html, body { margin: 0; height: 100%; background: #000; overflow: hidden;
                font-family: system-ui, sans-serif; }
   #hud {
-    position: fixed; top: 10px; left: 10px; max-width: 340px; max-height: 82vh;
+    position: fixed; top: 10px; left: 10px; max-width: 340px; max-height: 82vh; max-height: 82dvh;   /* refined per frame: hudFit() */
     overflow-y: auto;
     background: rgba(10, 14, 22, 0.82); color: #cfd8e3;
     border: 1px solid #2a3a52; border-radius: 8px;
@@ -1977,6 +1977,28 @@ function modeFrame() {
   const clockH = document.getElementById('clock').offsetHeight, hint = document.getElementById('scale-hint');
   const b = clockH + 16 + (hint.hidden ? 0 : hint.offsetHeight + 6);
   if (modeBadge.style.bottom !== b + 'px') modeBadge.style.bottom = b + 'px';
+  hudFit();
+}
+// The panel must END ABOVE the bars at the bottom (the status line, the hint, the view badge where it
+// overlaps the panel), so that its last section can be scrolled into view and nothing covers it. A fixed
+// 82vh did not do that on a phone: there the status line wraps to four lines, and 'vh' counts the space
+// under the browser's own toolbars, so the station and ship sections could not be reached at all
+// (operator, S10 in Brave, 2026-12-02).
+function hudFit() {
+  const hud = document.getElementById('hud');
+  if (hud.classList.contains('collapsed')) { if (hud.style.maxHeight) hud.style.maxHeight = ''; return; }
+  const hr = hud.getBoundingClientRect();
+  let floor = window.innerHeight - 10;
+  for (const id of ['clock', 'scale-hint', 'mode-badge']) {
+    const el = document.getElementById(id);
+    if (!el || el.hidden || getComputedStyle(el).display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.height && r.left < hr.right && r.right > hr.left) floor = Math.min(floor, r.top - 8);   // only bars under the panel
+  }
+  // max-height counts the content only: take the panel's own padding and border off, or it overhangs by them
+  const cs = getComputedStyle(hud), frame = ['paddingTop', 'paddingBottom', 'borderTopWidth', 'borderBottomWidth'].reduce((a, k) => a + parseFloat(cs[k]), 0);
+  const want = Math.max(120, Math.floor(floor - hr.top - frame)) + 'px';
+  if (hud.style.maxHeight !== want) hud.style.maxHeight = want;
 }
 function timebarFrame() {
   const btn = document.getElementById('play-pause'), inp = document.getElementById('sky-date');

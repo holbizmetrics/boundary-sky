@@ -4,6 +4,10 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: "phone: the panel's height limit ignores its own padding (overhangs the badge)", caughtBy: 't-phonepanel.mjs',
+    edits: { 'index.html': sub("const want = Math.max(120, Math.floor(floor - hr.top - frame)) + 'px';", "const want = Math.max(120, Math.floor(floor - hr.top)) + 'px';") } },
+  { name: 'phone: the panel no longer ends above the bottom bars (hudFit not called)', caughtBy: 't-phonepanel.mjs',
+    edits: { 'index.html': sub("  if (modeBadge.style.bottom !== b + 'px') modeBadge.style.bottom = b + 'px';\n  hudFit();", "  if (modeBadge.style.bottom !== b + 'px') modeBadge.style.bottom = b + 'px';") } },
   { name: "an arriving star's disc drawn at twice its true angle", caughtBy: 't-hoststar.mjs',
     edits: { 'host-stars.js': sub('disc.scale.setScalar(s * Math.tan(deg * Math.PI / 360));', 'disc.scale.setScalar(s * Math.tan(deg * Math.PI / 180));') } },
   { name: 'angular diameter computed as the half-angle', caughtBy: 't-hoststar.mjs',
