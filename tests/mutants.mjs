@@ -4,6 +4,18 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'a long label never wraps (runs off a phone screen)', caughtBy: 't-labelfit.mjs',
+    edits: { 'index.html': sub("e.style.maxWidth = room + 'px'; e.style.whiteSpace = 'normal';", "e.style.maxWidth = ''; e.style.whiteSpace = 'nowrap';") } },
+  { name: "a sun's name is crowded out by the ship's instead of moving a row", caughtBy: 't-labelfit.mjs',
+    edits: { 'index.html': sub('for (const yy of nudge ? [y, y + 16, y - 16] : [y])', 'for (const yy of [y])') } },
+  { name: "the nearest stars' names stay on with the stars switched off", caughtBy: 't-labelfit.mjs',
+    edits: { 'index.html': sub("  if (nearSky && nearSky.visible) {\n    hostStars.shown.forEach", "  {\n    hostStars.shown.forEach") } },
+  { name: "the ship's status keeps the rate it was launched with", caughtBy: 't-remember.mjs',
+    edits: { 'index.html': sub('onRateChange.push(shipRateChanged);', '') } },
+  { name: 'the trip is never restored after a reload', caughtBy: 't-remember.mjs',
+    edits: { 'index.html': sub('const tripRestore = restoreTrip();', "const tripRestore = 'nothing saved';") } },
+  { name: 'a saved trip of any age is restored', caughtBy: 't-remember.mjs',
+    edits: { 'index.html': sub("if (!(Date.now() - st.savedAt < TRIP_MAX_AGE_MS)) return 'too old';", '') } },
   { name: "phone: the panel's height limit ignores its own padding (overhangs the badge)", caughtBy: 't-phonepanel.mjs',
     edits: { 'index.html': sub("const want = Math.max(120, Math.floor(floor - hr.top - frame)) + 'px';", "const want = Math.max(120, Math.floor(floor - hr.top)) + 'px';") } },
   { name: 'phone: the panel no longer ends above the bottom bars (hudFit not called)', caughtBy: 't-phonepanel.mjs',

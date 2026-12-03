@@ -31,7 +31,7 @@
                 border-radius: 4px; padding: 2px 4px; margin-left: 6px; }
   /* body labels: HTML overlay, positioned each frame from the 3D positions */
   #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  #labels .lbl { position: absolute; transform: translate(-5px, -50%); white-space: nowrap;
+  #labels .lbl { position: absolute; transform: translate(-5px, -50%); white-space: nowrap;   /* wraps when too long: fitLabel() */
                  font-size: 11px; color: #cfd8e3; text-shadow: 0 0 3px #000, 0 0 3px #000; }
   #labels .lbl::before { content: ''; display: inline-block; width: 6px; height: 6px;
                  border: 1px solid #8fa1b8; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
@@ -337,6 +337,7 @@ const u = km => km / KM_PER_UNIT;
 // you can watch instead of a claim you must take on trust. The RATE is honest —
 // nothing is exaggerated, time is just spent faster.
 let SIM_DAYS_PER_SECOND = 1;
+const onRateChange = [];   // things later in the page that must hear of a new time rate (they register once they exist)
 
 const bodies = await (await fetch('data/bodies.json')).json();
 // version. THIS page's own version is written INTO it by the deploy (the BUILD line below, replaced
@@ -951,8 +952,10 @@ function updateLabels() {
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
     if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; continue; }
     if (covered(x, y)) { why[key] = 'under the panel'; continue; }
-    if (placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - y) < 13)) { why[key] = 'crowded out'; continue; }
-    placed.push([x, y]); why[key] = 'shown';
+    const isHost = sys[key].star && hostStars.shown.some(h => h.id === 'star:' + key);
+    const ly = freeSpot(x, y, isHost);
+    if (ly === null) { why[key] = 'crowded out'; continue; }
+    why[key] = 'shown';
     let e = labelEls[key];
     if (!e) {
       const d = sys[key].data, conj = d.provenance && d.provenance.tier === 'conjectured';
@@ -963,30 +966,63 @@ function updateLabels() {
     }
     if (key === 'sun') e.textContent = sunStar.labelText();     // far out: how bright the Sun is from here
     else if (sys[key].star) { const h = hostStars.shown.find(x => x.id === 'star:' + key); e.textContent = h ? h.label : sys[key].data.name; }   // arrived: it is a sun
-    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
+    fitLabel(e, x, ly);
   }
   // the named nearest stars (after the bodies: a star name never crowds out a planet's)
-  if (nearSky && nearSky.visible)
-    hostStars.shown.forEach((h, i) => { if (!h.id.startsWith('star:')) placeExtra('__host' + i, h.point, h.label, 'lbl near'); });   // a sun's name before the dots'
+  // (braces since 2026-12-03: without them the 'if' guarded the first line only, and the star names stayed
+  //  on screen with the nearest stars switched off -- introduced 2026-12-02 when the suns' line went in)
+  if (nearSky && nearSky.visible) {
+    hostStars.shown.forEach((h, i) => { if (!h.id.startsWith('star:')) placeExtra('__host' + i, h.point, h.label, 'lbl near', true); });   // a sun's name before the dots'
     for (const st of nearNamed) placeExtra('__ns' + st.id, { visible: true, getWorldPosition: v => v.copy(st.pos) }, st.label, 'lbl near');
+  }
   if (moonsMode.value === 'all' && !followCraft && !(station.deployed && station.view !== 'body'))
     for (const m of smallMoons) if (m.planet === focusKey) placeExtra('__sm' + m.id, { visible: smallCloud.visible, getWorldPosition: v => v.copy(m.pos) }, m.name.replace(/_/g, ' '), 'lbl small');
   for (let i = 0; i < flyMarks.length; i++) placeExtra('__fly' + i, flyMarks[i].mesh, flyMarks[i].text, 'lbl fly');
   window.boundarySkyLabels = why;
-  function placeExtra(key, obj, text, cls) {
+  function placeExtra(key, obj, text, cls, nudge = false) {
     if (!obj.visible) { why[key] = 'switched off'; return; }
     obj.getWorldPosition(_v); _v.project(camera);
     if (_v.z > 1 || _v.z < -1) { why[key] = 'behind camera'; return; }
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
     if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; return; }
     if (covered(x, y)) { why[key] = 'under the panel'; return; }
-    if (placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - y) < 13)) { why[key] = 'crowded out'; return; }
-    placed.push([x, y]); why[key] = 'shown';
+    const ly = freeSpot(x, y, nudge);
+    if (ly === null) { why[key] = 'crowded out'; return; }
+    why[key] = 'shown';
     let e = labelEls[key];
     if (!e) { e = labelEls[key] = document.createElement('div'); e.className = cls; labelLayer.appendChild(e); }
     if (e.textContent !== text) e.textContent = text;
-    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
+    fitLabel(e, x, ly);
   }   // for tests: why each wanted label is or is not shown
+  // Where a label may go: its own row, or -- for a star that is a sun (nudge) -- one row below or above,
+  // because the thing you came to see must not vanish behind the ship's or station's name (2026-12-03: looking
+  // back at the Sun from alpha Cen A, the star's name was crowded out by the ship's, which sits in front of it).
+  function freeSpot(x, y, nudge) {
+    const free = yy => !placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - yy) < 13) && yy >= 0 && yy <= H && !covered(x, yy);
+    for (const yy of nudge ? [y, y + 16, y - 16] : [y]) if (free(yy)) return yy;
+    return null;
+  }
+  // Show a label at (x, y), wrapping it inside the screen when it is too long for one line (a phone is
+  // 360 px wide; a sun's label is about 640: operator's S10, 2026-12-03), and reserve every row it covers so
+  // later labels do not land on its second or third line.
+  // A wrapped label hangs DOWN from its point (first line on the point, the rest below), and only where
+  // those rows are free; otherwise it stays on one line and is cut at the edge rather than drawn over
+  // another name (2026-12-03: centred on its point, its top line ran into the ship's name just above).
+  function fitLabel(e, x, y) {
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
+    const room = Math.max(120, W - x - 12);
+    e.style.maxWidth = ''; e.style.whiteSpace = 'nowrap'; e.style.transform = '';
+    let rows = 1;
+    if (e.scrollWidth > room) {
+      e.style.maxWidth = room + 'px'; e.style.whiteSpace = 'normal';
+      rows = Math.max(1, Math.round(e.offsetHeight / 13));
+      const clash = j => placed.some(p => p[0] > x - 60 && p[0] < x + room && Math.abs(p[1] - (y + j * 13)) < 13) || y + j * 13 > H || covered(x, y + j * 13);
+      let ok = true; for (let j = 1; j < rows; j++) if (clash(j)) { ok = false; break; }
+      if (ok) e.style.transform = 'translate(-5px, -6.5px)';               // first line on the point, the rest below
+      else { e.style.maxWidth = ''; e.style.whiteSpace = 'nowrap'; rows = 1; }
+    }
+    for (let j = 0; j < rows; j++) placed.push([x, y + j * 13]);
+  }
 }
 
 // ---- decidable self-check for the SUB-PIXEL MARKER (rung 9) -------------
@@ -1019,6 +1055,7 @@ function updateLabels() {
 
 document.getElementById('rate-select').addEventListener('change', e => {
   SIM_DAYS_PER_SECOND = parseFloat(e.target.value);
+  for (const f of onRateChange) f();   // e.g. the ship's status must not keep an old rate
 });
 
 // ---- decidable self-check for PRECESSION (rung 9) -----------------------
@@ -1207,12 +1244,28 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   let i = 0; for (let k = 0; k < vals.length; k++) if (ic.days / vals[k] >= 10) i = k;
   if (rs.selectedIndex !== i) { rs.selectedIndex = i; rs.dispatchEvent(new Event('change')); }
   const secs = ic.days / vals[i];
-  ship.rateNote = `Time rate set to "${rs.options[i].textContent}": the trip lasts ${secs < 60 ? secs.toFixed(1) + ' s' : (secs / 60).toFixed(1) + ' min'} to watch.`;
+  ship.rateNote = `Time rate set to "${rs.options[i].textContent}": the trip lasts ${watchText(secs)} to watch.`;
   let opt = focusSel.querySelector('option[value="craft:ship"]');
   if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
   focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
-  shStatus.textContent = shipPlanText(drv, ship.plan, target.name) + (target.star ? ' The ship stops 1 AU short of the star.' : '') + ' ' + ship.rateNote;
+  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? ' The ship stops 1 AU short of the star.' : '');
+  shStatus.textContent = ship.planText + ' ' + ship.rateNote;
 });
+const watchText = secs => secs < 60 ? secs.toFixed(1) + ' s' : secs < 3600 ? (secs / 60).toFixed(1) + ' min' : (secs / 3600).toFixed(1) + ' h';
+// The launch sentence names the rate it chose ("Time rate set to 1 s = 1 month"). When you change the rate
+// afterwards, that sentence would go on claiming it (operator, 2026-12-02: real time chosen, the panel still
+// said 1 month). So it is rewritten for the rate now in force -- only while the status still shows the plan,
+// so a refusal or a 'look at the Sun' reply is never overwritten.
+function shipRateChanged() {
+  const at = ship.flying && ship.planText ? shStatus.textContent.indexOf(ship.planText) : -1;
+  if (at < 0) return;                    // a refusal or another reply is showing: leave it
+  const rs = document.getElementById('rate-select'), rate = parseFloat(rs.value), left = ship.t0 + ship.days - simDays;
+  ship.rateNote = left <= 0 ? `Time rate now "${rs.selectedOptions[0].textContent}"; the ship has arrived.`
+    : left >= ship.days ? `Time rate now "${rs.selectedOptions[0].textContent}": the trip lasts ${watchText(ship.days / rate)} to watch.`
+    : `Time rate now "${rs.selectedOptions[0].textContent}": the rest of the trip lasts ${watchText(left / rate)} to watch.`;
+  shStatus.textContent = shStatus.textContent.slice(0, at) + ship.planText + ' ' + ship.rateNote;   // keeps a 'Restored …' lead-in
+}
+onRateChange.push(shipRateChanged);
 document.getElementById('sh-stop').addEventListener('click', () => {
   ship.flying = false; shipMarker.visible = shipPath.visible = false; ship.view = 'outside'; applyShipView();
   const opt = focusSel.querySelector('option[value="craft:ship"]');
@@ -1955,6 +2008,51 @@ const SKY_START = simDays;   // where the sky opened (for tests: the welcome let
   }
   window.boundarySkySetDate = iso => { const ms = Date.parse(iso); simDays = ms / 864e5 + UNIX_EPOCH_JD - J2000_JD; };   // for tests
 }
+// ---- the trip survives a reload (operator, 2026-12-03) --------------------------------------------------
+// Android reloads a tab it has put to sleep, and everything set up -- destination, drive, date -- was gone,
+// several times in one test. While a ship is flying, the trip (and the date, rate and pause it is watched
+// at) is saved in this browser every 2 s and when the page is hidden; on the next load it is flown again
+// from the same launch date and the date is put back. Kept for 24 hours. Not saved: the station (a trip from
+// the station is not restored, and says so), camera angle, panels. '?fresh' in the address skips it.
+const TRIP_KEY = 'boundary-sky.trip.v1', TRIP_MAX_AGE_MS = 24 * 3600 * 1000;
+function saveTrip() {
+  try {
+    if (!ship.flying) { localStorage.removeItem(TRIP_KEY); return; }
+    localStorage.setItem(TRIP_KEY, JSON.stringify({ v: 1, savedAt: Date.now(), simDays, paused: userPaused,
+      rateIdx: document.getElementById('rate-select').selectedIndex,
+      ship: { from: shFrom.value, to: shTo.value, drive: shDrive.value, mass: shMass.value, t0: ship.t0, view: ship.view } }));
+  } catch (e) { /* storage blocked or full: the trip is simply not remembered */ }
+}
+setInterval(saveTrip, 2000);
+addEventListener('pagehide', saveTrip);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveTrip(); });
+// returns what happened, for the test hook: 'restored', or why not
+function restoreTrip() {
+  if (new URLSearchParams(location.search).has('fresh')) return 'skipped: ?fresh';
+  let raw = null; try { raw = localStorage.getItem(TRIP_KEY); } catch (e) { return 'no storage'; }
+  if (!raw) return 'nothing saved';
+  let st; try { st = JSON.parse(raw); } catch (e) { return 'unreadable'; }
+  if (!st || st.v !== 1 || !st.ship || typeof st.simDays !== 'number' || typeof st.ship.t0 !== 'number') return 'unreadable';
+  if (!(Date.now() - st.savedAt < TRIP_MAX_AGE_MS)) return 'too old';
+  if (st.ship.from === 'station') { shStatus.textContent = 'The trip from before the reload started at the station, which is not remembered: not restored.'; return 'from the station'; }
+  const has = (sel, v) => [...sel.options].some(o => o.value === v);
+  if (!has(shFrom, st.ship.from) || !has(shTo, st.ship.to) || !has(shDrive, st.ship.drive)) return 'unknown destination or drive';
+  shFrom.value = st.ship.from; shTo.value = st.ship.to; shDrive.value = st.ship.drive; shDrive.dispatchEvent(new Event('change'));
+  shMass.value = st.ship.mass;
+  simDays = st.ship.t0;
+  document.getElementById('sh-launch').click();                 // the same trip, from the same launch date
+  if (!ship.flying) { simDays = jdNow() - J2000_JD; return 'launch refused'; }
+  simDays = st.simDays;
+  const rs = document.getElementById('rate-select');
+  if (st.rateIdx >= 0 && st.rateIdx < rs.options.length) { rs.selectedIndex = st.rateIdx; rs.dispatchEvent(new Event('change')); }
+  userPaused = !!st.paused;
+  if (st.ship.view === 'board' && ship.view !== 'board') document.getElementById('sh-view').click();
+  shStatus.textContent = `Restored after the page reloaded (saved ${new Date(st.savedAt).toLocaleTimeString()}). ` + shStatus.textContent;
+  return 'restored';
+}
+const tripRestore = restoreTrip();
+window.boundarySkyTripRestore = () => tripRestore;   // for tests
+window.boundarySkyDays = () => simDays;              // for tests: the sky clock, in days since J2000
 // ---- which view you are in (operator, 2026-12-01): always visible, bottom right -------------------------
 // One plain line, computed from the same state the camera uses; stacked above the bottom line and the
 // true-scale hint so it never covers them.
