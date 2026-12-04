@@ -4,6 +4,14 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: "Planet Nine's cue ignored (back to a bare 'conjectured')", caughtBy: 't-review.mjs',
+    edits: { 'index.html': sub("(conj ? ` (${d.cue || 'conjectured'})` : '')", "(conj ? ' (conjectured)' : '')") } },
+  { name: "the on-screen PASS no longer says it is orbit math", caughtBy: 't-review.mjs',
+    edits: { 'index.html': sub("msg: `orbit math ${allPass ? 'PASS' : 'FAIL'}", "msg: `self-check ${allPass ? 'PASS' : 'FAIL'}") } },
+  { name: 'graphics library blocked: the fallback box never appears', caughtBy: 't-review.mjs',
+    edits: { 'index.html': sub("  box.hidden = false;\n};", "};") } },
+  { name: 'the sky never reports that it started (the fallback would cover a working sky)', caughtBy: 't-review.mjs',
+    edits: { 'index.html': sub("window.__bsStarted = true; document.getElementById('nogl').hidden = true;", "void 0;") } },
   { name: 'a long label never wraps (runs off a phone screen)', caughtBy: 't-labelfit.mjs',
     edits: { 'index.html': sub("e.style.maxWidth = room + 'px'; e.style.whiteSpace = 'normal';", "e.style.maxWidth = ''; e.style.whiteSpace = 'nowrap';") } },
   { name: "a sun's name is crowded out by the ship's instead of moving a row", caughtBy: 't-labelfit.mjs',

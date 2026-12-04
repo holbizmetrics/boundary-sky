@@ -628,6 +628,7 @@
   },
   "planet_nine": {
     "name": "Planet Nine",
+    "cue": "hypothetical · representative 2021 fit",
     "radius_km": 16600,
     "color": "#8f6fc9",
     "orbit": {
