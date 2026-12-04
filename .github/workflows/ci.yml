@@ -15,7 +15,9 @@ concurrency:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # 30 was cut too fine (2026-12-04): installing the browser took 9 min, and the planted-bug step reruns a test
+    # file for each of 88 planted bugs. One run on the same code passed in 27 min; the other was cancelled at 30.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

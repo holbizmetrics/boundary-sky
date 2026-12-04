@@ -61,6 +61,11 @@
   #timebar button { min-width: 40px; min-height: 36px; font-size: 16px; background: #16202e; color: #e8eef6;
              border: 1px solid #2a3a52; border-radius: 6px; cursor: pointer; }
   #timebar input { background: #16202e; color: #e8eef6; border: 1px solid #2a3a52; border-radius: 6px; padding: 4px; font-size: 13px; max-width: 140px; }
+  #nogl { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 40; max-width: 420px; width: calc(100% - 40px);
+          background: #0e1522; color: #cfd8e3; border: 1px solid #2a3a52; border-radius: 10px; padding: 14px 18px; font-size: 14px; line-height: 1.5; }
+  #nogl[hidden] { display: none; }
+  #nogl h2 { font-size: 16px; margin: 0 0 8px; color: #e8eef6; }
+  #nogl a { color: #9fc1e8; }
   #welcome { position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
              background: rgba(3, 6, 12, 0.62); padding: 16px; }
   #welcome[hidden] { display: none; }
@@ -306,13 +311,36 @@
   </div>
 </div>
 
+<div id="nogl" hidden>
+  <h2>The 3D sky could not start</h2>
+  <p id="nogl-why">It needs the graphics library three.js, which comes from cdn.jsdelivr.net and did not load here:
+    the network may block it, or you may be offline.</p>
+  <p>Two experiments work without it:</p>
+  <p><a href="borisov.html">2I/Borisov: pick the prediction you trust, then see where it really was</a><br>
+     <a href="moon.html">The Moon: how long does a perfect ellipse stay right?</a></p>
+  <p class="note">Reload to try the sky again. <a href="help.html">Help</a></p>
+</div>
+<script>
+// Fallback when the graphics library cannot load (stakeholder review, 27 Nov 2026: with the CDN blocked,
+// the page sat there half-built, the camera list empty and the provenance saying "loading" for ever).
+// A plain script, not a module, so it runs even when the module never can. The module says it started
+// (window.__bsStarted); if it reports an error first, or has not started after 15 s, this box appears.
+// If the sky starts later after all, the box goes away again.
+window.__bsFallback = function (why) {
+  if (window.__bsStarted) return;
+  var box = document.getElementById('nogl');
+  if (why) document.getElementById('nogl-why').textContent = why;
+  box.hidden = false;
+};
+setTimeout(function () { if (!window.__bsStarted) window.__bsFallback(); }, 15000);
+</script>
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
     "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
 } }
 </script>
-<script type="module">
+<script type="module" onerror="window.__bsFallback()">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
@@ -596,7 +624,9 @@ for (const [key, s] of Object.entries(sys)) {
 console.table(checkRows);
 const selfCheck = {
   pass: allPass,
-  msg: `self-check ${allPass ? 'PASS' : 'FAIL'} (${checkRows.length} orbits · ` +
+  // 'orbit math', not 'self-check': it checks numbers of the drawn orbits (stakeholder review, 27 Nov 2026),
+  // not a detection and not a position on today's date
+  msg: `orbit math ${allPass ? 'PASS' : 'FAIL'} (${checkRows.length} orbits · ` +
        `worst extreme Δ ${worstExtreme.toExponential(1)} km · worst resid ${worstResid.toExponential(1)} rad · full table in console)`
 };
 console.log('[boundary-sky rung 4]', selfCheck.msg);
@@ -961,7 +991,9 @@ function updateLabels() {
       const d = sys[key].data, conj = d.provenance && d.provenance.tier === 'conjectured';
       e = labelEls[key] = document.createElement('div');
       e.className = 'lbl' + (sys[key].star ? ' star' : '') + (conj ? ' conj' : '');
-      e.textContent = d.name + (conj ? ' (conjectured)' : '');
+      // a conjecture says so AT the object, in words a screenshot keeps (stakeholder review, 27 Nov 2026):
+      // its own short cue when the data has one ('hypothetical · representative 2021 fit'), else 'conjectured'
+      e.textContent = d.name + (conj ? ` (${d.cue || 'conjectured'})` : '');
       labelLayer.appendChild(e);
     }
     if (key === 'sun') e.textContent = sunStar.labelText();     // far out: how bright the Sun is from here
@@ -2113,6 +2145,7 @@ function timebarFrame() {
   if (document.activeElement !== inp) { const t = new Date(msOf(simDays)); if (!isNaN(t)) { const v = t.toISOString().slice(0, 10); if (inp.value !== v) inp.value = v; } }
 }
 
+window.__bsStarted = true; document.getElementById('nogl').hidden = true;   // the sky started: no fallback
 renderer.setAnimationLoop(() => {
   const dt = clock.getDelta();                         // always consumed: no jump on resume
   if (!timePaused && !userPaused) simDays += dt * SIM_DAYS_PER_SECOND; // tour card or Space pauses
