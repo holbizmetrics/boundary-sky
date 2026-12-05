@@ -29,6 +29,37 @@ export default async ({ browser, base }) => {
     out.push(check("phone: the ship's label fits too", !!ship && ship.right <= W + 0.5, JSON.stringify(ship)));
     const over = L.filter((a, i) => L.some((b, j) => j > i && a.left < b.right && b.left < a.right && a.top < b.top + b.h - 1 && b.top < a.top + a.h - 1));
     out.push(check('phone: no two shown labels overlap, wrapped ones included', over.length === 0, JSON.stringify(over.map(o => o.t.slice(0, 30)))));
+    // the layout rules themselves (label-layout.js), with the page's real label styles, at exact points
+    const r = await page.evaluate(async () => {
+      const { LabelLayout } = await import('./label-layout.js');
+      const layer = document.getElementById('labels'), mk = t => { const e = document.createElement('div'); e.className = 'lbl conj'; e.textContent = t; layer.appendChild(e); return e; };
+      const box = e => { const b = e.getBoundingClientRect(); return { l: Math.round(b.left), r: Math.round(b.right), t: Math.round(b.top), b: Math.round(b.bottom), flip: e.classList.contains('flip') }; };
+      const P9 = 'Planet Nine (hypothetical · representative 2021 fit)', out = {};   // about 273 px at 11 px
+      const SUN = "Rigel Kentaurus (α Cen A): magnitude -27.2 from here, 1.5 times the Sun's light on Earth, disc 0.65° (the Sun from Earth: 0.53°)";
+      let L = new LabelLayout(360, 740);
+      const a = mk(P9); out.edge = [L.fit(a, 340, 300), box(a)];                 // 20 px from the right edge (the operator's screenshot)
+      const b = mk('Mars'); out.short = [L.fit(b, 100, 500), box(b)];            // short: stays on one line to the right
+      L = new LabelLayout(360, 740);
+      const c = mk(P9); out.leftside = [L.fit(c, 150, 300), box(c)];             // 198 px to its right, 138 to its left: wraps to the right
+      L = new LabelLayout(360, 740);
+      const f = mk(SUN); out.leftlong = [L.fit(f, 330, 300), box(f)];            // ~640 px with 318 px on the left: about 3 rows, not a column
+      f.remove();
+      L = new LabelLayout(360, 740);
+      L.reserve(250, 313); L.reserve(250, 326);                                  // the rows below, on the left side, are taken
+      const d = mk(SUN); out.blocked = [L.fit(d, 340, 300), box(d)];             // ~640 px: on the left it would need 2 rows
+      for (const e of [a, b, c, d]) e.remove();
+      return out;
+    });
+    out.push(check('a long name whose point is 20 px from the right edge goes to the LEFT of the point, whole and inside the screen',
+      r.edge[0] === 'left' && r.edge[1].flip && r.edge[1].l >= 0 && r.edge[1].r <= 360 + 0.5 && r.edge[1].r >= 340, JSON.stringify(r.edge)));
+    out.push(check('a long name on the left uses the room there (about 3 rows), ends at its point, and stays inside the screen -- not a column of single words',
+      r.leftlong[0] === 'left' && r.leftlong[1].flip && r.leftlong[1].b - r.leftlong[1].t <= 3 * 13 + 4 && r.leftlong[1].r - r.leftlong[1].l > 200 &&
+      r.leftlong[1].l >= 0 && Math.abs(r.leftlong[1].r - 335) <= 2, JSON.stringify(r.leftlong)));
+    out.push(check('with more room to its right than to its left, the same name wraps to the right of its point, inside the screen; a short name just stays',
+      r.leftside[0] === 'wrap' && !r.leftside[1].flip && r.leftside[1].l >= 140 && r.leftside[1].r <= 360 + 0.5 && r.leftside[1].b - r.leftside[1].t > 20 && r.short[0] === 'right',
+      JSON.stringify({ leftside: r.leftside, short: r.short })));
+    out.push(check('a name needing two rows on the left, where the second is taken, is not drawn over it: it stays on one line, cut at the edge',
+      r.blocked[0] === 'cut' && !r.blocked[1].flip, JSON.stringify(r.blocked)));
     out.push(check('phone: 0 page errors', errors.length === 0, errors.join(' | ')));
     await ctx.close();
   }

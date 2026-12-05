@@ -31,8 +31,12 @@
                 border-radius: 4px; padding: 2px 4px; margin-left: 6px; }
   /* body labels: HTML overlay, positioned each frame from the 3D positions */
   #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
-  #labels .lbl { position: absolute; transform: translate(-5px, -50%); white-space: nowrap;   /* wraps when too long: fitLabel() */
+  #labels .lbl { position: absolute; transform: translate(-5px, -50%); white-space: nowrap;   /* wraps or goes left when too long: label-layout.js */
                  font-size: 11px; color: #cfd8e3; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+  #labels .lbl.flip { display: flex; align-items: flex-start; text-align: right; }        /* name on the LEFT of its point */
+  #labels .lbl.flip::before { display: none; }
+  #labels .lbl.flip::after { content: ''; flex: none; width: 6px; height: 6px; margin: 3px 0 0 4px;
+                 border: 1px solid #8fa1b8; border-radius: 50%; }
   #labels .lbl::before { content: ''; display: inline-block; width: 6px; height: 6px;
                  border: 1px solid #8fa1b8; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
   #labels .lbl.star { color: #f0c8b8; }
@@ -348,6 +352,7 @@ import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './s
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
 import { HostStars } from './host-stars.js';
+import { LabelLayout } from './label-layout.js';
 import { pulsationMag, magBrightness, CEPHEID_RISE_FRAC } from './cepheid.js';
 import { starDir, ladderRadius, LADDER_MARKER_UNITS } from './sky-geometry.js';
 import { Station } from './station.js';
@@ -955,7 +960,7 @@ function updateLabels() {
   labelLayer.style.display = on ? '' : 'none';
   if (!on) return;
   const keys = Object.keys(sys).filter(labelWanted).sort((a, b) => LABEL_PRIORITY(a) - LABEL_PRIORITY(b));
-  const placed = [], W = innerWidth, H = innerHeight, why = {};
+  const W = innerWidth, H = innerHeight, why = {};
   // A name whose anchor sits under the panel or the time bar would be printed on top of their text
   // (seen riding with Saturn, 2026-11-30): it is skipped, and says why. The label is drawn from its
   // anchor rightward, so the test is the anchor point plus a few px of the label's height.
@@ -963,6 +968,7 @@ function updateLabels() {
     .filter(el => el && !el.hidden && getComputedStyle(el).display !== 'none').map(el => el.getBoundingClientRect());
   const covered = (x, y) => covers.some(r => x >= r.left - 6 && x <= r.right && y >= r.top - 8 && y <= r.bottom + 8);
   for (const key of Object.keys(labelEls)) labelEls[key].style.display = 'none';
+  const layout = new LabelLayout(W, H, covered);
   if (station.deployed && stMesh.visible) {                    // the station's label goes first
     stMesh.getWorldPosition(_v); _v.project(camera);
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
@@ -970,7 +976,7 @@ function updateLabels() {
       let e = labelEls.__station;
       if (!e) { e = labelEls.__station = document.createElement('div'); e.className = 'lbl st';
         e.textContent = 'Station (viewpoint)'; labelLayer.appendChild(e); }
-      e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = ''; placed.push([x, y]); why.__station = 'shown';
+      e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = ''; layout.reserve(x, y); why.__station = 'shown';
     }
   }
   // measured spacecraft before the bodies' loop: a conjectured planet must not crowd out a tracked probe
@@ -983,7 +989,7 @@ function updateLabels() {
     if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; continue; }
     if (covered(x, y)) { why[key] = 'under the panel'; continue; }
     const isHost = sys[key].star && hostStars.shown.some(h => h.id === 'star:' + key);
-    const ly = freeSpot(x, y, isHost);
+    const ly = layout.freeSpot(x, y, isHost);
     if (ly === null) { why[key] = 'crowded out'; continue; }
     why[key] = 'shown';
     let e = labelEls[key];
@@ -998,7 +1004,7 @@ function updateLabels() {
     }
     if (key === 'sun') e.textContent = sunStar.labelText();     // far out: how bright the Sun is from here
     else if (sys[key].star) { const h = hostStars.shown.find(x => x.id === 'star:' + key); e.textContent = h ? h.label : sys[key].data.name; }   // arrived: it is a sun
-    fitLabel(e, x, ly);
+    layout.fit(e, x, ly);
   }
   // the named nearest stars (after the bodies: a star name never crowds out a planet's)
   // (braces since 2026-12-03: without them the 'if' guarded the first line only, and the star names stayed
@@ -1018,43 +1024,15 @@ function updateLabels() {
     const x = (_v.x + 1) / 2 * W, y = (1 - _v.y) / 2 * H;
     if (x < 0 || x > W || y < 0 || y > H) { why[key] = 'off screen'; return; }
     if (covered(x, y)) { why[key] = 'under the panel'; return; }
-    const ly = freeSpot(x, y, nudge);
+    const ly = layout.freeSpot(x, y, nudge);
     if (ly === null) { why[key] = 'crowded out'; return; }
     why[key] = 'shown';
     let e = labelEls[key];
     if (!e) { e = labelEls[key] = document.createElement('div'); e.className = cls; labelLayer.appendChild(e); }
     if (e.textContent !== text) e.textContent = text;
-    fitLabel(e, x, ly);
+    layout.fit(e, x, ly);
   }   // for tests: why each wanted label is or is not shown
-  // Where a label may go: its own row, or -- for a star that is a sun (nudge) -- one row below or above,
-  // because the thing you came to see must not vanish behind the ship's or station's name (2026-12-03: looking
-  // back at the Sun from alpha Cen A, the star's name was crowded out by the ship's, which sits in front of it).
-  function freeSpot(x, y, nudge) {
-    const free = yy => !placed.some(p => Math.abs(p[0] - x) < 60 && Math.abs(p[1] - yy) < 13) && yy >= 0 && yy <= H && !covered(x, yy);
-    for (const yy of nudge ? [y, y + 16, y - 16] : [y]) if (free(yy)) return yy;
-    return null;
-  }
-  // Show a label at (x, y), wrapping it inside the screen when it is too long for one line (a phone is
-  // 360 px wide; a sun's label is about 640: operator's S10, 2026-12-03), and reserve every row it covers so
-  // later labels do not land on its second or third line.
-  // A wrapped label hangs DOWN from its point (first line on the point, the rest below), and only where
-  // those rows are free; otherwise it stays on one line and is cut at the edge rather than drawn over
-  // another name (2026-12-03: centred on its point, its top line ran into the ship's name just above).
-  function fitLabel(e, x, y) {
-    e.style.left = x + 'px'; e.style.top = y + 'px'; e.style.display = '';
-    const room = Math.max(120, W - x - 12);
-    e.style.maxWidth = ''; e.style.whiteSpace = 'nowrap'; e.style.transform = '';
-    let rows = 1;
-    if (e.scrollWidth > room) {
-      e.style.maxWidth = room + 'px'; e.style.whiteSpace = 'normal';
-      rows = Math.max(1, Math.round(e.offsetHeight / 13));
-      const clash = j => placed.some(p => p[0] > x - 60 && p[0] < x + room && Math.abs(p[1] - (y + j * 13)) < 13) || y + j * 13 > H || covered(x, y + j * 13);
-      let ok = true; for (let j = 1; j < rows; j++) if (clash(j)) { ok = false; break; }
-      if (ok) e.style.transform = 'translate(-5px, -6.5px)';               // first line on the point, the rest below
-      else { e.style.maxWidth = ''; e.style.whiteSpace = 'nowrap'; rows = 1; }
-    }
-    for (let j = 0; j < rows; j++) placed.push([x, y + j * 13]);
-  }
+  // where each name goes (its row, wrapping, the left side near the right edge): label-layout.js
 }
 
 // ---- decidable self-check for the SUB-PIXEL MARKER (rung 9) -------------
