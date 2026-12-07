@@ -122,6 +122,14 @@ export default async ({ browser, base }) => {
   await page.click('#sh-stop'); await page.waitForTimeout(500);
   L = await labels(page);
   out.push(check("back home: Proxima's label is its plain name again", L.every(t => !/^Proxima Centauri: /.test(t)) && (await page.evaluate(() => window.boundarySkyHosts())).length === 0, JSON.stringify(L)));
+  // Sirius: since one date and one distance (2026-12-07), its white-dwarf companion is a second sun at Sirius A
+  await page.click('#sh-stop'); await page.waitForTimeout(300);
+  await flyTo(page, 'Sirius A');
+  h = await page.evaluate(() => window.boundarySkyHosts());
+  const sBm = data.stars.find(s => s.name === 'Sirius B'), bAt = h.find(x => /Sirius B/.test(x.name));
+  out.push(check(`at Sirius A, Sirius B is a second sun, about ${bAt ? (bAt.dKm / AU_KM).toFixed(0) : '?'} AU away (it was 6,856 AU and no sun before the distances were made one)`,
+    h.length >= 2 && /^Sirius A/.test(h[0].name) && !!bAt && bAt.dKm / AU_KM > 7 && bAt.dKm / AU_KM < 33 &&
+    Math.abs(bAt.mag - (sBm.mag + 5 * Math.log10(bAt.dKm / (1000 / sBm.parallax_mas * PC_KM)))) < 1e-6, JSON.stringify(h.map(x => [x.name, x.mag, x.dKm / AU_KM]))));
   // control: Vega has no radius here (a fast rotator, left out on purpose): a sun, but no disc, and the label says so
   await flyTo(page, 'Vega');
   h = await page.evaluate(() => window.boundarySkyHosts());

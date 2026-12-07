@@ -39,6 +39,23 @@ export default async ({ browser, base }) => {
     out.push(check('distance ladder: 1e6 km is one decade (600 units), the floor is 0, Proxima sits at about 5162 (README)',
       Math.abs(g.ladderRadius(1e6) - 600) < 1e-9 && g.ladderRadius(1e5) === 0 && g.ladderRadius(0) === 0 && Math.abs(prox - 5162) < 1, `${g.ladderRadius(1e6)} ${prox}`));
   }
+  // one date and, for Sirius, one distance (operator ruling 2026-12-07; tools/align-near-stars.py).
+  // Read from the SERVED site, not the repo: a planted data bug lives in the served copy (both planted bugs
+  // for these checks got through when they read the repo file, 2026-12-07).
+  {
+    const data = await (await fetch(`${base}/data/near-stars.json`)).json();
+    const PCK = 3.0856775814913673e13, AUK = 149597870.7, xyz = s => vec(s.ra_deg, s.dec_deg, 1000 / s.parallax_mas * PCK);
+    const sep = (a, b) => { const p = xyz(data.stars.find(s => s.name === a)), q = xyz(data.stars.find(s => s.name === b)); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / AUK; };
+    const simbad = data.stars.filter(s => s.id.startsWith('simbad:'));
+    out.push(check(`every position is for J2016.0; the ${simbad.length} SIMBAD stars were moved there by their own measured proper motion, and keep their J2000 values`,
+      data.stars.every(s => String(s.epoch).startsWith('J2016')) && simbad.length === 11 && simbad.every(s => s.pm_mas_yr && /proper motion: \d{4}/.test(s.pm_source) && typeof s.ra_j2000_deg === 'number'),
+      JSON.stringify(simbad.filter(s => !s.pm_mas_yr).map(s => s.name))));
+    const sB = data.stars.find(s => s.name === 'Sirius B'), sA = data.stars.find(s => s.name === 'Sirius A');
+    // Sirius B's orbit (Bond et al. 2017): a = 19.8 AU, e = 0.59 -> between 8.1 and 31.5 AU from A
+    out.push(check(`Sirius A and B: one distance (A's Hipparcos ${sA.parallax_mas} mas; B keeps its own Gaia ${sB.parallax_own_mas} mas on record), ${sep('Sirius A', 'Sirius B').toFixed(1)} AU apart, inside their orbit's 8-32 AU`,
+      sB.parallax_mas === sA.parallax_mas && sB.parallax_own_mas === 374.4896 && /operator ruling 2026-12-07/.test(sB.parallax_note) && sep('Sirius A', 'Sirius B') > 8 && sep('Sirius A', 'Sirius B') < 32,
+      JSON.stringify({ sep: sep('Sirius A', 'Sirius B') })));
+  }
   const nG = data.stars.filter(s => s.source === 'Gaia DR3').length;
   out.push(check(`data: ${data.stars.length} stars (Gaia ${nG} + SIMBAD ${data.stars.length - nG}), all with parallax > 100 mas, each with its source`,
     data.stars.length > 300 && data.stars.every(s => s.parallax_mas > 100 && s.source) && ['Sirius A', 'Vega', 'Rigel Kentaurus', "Barnard's star"].every(n => data.stars.some(s => s.name === n))));

@@ -4,6 +4,10 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'Sirius B back on its own Gaia parallax (data: 6,856 AU from A)', caughtBy: 't-stars.mjs',
+    edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Sirius B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
+  { name: 'the SIMBAD stars left at J2000 (data: Sirius A 46 AU from B)', caughtBy: 't-stars.mjs',
+    edits: { 'data/near-stars.json': t => { const d = JSON.parse(t); for (const s of d.stars) if (s.ra_j2000_deg !== undefined) { s.ra_deg = s.ra_j2000_deg; s.dec_deg = s.dec_j2000_deg; s.epoch = 'J2000.0'; } return JSON.stringify(d); } } },
   { name: "Planet Nine's cue ignored (back to a bare 'conjectured')", caughtBy: 't-review.mjs',
     edits: { 'index.html': sub("(conj ? ` (${d.cue || 'conjectured'})` : '')", "(conj ? ' (conjectured)' : '')") } },
   { name: "the on-screen PASS no longer says it is orbit math", caughtBy: 't-review.mjs',
