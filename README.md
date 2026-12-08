@@ -65,14 +65,19 @@ and on the help page; a copy that was not deployed says "dev build" instead of i
 
 ## The nearest stars
 
-All 326 stars within 10 parsecs (33 light-years) with a measured parallax, in `data/near-stars.json`,
+All 325 stars within 10 parsecs (33 light-years) with a measured parallax, in `data/near-stars.json`,
 built by `tools/build-near-stars.py` (the record of both queries; re-run it to refresh).
-After building, `tools/align-near-stars.py` puts every position at one date, J2016.0 (the 11 SIMBAD stars
-moved there from J2000.0 by their measured proper motions), and gives Sirius B Sirius A's Hipparcos
-distance (operator ruling 2026-12-07; B's own Gaia value is kept on record). Before that, Sirius A and B
-were drawn 6,856 AU apart; now 19.1 AU, inside their real orbit. Known and not ruled on: most close pairs
-are still thousands of AU apart in depth, because a parallax error of 0.2 mas at 10 pc is ~4,000 AU
-along the line of sight.
+After building, `tools/align-near-stars.py` does three things. It puts every position at one date, J2016.0
+(the SIMBAD stars moved there from J2000.0 by their measured proper motions). It removes a star counted
+twice: SIMBAD's "70 Oph" was Gaia's "70 Oph A", 2.3″ away (listed in `_source.removed_duplicates`). And it
+gives every star system one distance (operator rulings 2026-12-07 for Sirius, 2026-12-08 for all): stars
+within 300″ of each other are one system (41 systems, 84 stars; about 0.03 such pairs would be expected by
+chance), and every member takes its brightest member's parallax, keeping its own in `parallax_own_mas`.
+Why: a parallax error of 0.2 mas at 10 pc is ~4,000 AU along the line of sight, so companions were drawn
+thousands of AU apart in depth: Wolf 424 A and B 30,515 AU, now 5 AU; Sirius A and B 6,856 AU, now 19.1.
+Not used: "keep apart if the parallaxes disagree", because the closest real pairs (Wolf 424, AT Mic,
+G 9-38) disagree by 8 to 11 σ. Residual: "brightest" compares Gaia G with SIMBAD V where a system mixes
+the two (only Sirius does).
 
 The stars, their drawing and self-check are the class `NearStars` in `near-stars.js`; `index.html` only wires it in.
 
@@ -80,9 +85,9 @@ The stars, their drawing and self-check are the class `NearStars` in `near-stars
   better than 10%. ESA's own archive address answered every path with the same web page on
   2026-11-30, hence the mirror.
 - **SIMBAD** (CDS), via the IDIA mirror (the main server said "currently unavailable"): the names
-  (314 of 315 Gaia stars matched; 24 have proper names) and the 11 bright stars Gaia DR3 does not
+  (314 of 315 Gaia stars matched; 24 have proper names) and 11 bright stars Gaia DR3 does not
   measure (Sirius, α Cen A and B, Vega, Procyon, Altair, Fomalhaut, …), each with its own parallax and
-  bibcode.
+  bibcode. One of them, "70 Oph", turned out to be Gaia's "70 Oph A" counted twice, so 10 remain.
 - Not here: brown dwarfs and stars too faint for Gaia (SIMBAD lists ~584 objects within 10 pc).
 - Self-check `[boundary-sky stars]`: counts by source, all within 10 pc, unique ids; Proxima's
   app value against Gaia's (768.06 vs 768.07 mas); a planted ×2 parallax is caught; moving 1 AU
