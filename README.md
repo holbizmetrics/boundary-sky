@@ -66,8 +66,15 @@ and on the help page; a copy that was not deployed says "dev build" instead of i
 ## The nearest stars
 
 All 326 stars within 10 parsecs (33 light-years) with a measured parallax, in `data/near-stars.json`,
-built by `tools/build-near-stars.py` (the record of both queries; re-run it to refresh). The stars,
-their drawing and self-check are the class `NearStars` in `near-stars.js`; `index.html` only wires it in.
+built by `tools/build-near-stars.py` (the record of both queries; re-run it to refresh).
+After building, `tools/align-near-stars.py` puts every position at one date, J2016.0 (the 11 SIMBAD stars
+moved there from J2000.0 by their measured proper motions), and gives Sirius B Sirius A's Hipparcos
+distance (operator ruling 2026-12-07; B's own Gaia value is kept on record). Before that, Sirius A and B
+were drawn 6,856 AU apart; now 19.1 AU, inside their real orbit. Known and not ruled on: most close pairs
+are still thousands of AU apart in depth, because a parallax error of 0.2 mas at 10 pc is ~4,000 AU
+along the line of sight.
+
+The stars, their drawing and self-check are the class `NearStars` in `near-stars.js`; `index.html` only wires it in.
 
 - **Gaia DR3** (ESA), via the ARI Heidelberg mirror: 315 stars, parallax > 100 mas, measured to
   better than 10%. ESA's own archive address answered every path with the same web page on

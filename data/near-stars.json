@@ -23,9 +23,10 @@
 ],
 "bright_rule": "SIMBAD objects with parallax > 100 mas and V < 6 that are not among the Gaia stars (Gaia DR3 does not measure the very brightest), except whole-system rows * alf Cen, * ksi Boo",
 "not_included": "Brown dwarfs and stars fainter than Gaia can see (SIMBAD lists ~584 objects within 10 pc, this file ~326).",
-"epoch_note": "Gaia positions are for J2016.0, SIMBAD ones for J2000.0; stars do not move in boundary-sky.",
+"epoch_note": "All positions are for J2016.0: Gaia's own, and the SIMBAD stars moved there from J2000.0 by their measured proper motions (tools/align-near-stars.py). Stars do not move in boundary-sky.",
 "built": "2026-11-30T20:55Z",
-"built_by": "tools/build-near-stars.py"
+"built_by": "tools/build-near-stars.py",
+"aligned_by": "tools/align-near-stars.py"
 },
 "stars": [
 {
@@ -95,13 +96,16 @@
 "common_name": true,
 "ra_deg": 101.2866255,
 "dec_deg": -16.7209325,
-"parallax_mas": 374.4896,
-"parallax_err_mas": 0.2313,
+"parallax_mas": 379.21,
+"parallax_err_mas": 1.58,
 "mag": 8.524,
 "band": "G",
 "bp_rp": -0.278,
 "source": "Gaia DR3",
-"epoch": "J2016.0"
+"epoch": "J2016.0",
+"parallax_own_mas": 374.4896,
+"parallax_own_err_mas": 0.2313,
+"parallax_note": "Sirius B takes Sirius A's Hipparcos parallax (van Leeuwen 2007): operator ruling 2026-12-07; Bond et al. 2017 (arXiv:1703.10625) give 378.9 +- 1.4 mas for the system"
 },
 {
 "id": "gaia:5140693571158946048",
@@ -4758,165 +4762,242 @@
 "name": "Sirius A",
 "catalog_id": "α CMa",
 "common_name": true,
-"ra_deg": 101.2871553,
-"dec_deg": -16.7161159,
+"ra_deg": 101.2846215,
+"dec_deg": -16.7215518,
 "parallax_mas": 379.21,
 "parallax_err_mas": 1.58,
 "mag": -1.46,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 101.2871553,
+"dec_j2000_deg": -16.7161159,
+"pm_mas_yr": [
+-546.01,
+-1223.07
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:3396054",
 "name": "Rigel Kentaurus",
 "catalog_id": "α Cen A",
 "common_name": true,
-"ra_deg": 219.9020583,
-"dec_deg": -60.8339927,
+"ra_deg": 219.8685044,
+"dec_deg": -60.8318875,
 "parallax_mas": 742.12,
 "parallax_err_mas": 1.4,
 "mag": 0.01,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 1997A&A...323L..49P)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 219.9020583,
+"dec_j2000_deg": -60.8339927,
+"pm_mas_yr": [
+-3679.25,
+473.67
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:2900336",
 "name": "Vega",
 "catalog_id": "α Lyr",
 "common_name": true,
-"ra_deg": 279.2347348,
-"dec_deg": 38.783689,
+"ra_deg": 279.2358805,
+"dec_deg": 38.7849611,
 "parallax_mas": 130.23,
 "parallax_err_mas": 0.36,
 "mag": 0.03,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 279.2347348,
+"dec_j2000_deg": 38.783689,
+"pm_mas_yr": [
+200.94,
+286.23
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:988145",
 "name": "Procyon A",
 "catalog_id": "α CMi",
 "common_name": true,
-"ra_deg": 114.8254979,
-"dec_deg": 5.2249876,
+"ra_deg": 114.8223087,
+"dec_deg": 5.2203796,
 "parallax_mas": 284.56,
 "parallax_err_mas": 1.26,
 "mag": 0.37,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 114.8254979,
+"dec_j2000_deg": 5.2249876,
+"pm_mas_yr": [
+-714.59,
+-1036.8
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:2708379",
 "name": "Altair",
 "catalog_id": "α Aql",
 "common_name": true,
-"ra_deg": 297.6958273,
-"dec_deg": 8.8683212,
+"ra_deg": 297.6982394,
+"dec_deg": 8.8700336,
 "parallax_mas": 194.95,
 "parallax_err_mas": 0.57,
 "mag": 0.76,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 297.6958273,
+"dec_j2000_deg": 8.8683212,
+"pm_mas_yr": [
+536.23,
+385.29
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:1235748",
 "name": "Fomalhaut",
 "catalog_id": "α PsA",
 "common_name": true,
-"ra_deg": 344.4126927,
-"dec_deg": -29.622237,
+"ra_deg": 344.4143745,
+"dec_deg": -29.6229689,
 "parallax_mas": 129.81,
 "parallax_err_mas": 0.47,
 "mag": 1.16,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 344.4126927,
+"dec_j2000_deg": -29.622237,
+"pm_mas_yr": [
+328.95,
+-164.67
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:3396297",
 "name": "Toliman",
 "catalog_id": "α Cen B",
 "common_name": true,
-"ra_deg": 219.8960963,
-"dec_deg": -60.8375276,
+"ra_deg": 219.8631302,
+"dec_deg": -60.8339588,
 "parallax_mas": 742.12,
 "parallax_err_mas": 1.4,
 "mag": 1.33,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 1997A&A...323L..49P)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 219.8960963,
+"dec_j2000_deg": -60.8375276,
+"pm_mas_yr": [
+-3614.39,
+802.98
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:314897",
 "name": "χ Dra",
 "catalog_id": "χ Dra",
 "common_name": false,
-"ra_deg": 275.264094,
-"dec_deg": 72.7328477,
+"ra_deg": 275.2720479,
+"dec_deg": 72.7312934,
 "parallax_mas": 124.11,
 "parallax_err_mas": 0.87,
 "mag": 3.58,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 275.264094,
+"dec_j2000_deg": 72.7328477,
+"pm_mas_yr": [
+531.21,
+-349.71
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:2654591",
 "name": "70 Oph",
 "catalog_id": "70 Oph",
 "common_name": false,
-"ra_deg": 271.3636883,
-"dec_deg": 2.5000988,
+"ra_deg": 271.3642406,
+"dec_deg": 2.4958196,
 "parallax_mas": 196.72,
 "parallax_err_mas": 0.83,
 "mag": 4.03,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 271.3636883,
+"dec_j2000_deg": 2.5000988,
+"pm_mas_yr": [
+124.16,
+-962.82
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 },
 {
 "id": "simbad:1800871",
 "name": "ξ UMa B",
 "catalog_id": "ξ UMa B",
 "common_name": false,
-"ra_deg": 169.54515,
-"dec_deg": 31.5291171,
+"ra_deg": 169.5433803,
+"dec_deg": 31.5264154,
 "parallax_mas": 114.4867,
 "parallax_err_mas": 0.4316,
 "mag": 4.77,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2018yCat.1345....0G)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 169.54515,
+"dec_j2000_deg": 31.5291171,
+"pm_mas_yr": [
+-339.398,
+-607.892
+],
+"pm_source": "SIMBAD (proper motion: 2018yCat.1345....0G)"
 },
 {
 "id": "simbad:2361575",
 "name": "HD 156384",
 "catalog_id": "HD 156384",
 "common_name": false,
-"ra_deg": 259.7381868,
-"dec_deg": -34.9897615,
+"ra_deg": 259.7443157,
+"dec_deg": -34.9901038,
 "parallax_mas": 146.29,
 "parallax_err_mas": 9.03,
 "mag": 5.89,
 "band": "V",
 "bp_rp": null,
 "source": "SIMBAD (parallax: 2007A&A...474..653V)",
-"epoch": "J2000.0"
+"epoch": "J2016.0 (moved from J2000.0 by its proper motion)",
+"ra_j2000_deg": 259.7381868,
+"dec_j2000_deg": -34.9897615,
+"pm_mas_yr": [
+1129.76,
+-77.02
+],
+"pm_source": "SIMBAD (proper motion: 2007A&A...474..653V)"
 }
 ]
 }

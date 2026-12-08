@@ -14,6 +14,8 @@ Gaia positions are for epoch J2016.0; the stars do not move in boundary-sky, so 
 about 1 arcminute from its year-2000 position (Proxima moves 3.85" a year). Said in the file.
 
 Usage: python3 tools/build-near-stars.py   (needs network to both mirrors; pure stdlib)
+
+After this, run tools/align-near-stars.py (one date for every position; Sirius A and B at one distance).
 """
 import csv, io, json, re, sys, urllib.parse, urllib.request
 from datetime import datetime, timezone
