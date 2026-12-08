@@ -48,7 +48,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url || steps.deployment_retry.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
       # Publish the site, not the test machinery. Everything at the root plus data/ goes
@@ -86,5 +86,20 @@ jobs:
       # "Multiple artifacts". Start a FRESH run instead: Actions -> Deploy to Pages (gated) -> Run workflow
       # (or: gh api -X POST repos/<owner>/<repo>/actions/workflows/deploy.yml/dispatches -f ref=master).
       # The fresh run tests again before it deploys, so the gate holds.
+      #
+      # AUTOMATIC RETRY (2026-12-08): publishing failed on GitHub's side three times in a week (#27 "No
+      # artifacts", #36 "Deployment failed, try again later", #38 "Fetching artifact metadata failed") and
+      # each time a fresh run by hand fixed it. So the publish is tried a second time, in THIS run, after
+      # 90 s, with the SAME artifact (a re-run of the job would make a second artifact; this does not). If
+      # the second try fails too, the job fails and the manual fresh run above is still the way out.
+      # Honest residual: this retry has not been seen to work yet -- it can only be exercised by a real
+      # failure on GitHub's side. The next such failure tells.
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: Wait before the second try (publishing failed on GitHub's side)
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 90
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4

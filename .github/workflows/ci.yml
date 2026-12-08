@@ -32,5 +32,7 @@ jobs:
         run: node tests/run.mjs
       # A test that only ever passes has been shown to run, not to work: each planted
       # bug must turn the test aimed at it red.
+      # Three at a time (2026-12-08; one at a time took ~17 min for 93). The clean site runs first at the same
+      # load as a control: if it goes red, no planted-bug result counts and this step fails.
       - name: Mutants (each planted bug must be caught)
-        run: node tests/run.mjs --mutants
+        run: node tests/run.mjs --mutants --jobs=3
