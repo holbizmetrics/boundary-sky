@@ -6,6 +6,14 @@ const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
   { name: 'Sirius B back on its own Gaia parallax (data: 6,856 AU from A)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Sirius B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
+  { name: 'Wolf 424 B back on its own parallax (data: 30,515 AU from A)', caughtBy: 't-stars.mjs',
+    edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Wolf 424 B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
+  { name: 'the duplicate "70 Oph" put back (data: one star twice)', caughtBy: 't-stars.mjs',
+    edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), a = d.stars.find(s => s.name === '70 Oph A');
+      d.stars.push({ ...a, name: '70 Oph', id: 'simbad:2654591', source: 'SIMBAD', mag: 4.03, ra_deg: a.ra_deg + 0.0005 }); d._source.removed_duplicates = []; return JSON.stringify(d); } } },
+  { name: 'a system member given the FAINTER star\'s distance (data: 70 Oph A takes B\'s)', caughtBy: 't-stars.mjs',
+    edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), a = d.stars.find(s => s.name === '70 Oph A'), b = d.stars.find(s => s.name === '70 Oph B');
+      a.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
   { name: 'the SIMBAD stars left at J2000 (data: Sirius A 46 AU from B)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t); for (const s of d.stars) if (s.ra_j2000_deg !== undefined) { s.ra_deg = s.ra_j2000_deg; s.dec_deg = s.dec_j2000_deg; s.epoch = 'J2000.0'; } return JSON.stringify(d); } } },
   { name: "Planet Nine's cue ignored (back to a bare 'conjectured')", caughtBy: 't-review.mjs',

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""align-near-stars.py -- one date for every position, and one distance for Sirius A and B.
+"""align-near-stars.py -- one date for every position, no star twice, and one distance per star system.
 
 Runs on data/near-stars.json after tools/build-near-stars.py. Idempotent: a second run changes nothing.
 
@@ -9,25 +9,53 @@ Runs on data/near-stars.json after tools/build-near-stars.py. Idempotent: a seco
    its own MEASURED proper motion from SIMBAD (fetched here, its bibcode kept). Linear motion on the
    sky; over 16 years the curvature term is far below anything drawn. The J2000.0 values are kept.
    Residual, stated: a measured proper motion averages over a star's own orbit around its companion.
-2. ONE DISTANCE FOR SIRIUS (operator ruling 2026-12-07). Sirius B's Gaia DR3 parallax (374.49 +- 0.23
-   mas) and Sirius A's Hipparcos one (379.21 +- 1.58, van Leeuwen 2007) put the two stars 6,856 AU
-   apart. Both now use Sirius A's: an independent study of the system with HST (Bond et al. 2017,
-   arXiv:1703.10625) gives 378.9 +- 1.4 mas. Sirius B keeps its own Gaia value in parallax_own_mas.
+2. NO STAR TWICE (operator ruling 2026-12-08). A SIMBAD row within DUP_ARCSEC of a Gaia star and within
+   DUP_MAG in brightness is the same star counted twice, and goes; Gaia's row stays. Found: "70 Oph"
+   (2.3 arcsec from Gaia's "70 Oph A", 4.03 V vs 3.99 G). Removed rows are listed in _source.
+3. ONE DISTANCE PER SYSTEM (operator rulings 2026-12-07 for Sirius, 2026-12-08 for all). A parallax
+   error of 0.2 mas at 10 pc is ~4,000 AU along the line of sight, so companions came out thousands of AU
+   apart in depth (Wolf 424 A and B: 1.1 arcsec on the sky, 30,515 AU in depth; Sirius A and B 6,856).
+   Stars within SYSTEM_ARCSEC of each other form one system (chained: a triple is one system). With 326
+   stars over the whole sky, about 0.03 pairs that close are expected by chance, so these are companions.
+   Every member takes the BRIGHTEST member's parallax; its own stays in parallax_own_mas. For Sirius that
+   is A's Hipparcos value (379.21 mas, van Leeuwen 2007); an independent HST study of the system (Bond et
+   al. 2017, arXiv:1703.10625) gives 378.9 +- 1.4. A test of "do the parallaxes agree" was NOT used: the
+   closest real pairs (Wolf 424, AT Mic, G 9-38) disagree by 8-11 sigma and would have been left apart.
+   Residual: "brightest" compares Gaia G with SIMBAD V where a system mixes the two (only Sirius does).
 
-Not done here, and a known class: most close pairs in this file are thousands of AU apart in depth,
-because a parallax error of 0.2 mas at 10 pc is ~4,000 AU along the line of sight. Only Sirius is
-ruled on. Run:  python3 tools/align-near-stars.py   (needs the network for step 1)
+Run:  python3 tools/align-near-stars.py   (needs the network for step 1)
 """
 import csv, io, json, math, sys, urllib.parse, urllib.request
 
 SIMBAD = 'https://simbad.idia.ac.za/simbad/sim-tap/sync'
 FILE = 'data/near-stars.json'
 TARGET_EPOCH, FROM_EPOCH = 2016.0, 2000.0
-SHARED_PARALLAX = {   # member id -> (id whose parallax it takes, why)
-    'gaia:2947050466531873024': ('simbad:8399845',
-        "Sirius B takes Sirius A's Hipparcos parallax (van Leeuwen 2007): operator ruling 2026-12-07; "
-        'Bond et al. 2017 (arXiv:1703.10625) give 378.9 +- 1.4 mas for the system'),
-}
+DUP_ARCSEC, DUP_MAG = 5.0, 0.5
+SYSTEM_ARCSEC = 300.0
+
+
+def sep_arcsec(a, b):
+    v = lambda s: (math.cos(math.radians(s['dec_deg'])) * math.cos(math.radians(s['ra_deg'])),
+                   math.cos(math.radians(s['dec_deg'])) * math.sin(math.radians(s['ra_deg'])), math.sin(math.radians(s['dec_deg'])))
+    c = sum(x * y for x, y in zip(v(a), v(b)))
+    return math.degrees(math.acos(max(-1.0, min(1.0, c)))) * 3600
+
+
+def systems(stars):
+    """Groups of stars within SYSTEM_ARCSEC of one another, chained (union-find). Singles left out."""
+    parent = {s['id']: s['id'] for s in stars}
+    def find(x):
+        while parent[x] != x:
+            parent[x] = parent[parent[x]]; x = parent[x]
+        return x
+    for i, a in enumerate(stars):
+        for b in stars[i + 1:]:
+            if sep_arcsec(a, b) < SYSTEM_ARCSEC:
+                parent[find(a['id'])] = find(b['id'])
+    groups = {}
+    for s in stars:
+        groups.setdefault(find(s['id']), []).append(s)
+    return [g for g in groups.values() if len(g) > 1]
 
 
 def tap(query):
@@ -57,19 +85,46 @@ def main():
             s['pm_mas_yr'] = [pmra, pmdec]; s['pm_source'] = 'SIMBAD (proper motion: %s)' % r['pm_bibcode'].strip()
             s['epoch'] = 'J2016.0 (moved from J2000.0 by its proper motion)'
             moved += 1
+    # 2. no star twice
+    removed = []
+    for sb in [s for s in stars if s['id'].startswith('simbad:')]:
+        twin = next((g for g in stars if g['id'].startswith('gaia:') and sep_arcsec(sb, g) < DUP_ARCSEC
+                     and sb.get('mag') is not None and g.get('mag') is not None and abs(sb['mag'] - g['mag']) < DUP_MAG), None)
+        if twin:
+            stars.remove(sb)
+            removed.append({'name': sb['name'], 'id': sb['id'], 'same_as': twin['name'], 'same_as_id': twin['id'],
+                            'arcsec': round(sep_arcsec(sb, twin), 2), 'mag': [sb['mag'], twin['mag']]})
+    src = d['_source']
+    if removed:
+        src.setdefault('removed_duplicates', []).extend(removed)
+        src['bright_added_from_simbad'] = [n for n in src['bright_added_from_simbad']
+                                           if n not in {r['name'] for r in removed} and n not in {r['id'] for r in removed}]
+    # 3. one distance per system: the brightest member's
     shared = 0
-    for mid, (src, why) in SHARED_PARALLAX.items():
-        m, a = by_id[mid], by_id[src]
-        if 'parallax_own_mas' not in m:
-            m['parallax_own_mas'], m['parallax_own_err_mas'] = m['parallax_mas'], m.get('parallax_err_mas')
-        m['parallax_mas'], m['parallax_err_mas'], m['parallax_note'] = a['parallax_mas'], a.get('parallax_err_mas'), why
-        shared += 1
+    groups = systems(stars)
+    for g in groups:
+        for m in g:                                     # idempotent: always start from each star's own value
+            if 'parallax_own_mas' in m:
+                m['parallax_mas'], m['parallax_err_mas'] = m['parallax_own_mas'], m.get('parallax_own_err_mas')
+        top = min(g, key=lambda m: m['mag'] if m.get('mag') is not None else 99)
+        for m in g:
+            m['system'] = top['name']
+            if m is top:
+                continue
+            m.setdefault('parallax_own_mas', m['parallax_mas']); m.setdefault('parallax_own_err_mas', m.get('parallax_err_mas'))
+            m['parallax_mas'], m['parallax_err_mas'] = top['parallax_mas'], top.get('parallax_err_mas')
+            m['parallax_note'] = (f"system of {len(g)} within {SYSTEM_ARCSEC:.0f} arcsec: takes its brightest member's parallax "
+                                  f"({top['name']}, {top['source']}); operator rulings 2026-12-07 (Sirius) and 2026-12-08 (all)")
+            shared += 1
     d['_source']['epoch_note'] = ('All positions are for J2016.0: Gaia\'s own, and the SIMBAD stars moved there from J2000.0 by '
                                   'their measured proper motions (tools/align-near-stars.py). Stars do not move in boundary-sky.')
     d['_source']['aligned_by'] = 'tools/align-near-stars.py'
     json.dump(d, open(FILE, 'w', encoding='utf-8'), ensure_ascii=False, indent=0)
-    print(f'RECORD: simbad_rows={sum(1 for s in stars if s["id"].startswith("simbad:"))} moved_now={moved} '
-          f'at_J2016={sum(1 for s in stars if s.get("epoch", "").startswith("J2016"))} of {len(stars)} shared_parallax={shared}')
+    d['_source']['systems_note'] = (f'{len(groups)} systems ({sum(len(g) for g in groups)} stars) within {SYSTEM_ARCSEC:.0f} arcsec; '
+                                     'each member takes its brightest member\'s parallax (tools/align-near-stars.py)')
+    print(f'RECORD: stars={len(stars)} simbad_rows={sum(1 for s in stars if s["id"].startswith("simbad:"))} moved_now={moved} '
+          f'at_J2016={sum(1 for s in stars if s.get("epoch", "").startswith("J2016"))} removed_now={len(removed)} '
+          f'systems={len(groups)} stars_in_systems={sum(len(g) for g in groups)} given_system_parallax={shared}')
 
 
 if __name__ == '__main__':

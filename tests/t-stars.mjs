@@ -39,7 +39,7 @@ export default async ({ browser, base }) => {
     out.push(check('distance ladder: 1e6 km is one decade (600 units), the floor is 0, Proxima sits at about 5162 (README)',
       Math.abs(g.ladderRadius(1e6) - 600) < 1e-9 && g.ladderRadius(1e5) === 0 && g.ladderRadius(0) === 0 && Math.abs(prox - 5162) < 1, `${g.ladderRadius(1e6)} ${prox}`));
   }
-  // one date and, for Sirius, one distance (operator ruling 2026-12-07; tools/align-near-stars.py).
+  // one date, no star twice, and one distance per star system (operator rulings 2026-12-07/08; tools/align-near-stars.py).
   // Read from the SERVED site, not the repo: a planted data bug lives in the served copy (both planted bugs
   // for these checks got through when they read the repo file, 2026-12-07).
   {
@@ -48,13 +48,36 @@ export default async ({ browser, base }) => {
     const sep = (a, b) => { const p = xyz(data.stars.find(s => s.name === a)), q = xyz(data.stars.find(s => s.name === b)); return Math.hypot(p[0] - q[0], p[1] - q[1], p[2] - q[2]) / AUK; };
     const simbad = data.stars.filter(s => s.id.startsWith('simbad:'));
     out.push(check(`every position is for J2016.0; the ${simbad.length} SIMBAD stars were moved there by their own measured proper motion, and keep their J2000 values`,
-      data.stars.every(s => String(s.epoch).startsWith('J2016')) && simbad.length === 11 && simbad.every(s => s.pm_mas_yr && /proper motion: \d{4}/.test(s.pm_source) && typeof s.ra_j2000_deg === 'number'),
+      data.stars.every(s => String(s.epoch).startsWith('J2016')) && simbad.length === 10 && simbad.every(s => s.pm_mas_yr && /proper motion: \d{4}/.test(s.pm_source) && typeof s.ra_j2000_deg === 'number'),
       JSON.stringify(simbad.filter(s => !s.pm_mas_yr).map(s => s.name))));
     const sB = data.stars.find(s => s.name === 'Sirius B'), sA = data.stars.find(s => s.name === 'Sirius A');
     // Sirius B's orbit (Bond et al. 2017): a = 19.8 AU, e = 0.59 -> between 8.1 and 31.5 AU from A
     out.push(check(`Sirius A and B: one distance (A's Hipparcos ${sA.parallax_mas} mas; B keeps its own Gaia ${sB.parallax_own_mas} mas on record), ${sep('Sirius A', 'Sirius B').toFixed(1)} AU apart, inside their orbit's 8-32 AU`,
-      sB.parallax_mas === sA.parallax_mas && sB.parallax_own_mas === 374.4896 && /operator ruling 2026-12-07/.test(sB.parallax_note) && sep('Sirius A', 'Sirius B') > 8 && sep('Sirius A', 'Sirius B') < 32,
+      sB.parallax_mas === sA.parallax_mas && sB.parallax_own_mas === 374.4896 && /operator rulings? 2026-12-07/.test(sB.parallax_note) && sep('Sirius A', 'Sirius B') > 8 && sep('Sirius A', 'Sirius B') < 32,
       JSON.stringify({ sep: sep('Sirius A', 'Sirius B') })));
+    // no star twice, and one distance per system (operator ruling 2026-12-08). Recomputed here from the
+    // positions alone; the 'system' field the tool writes is NOT trusted.
+    const arcsec = (a, b) => { const p = vec(a.ra_deg, a.dec_deg, 1), q = vec(b.ra_deg, b.dec_deg, 1);
+      return Math.acos(Math.max(-1, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) * 180 / Math.PI * 3600; };
+    const gaia = data.stars.filter(s => s.id.startsWith('gaia:'));
+    const twins = simbad.filter(sb => gaia.some(g => arcsec(sb, g) < 5 && Math.abs(sb.mag - g.mag) < 0.5)).map(s => s.name);
+    const rem = data._source.removed_duplicates || [];
+    out.push(check(`no star twice: no SIMBAD star sits within 5 arcsec and 0.5 mag of a Gaia star (SIMBAD's "70 Oph" was Gaia's "70 Oph A", removed and listed)`,
+      twins.length === 0 && rem.some(r => r.name === '70 Oph' && r.same_as === '70 Oph A') && !data._source.bright_added_from_simbad.includes('70 Oph'),
+      JSON.stringify({ twins, rem })));
+    const parent = data.stars.map((_, i) => i), find = i => { while (parent[i] !== i) i = parent[i] = parent[parent[i]]; return i; };
+    for (let i = 0; i < data.stars.length; i++) for (let j = i + 1; j < data.stars.length; j++)
+      if (arcsec(data.stars[i], data.stars[j]) < 300) parent[find(i)] = find(j);
+    const groups = {}; data.stars.forEach((s, i) => (groups[find(i)] ||= []).push(s));
+    const sys = Object.values(groups).filter(g => g.length > 1);
+    const bad = sys.filter(g => { const top = g.reduce((a, b) => (b.mag ?? 99) < (a.mag ?? 99) ? b : a);
+      return g.some(m => m.parallax_mas !== top.parallax_mas || (m !== top && typeof m.parallax_own_mas !== 'number')); }).map(g => g.map(m => m.name));
+    const nIn = sys.reduce((n, g) => n + g.length, 0);
+    out.push(check(`one distance per system: ${sys.length} groups (${nIn} stars) lie within 300 arcsec of each other; every member has its brightest member's parallax and keeps its own on record`,
+      sys.length >= 40 && bad.length === 0, JSON.stringify(bad.slice(0, 5))));
+    const w = sep('Wolf 424 A', 'Wolf 424 B'), o = sep('70 Oph A', '70 Oph B');
+    out.push(check(`close pairs are close in depth too: Wolf 424 A-B ${w.toFixed(1)} AU (was 30,515), 70 Oph A-B ${o.toFixed(1)} AU (both under 100)`,
+      w < 100 && o < 100, JSON.stringify({ w, o })));
   }
   const nG = data.stars.filter(s => s.source === 'Gaia DR3').length;
   out.push(check(`data: ${data.stars.length} stars (Gaia ${nG} + SIMBAD ${data.stars.length - nG}), all with parallax > 100 mas, each with its source`,
