@@ -93,7 +93,7 @@ export const MUTANTS = [
   { name: "the Sun's label never gets its magnitude", caughtBy: 't-sunview.mjs',
     edits: { 'index.html': sub("if (key === 'sun') e.textContent = sunStar.labelText();", 'void 0;') } },
   { name: 'the Sun stays a point when the ship has been taken off', caughtBy: 't-sunview.mjs',
-    edits: { 'sun-star.js': sub('this.marker.visible = !!show;\n    if (!show) { this.dKm = null; return; }', 'if (!show) { return; }\n    this.marker.visible = true;') } },
+    edits: { 'sun-star.js': sub('this.marker.visible = !!show;\n    if (!show) { this.dKm = null; this.constellation = null; return; }', 'if (!show) { return; }\n    this.marker.visible = true;') } },
   { name: 'keyboard listener disconnected', caughtBy: 't-keys.mjs',
     edits: { 'index.html': sub("addEventListener('keydown', e => {", "addEventListener('keydown-off', e => {") } },
   { name: 'go-to-body does nothing', caughtBy: 't-station.mjs',
