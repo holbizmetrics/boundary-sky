@@ -1681,10 +1681,10 @@ window.boundarySkyGo = goNearest;            // for tests
   let down = null, lastTap = null;
   const el = renderer.domElement;
   el.addEventListener('pointermove', e => { lastPointer.x = e.clientX; lastPointer.y = e.clientY; });
-  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, t: performance.now(), b: e.button }; });
+  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, b: e.button }; });
   el.addEventListener('pointerup', e => {
     if (!down || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) { down = null; return; }   // a drag, not a tap
-    const now = performance.now();
+    const now = e.timeStamp;   // when the finger lifted, not when this handler got to run: a slow frame must not eat a double-tap
     if (down.b === 1) goNearest(e.clientX, e.clientY);                                            // middle-click
     else if (down.b === 0) {
       if (lastTap && now - lastTap.t < 400 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {

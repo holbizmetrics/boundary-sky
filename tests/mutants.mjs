@@ -6,6 +6,8 @@ const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
   { name: 'Sirius B back on its own Gaia parallax (data: 6,856 AU from A)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Sirius B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
+  { name: 'double-tap timed by the handler again, not the tap (a slow frame eats it)', caughtBy: 't-station.mjs',
+    edits: { 'index.html': sub('    const now = e.timeStamp;', '    const now = performance.now();') } },
   { name: 'Wolf 424 B back on its own parallax (data: 30,515 AU from A)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Wolf 424 B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
   { name: 'the duplicate "70 Oph" put back (data: one star twice)', caughtBy: 't-stars.mjs',

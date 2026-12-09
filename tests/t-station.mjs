@@ -1,5 +1,16 @@
 // The station (step 1) and go-to-body navigation.
 import { open, ready3d, closeCard, check, DESKTOP, PHONE } from './lib.mjs';
+// Two taps 100 ms apart BY THEIR OWN TIMESTAMPS, whatever the load. Playwright's touchscreen.tap cannot do
+// this: under parallel load the test driver itself delivered a "120 ms" double-tap 430-700 ms apart
+// (measured 2026-12-09, 16x CPU slowdown), which no page can tell from a slow finger. Chrome's
+// Input.dispatchTouchEvent takes a timestamp, and it arrives as the event's timeStamp (measured: exactly 100 ms).
+// between(): run in the gap, e.g. to freeze the page.
+async function stampedDoubleTap(ctx, page, x, y, between = async () => {}) {
+  const cdp = await ctx.newCDPSession(page), T = Date.now() / 1000, pt = [{ x, y }];
+  const send = (type, dt) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : pt, timestamp: T + dt });
+  await send('touchStart', 0); await send('touchEnd', 0.04); await between(); await send('touchStart', 0.1); await send('touchEnd', 0.14);
+  await cdp.detach();
+}
 async function planetLabel(page) {
   return page.evaluate(() => { const l = [...document.querySelectorAll('#labels .lbl')].find(e => e.style.display !== 'none' &&
     !['Sun', 'Station (viewpoint)'].includes(e.textContent) && !e.classList.contains('star') &&
@@ -76,8 +87,23 @@ export default async ({ browser, base }) => {
   await ready3d(page); await closeCard(page, true);
   await page.tap('#hud-toggle'); await page.selectOption('#focus-select', 'sun'); await page.tap('#hud-toggle'); await page.waitForTimeout(1200);
   const t = await planetLabel(page);
-  if (t) { await page.touchscreen.tap(t.x + 2, t.y); await page.waitForTimeout(120); await page.touchscreen.tap(t.x + 2, t.y); await page.waitForTimeout(500); }
+  if (t) { await stampedDoubleTap(ctx, page, t.x + 2, t.y); await page.waitForTimeout(500); }
   out.push(check(`phone: double-tap near ${t ? t.name : '(none)'} flies there`, t && (await following(page)) === t.name));
+  await ctx.close();
+  // a frozen frame between two quick taps must not eat the double-tap: the gap is the taps' own time
+  // (e.timeStamp), not when the handler got to run. Measured before the fix: taps ~85 ms apart, handled
+  // ~690 ms apart, missed 3 of 3.
+  ({ ctx, page } = await open(browser, `${base}/index.html`, PHONE));
+  await ready3d(page); await closeCard(page, true);
+  await page.tap('#hud-toggle'); await page.selectOption('#focus-select', 'sun'); await page.tap('#hud-toggle'); await page.waitForTimeout(1200);
+  const t2 = await planetLabel(page);
+  if (t2) {
+    await stampedDoubleTap(ctx, page, t2.x + 2, t2.y,
+      () => page.evaluate(() => setTimeout(() => { const s = performance.now(); while (performance.now() - s < 600); }, 0)));
+    await page.waitForTimeout(800);
+  }
+  out.push(check(`phone: a 600 ms frozen frame between two quick taps still counts as a double-tap (flies to ${t2 ? t2.name : '(none)'})`,
+    t2 && (await following(page)) === t2.name, t2 && await following(page)));
   await ctx.close();
   return out;
 };
