@@ -13,6 +13,15 @@
 //                 known energy-vs-speed law, so it gives speed -> time and NOTHING else.
 //                 Speed: the warp-factor scale w^(10/3) c, used only for factors 1..9, where it
 //                 reproduces that note's table (1c, 10c, 214c, 1024c, 1516c).
+//   SolarSail     propellantless (operator ruling 2026-12-09: "add it"). Sunlight pushes a mirror; no fuel.
+//                 The PUSH comes in two tiers: IKAROS as flown is MEASURED (JAXA, 1.12 mN on 315 kg, 2010);
+//                 the thin sail (1 g/m^2 for the whole craft) is ASSUMED -- none has been built. The TRIP is
+//                 DERIVED: the sail always faces the Sun, starts on a circular orbit at its departure distance,
+//                 and energy conservation gives its speed at every distance (light pressure and gravity both
+//                 fall as 1/r^2, so the sail feels a gravity scaled by (1 - beta), beta = push / pull). It only
+//                 goes OUTWARD and cannot brake, so it flies to stars and PAST them; the real path curves away
+//                 from the Sun, and it is drawn straight. Between planets a sail spirals for months: not modelled,
+//                 refused with that reason.
 export const G0 = 9.80665;                 // m/s^2
 export const C_KM_S = 299792.458;
 export const AU_KM = 149597870.7;
@@ -109,6 +118,70 @@ export class WarpDrive {
   }
   distanceAt(dKm, tDays) {
     return Math.min(Math.max(tDays * DAY_S * this.speedC * C_KM_S, 0), dKm);
+  }
+}
+
+const GM_SUN_KM3_S2 = 1.32712440018e11;   // IAU 2015 nominal (km^3/s^2)
+const SOLAR_CONSTANT_W_M2 = 1361;          // at 1 AU, Kopp & Lean 2011
+export class SolarSail {
+  // light pressure on a perfect mirror facing the Sun at 1 AU: 2 S / c = 9.08 micro-N/m^2
+  static PRESSURE_1AU_N_M2 = 2 * SOLAR_CONSTANT_W_M2 / (C_KM_S * 1000);
+  // the Sun's pull at 1 AU, m/s^2
+  static G_SUN_1AU = GM_SUN_KM3_S2 * 1e9 / (AU_KM * 1000) ** 2;
+  static PRESETS = {
+    ikaros: { label: 'IKAROS as flown (2010)', tier: 'measured',
+      accel1AU: 1.12e-3 / 315,           // JAXA press release 2010-07-09: 1.12 mN by Doppler tracking; 315 kg
+      source: 'JAXA 2010: 1.12 mN of sunlight on a 315 kg craft, by Doppler tracking' },
+    thin: { label: 'thin sail, 1 g per square metre (none built)', tier: 'assumed',
+      accel1AU: 2 * SOLAR_CONSTANT_W_M2 / (C_KM_S * 1000) / 1e-3,   // a perfect mirror carrying 1 g/m^2 in all
+      source: 'a perfect mirror, the whole craft 1 g per square metre' },
+  };
+  constructor({ preset, r0Km = null }) {
+    const p = SolarSail.PRESETS[preset];
+    if (!p) throw new RangeError(`no sail called ${preset}`);
+    if (r0Km !== null && !(r0Km > 0)) throw new RangeError(`start ${r0Km} km from the Sun: must be above 0`);
+    Object.assign(this, { kind: 'sail', tier: p.tier, preset, label: p.label, source: p.source, r0Km,
+      accel1AU: p.accel1AU, beta: p.accel1AU / SolarSail.G_SUN_1AU, _t: new Map() });
+    Object.freeze(this);
+  }
+  startingAt(r0Km) { return new SolarSail({ preset: this.preset, r0Km }); }
+  // speed (km/s) at r km from the Sun: energy, starting on a circular orbit at r0
+  speedAt(r) {
+    const mu = GM_SUN_KM3_S2, r0 = this.r0Km;
+    return Math.sqrt(Math.max(0, mu / r0 + 2 * mu * (1 - this.beta) * (1 / r - 1 / r0)));
+  }
+  // the smallest beta that leaves the Sun from a circular orbit: 1/2
+  _escapeOrThrow() {
+    if (this.r0Km === null) throw new RangeError('a sail trip needs its starting distance from the Sun');
+    if (!(this.beta > 0.5)) throw new RangeError(`This sail cannot leave the Sun. Sunlight pushes it with ${(this.beta * 100).toPrecision(2)}% ` +
+      `of the Sun's pull; a sail facing the Sun needs more than 50% to escape from a circular orbit (energy: v^2/2 = (1 - beta) GM/r at the escape limit).`);
+  }
+  // cumulative time (s) to n points from r0 to r0 + dKm, evenly spaced in log r; Simpson in u = ln r: dt = r du / v
+  _table(dKm) {
+    if (this._t.has(dKm)) return this._t.get(dKm);
+    const r0 = this.r0Km, N = 2000, u0 = Math.log(r0), h = (Math.log(r0 + dKm) - u0) / N;
+    const f = u => Math.exp(u) / this.speedAt(Math.exp(u)), r = [r0], t = [0];
+    for (let i = 0; i < N; i++) {
+      const a = u0 + i * h;
+      t.push(t[i] + h / 6 * (f(a) + 4 * f(a + h / 2) + f(a + h)));
+      r.push(Math.exp(a + h));
+    }
+    const tab = { r, t }; this._t.set(dKm, tab); return tab;
+  }
+  plan(dKm) {
+    if (!(dKm > 0)) throw new RangeError(`distance ${dKm} km: must be above 0`);
+    this._escapeOrThrow();
+    const tab = this._table(dKm), s = tab.t[tab.t.length - 1];
+    const vInf = Math.sqrt(GM_SUN_KM3_S2 / this.r0Km * (2 * this.beta - 1));
+    return { days: s / DAY_S, beta: this.beta, startKmS: this.speedAt(this.r0Km), passKmS: this.speedAt(this.r0Km + dKm), vInfKmS: vInf, flyby: true };
+  }
+  distanceAt(dKm, tDays) {
+    const tab = this._table(dKm), ts = tDays * DAY_S, { r, t } = tab, n = t.length - 1;
+    if (!(ts > 0)) return 0;
+    if (ts >= t[n]) return dKm;
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= ts) lo = m; else hi = m; }
+    return r[lo] + (r[hi] - r[lo]) * (ts - t[lo]) / (t[hi] - t[lo]) - this.r0Km;
   }
 }
 

@@ -229,6 +229,8 @@
       <option value="w:2">warp 2 (conjectured)</option>
       <option value="w:5">warp 5 (conjectured)</option>
       <option value="w:9">warp 9 (conjectured)</option>
+      <option value="s:thin">solar sail, 1 g/m² (none built; to stars only)</option>
+      <option value="s:ikaros">solar sail, IKAROS as flown (2010)</option>
     </select></label>
     <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
     <div style="margin-top:6px">
@@ -348,7 +350,7 @@ setTimeout(function () { if (!window.__bsStarted) window.__bsFallback(); }, 1500
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
-import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
+import { EpsteinDrive, WarpDrive, SolarSail, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
 import { Constellations } from './constellation.js';
@@ -1203,7 +1205,7 @@ const shStatus = document.getElementById('sh-status');
 shDrive.addEventListener('change', () => { document.getElementById('sh-mass-row').style.display = shDrive.value.startsWith('e:') ? '' : 'none'; });
 function shipDrive() {               // throws a RangeError with a readable reason
   const [k, v] = shDrive.value.split(':');
-  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : new WarpDrive({ factor: +v });
+  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : k === 's' ? new SolarSail({ preset: v }) : new WarpDrive({ factor: +v });
 }
 // A destination: a body (moves; aim where it WILL be) or a star (fixed; the ship stops 1 AU short of it,
 // so the star stays a direction in the drawn sky instead of a point at zero distance).
@@ -1220,6 +1222,10 @@ function shipPosKm(t) {
 }
 const fmtDur = d => d >= 730 ? `${(d / 365.25).toFixed(d >= 3652.5 ? 0 : 1)} years` : d >= 2 ? `${d.toFixed(1)} days` : d * 24 >= 2 ? `${(d * 24).toFixed(1)} hours` : `${(d * 1440).toFixed(1)} minutes`;
 function shipPlanText(drv, plan, toName) {
+  if (drv.kind === 'sail') return `Solar sail, ${drv.label} (push ${drv.tier}: ${drv.source}; trip derived): sunlight pushes it ` +
+    `${plan.beta.toFixed(2)} times as hard as the Sun pulls, so it leaves the Sun at ${plan.vInfKmS.toFixed(1)} km/s and needs no fuel. ` +
+    `${fmtDur(plan.days)} to ${toName}. Braking is not modelled, so it does not stop: it flies past ` +
+    `at ${plan.passKmS.toFixed(1)} km/s (${(plan.passKmS / C_KM_S * 100).toFixed(3)}% of light). The real path curves out from the Sun; it is drawn straight.`;
   if (drv.kind === 'warp') return `Warp ${drv.factor} (conjectured): ${plan.speedC.toFixed(plan.speedC < 20 ? 2 : 0)} × the speed of light, ` +
     `${fmtDur(plan.days)} to ${toName}. No energy or fuel number: nobody knows how a warp bubble's energy grows with speed, so any figure would be made up.`;
   // when the fraction rounds to 100%, the mass ratio is the honest number
@@ -1242,6 +1248,10 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   if (fromKey === toKey) { shStatus.textContent = 'Start and destination are the same.'; return; }
   if (fromKey === 'station' && !station.deployed) { shStatus.textContent = 'Deploy the station first (station section above), or start from a body.'; return; }
   const fromKm = fromKey === 'station' ? { ...stationPosKm(station, simDays) } : { ...bodyPosAt(fromKey, simDays) };
+  if (drv.kind === 'sail') {           // pushed only away from the Sun: to the stars, from where it starts
+    if (!target.star) { shStatus.textContent = 'A solar sail is pushed only away from the Sun. Between planets it spirals for months, tacking against sunlight; that is not modelled here. Pick a star.'; return; }
+    try { drv = drv.startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
+  }
   let ic;
   if (target.star) {                    // a fixed point: no intercept; stop 1 AU short
     const P = target.at(), d = Math.hypot(P.x - fromKm.x, P.y - fromKm.y, P.z - fromKm.z), f = (d - STAR_STOP_KM) / d;
@@ -1259,7 +1269,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   let opt = focusSel.querySelector('option[value="craft:ship"]');
   if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
   focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
-  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? ' The ship stops 1 AU short of the star.' : '');
+  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? (drv.kind === 'sail' ? ' It is drawn where it passes, 1 AU from the star.' : ' The ship stops 1 AU short of the star.') : '');
   shStatus.textContent = ship.planText + ' ' + ship.rateNote;
 });
 const watchText = secs => secs < 60 ? secs.toFixed(1) + ' s' : secs < 3600 ? (secs / 60).toFixed(1) + ' min' : (secs / 3600).toFixed(1) + ' h';

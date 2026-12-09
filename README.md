@@ -122,6 +122,11 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   The exhaust speed (19,000 km/s) is a fan figure and is labelled so.
 - **Warp** (`conjectured`, from `warp-drive-feasibility/`): speed = factor^(10/3) × c for factors
   1–9, time only. No energy or fuel number: the source has no law for one.
+- **Solar sail** (propellantless; operator ruling 2026-12-09): the push is `measured` for IKAROS (JAXA 2010,
+  1.12 mN on 315 kg, β = 0.0006: it cannot leave the Sun, and the panel says so) and `assumed` for a 1 g/m²
+  perfect mirror (β = 1.53); the trip is `derived` by energy conservation, sail facing the Sun from a circular
+  orbit, to stars only, flying past (no braking modelled). `tests/t-sail.mjs` checks the time against its own
+  step-by-step simulation (29,764 years to Proxima from 1 AU, both). The EmDrive is named as refused, not flown.
 - **To the stars**: the named nearest stars are destinations (the ship stops 1 AU short). Epstein is
   computed relativistically (constant proper acceleration, relativistic rocket equation): the note's
   numbers inside the solar system to <0.1%, and to the stars two clocks and the fuel wall (Proxima at
