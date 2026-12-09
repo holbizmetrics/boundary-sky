@@ -102,6 +102,9 @@ stars), `station.js` (the station's placement rules, position and period), `sun-
 from far away: its point, and its magnitude from there), `host-stars.js` (a star you have travelled to,
 drawn as a sun, with its true-size disc), `cepheid.js` (the Cepheid light curve; pure functions),
 `sky-geometry.js` (RA/Dec into the scene, and the distance-ladder scale; pure functions),
+`constellation.js` (which of the 88 IAU constellations a direction is in: Roman 1987's 357 boundary strips
+in `data/constellations.json`, after precessing J2000 to B1875; checked against astropy's `get_constellation`
+on 3,007 points, `tests/constellation-reference.json`; the Sun's label far from home names its constellation),
 `label-layout.js` (where each name goes: its row, wrapping, or the left of its point near the right edge).
 
 Star radii (`data/star-radii.json`, built by `tools/build-star-radii.py`): Gaia DR3 FLAME radii for 147

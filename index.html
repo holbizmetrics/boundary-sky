@@ -351,6 +351,7 @@ import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js
 import { EpsteinDrive, WarpDrive, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
+import { Constellations } from './constellation.js';
 import { HostStars } from './host-stars.js';
 import { LabelLayout } from './label-layout.js';
 import { pulsationMag, magBrightness, CEPHEID_RISE_FRAC } from './cepheid.js';
@@ -1461,7 +1462,13 @@ function skyDir(from, to) {
 const angleRad = (a, b) => Math.atan2(Math.hypot(a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x), a.x * b.x + a.y * b.y + a.z * b.z);
 // Far out, the Sun is one star among the others: the point, its brightness and its label live in
 // sun-star.js (class SunAsStar). The colour rule is the nearest stars' own, so the Sun is not special.
-const sunStar = new SunAsStar({ THREE, scene, colourOf: NearStars.colourOf, shell: STAR_SHELL });
+// which constellation the Sun is in, seen from far out (constellation.js; IAU boundaries, Roman 1987). If the
+// table does not load, the label simply leaves the constellation out, and the console says why.
+let constellations = null;
+try { const r = await fetch('data/constellations.json'); if (!r.ok) throw new Error('HTTP ' + r.status); constellations = new Constellations(await r.json()); }
+catch (e) { console.log('[boundary-sky constellations] not loaded: ' + e); }
+const constellationOf = d => { if (!constellations) return null; const p = Constellations.fromScene(d); return constellations.nameAt(p.ra, p.dec); };
+const sunStar = new SunAsStar({ THREE, scene, colourOf: NearStars.colourOf, shell: STAR_SHELL, constellationOf });
 const sunMarker = sunStar.marker;
 const SUN_MARKER_AU = 2000;              // beyond this the Sun's own sphere lies past the far clip plane (~4,000 AU)
 function skyObserverKm() {            // the sky is drawn from here: the station's view, or the followed ship
@@ -1606,7 +1613,7 @@ function lookAtSun() {
 for (const [id, statusId] of [['sh-sun', 'sh-status'], ['st-sun', 'st-status']])
   document.getElementById(id).addEventListener('click', () => { document.getElementById(statusId).textContent = lookAtSun(); });
 // for tests: the Sun as a star (shown, magnitude, distance, label) and a named star's drawn colour
-window.boundarySkySunStar = () => ({ shown: sunStar.visible, mag: sunStar.mag, dKm: sunStar.dKm, label: sunStar.labelText(),
+window.boundarySkySunStar = () => ({ shown: sunStar.visible, mag: sunStar.mag, dKm: sunStar.dKm, label: sunStar.labelText(), constellation: sunStar.constellation,
   colour: sunStar.marker.material.color.toArray() });
 window.boundarySkyNearColour = name => { const i = nearStars.findIndex(s => s.name === name), a = nearSky && nearSky.cloud.geometry.attributes.color;
   return i < 0 ? null : [a.getX(i), a.getY(i), a.getZ(i)]; };

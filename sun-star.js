@@ -12,6 +12,8 @@
 //   BP_RP      0.82   MEASURED: same paper (Gaia DR3 later found 0.818 +- 0.029)
 //   apparent magnitude from a distance: DERIVED, m = M + 5 log10(d / 10 pc)
 // The marker moved out of index.html on 2026-12-02 as one slice; the magnitude is new.
+// 2026-12-09: the label also names the constellation the Sun is in, on Earth's star map (env.constellationOf,
+// constellation.js), for the TRUE direction to the Sun: a fast ship's aberration bends what is seen, not the map.
 export const PC_KM = 3.0856775814913673e13;
 const LY_KM = 9460730472580.8;
 
@@ -26,7 +28,7 @@ export class SunAsStar {
     return absMag + 5 * Math.log10(dKm / PC_KM / 10);
   }
 
-  // env: { THREE, scene, colourOf(star, mag), shell } -- shell: the radius the sky is drawn on
+  // env: { THREE, scene, colourOf(star, mag), shell, constellationOf?(sceneDir) -> name } -- shell: the radius the sky is drawn on
   constructor(env) {
     this.env = env;
     const { THREE } = env;
@@ -35,6 +37,7 @@ export class SunAsStar {
     this.marker.visible = false;
     env.scene.add(this.marker);
     this.dKm = null;
+    this.constellation = null;
   }
 
   get visible() { return this.marker.visible; }
@@ -44,8 +47,9 @@ export class SunAsStar {
   // centre: where the sky sphere is centred (scene units). dir: the direction the Sun is SEEN in.
   frame({ show, observerKm, centre, dir }) {
     this.marker.visible = !!show;
-    if (!show) { this.dKm = null; return; }
+    if (!show) { this.dKm = null; this.constellation = null; return; }
     this.dKm = Math.hypot(observerKm.x, observerKm.y, observerKm.z);
+    this.constellation = this.env.constellationOf ? this.env.constellationOf({ x: -observerKm.x, y: -observerKm.y, z: -observerKm.z }) : null;
     const s = this.env.shell;
     this.marker.position.set(centre.x + dir.x * s, centre.y + dir.y * s, centre.z + dir.z * s);
     const c = this.env.colourOf({ bp_rp: SunAsStar.BP_RP }, SunAsStar.apparentMag(this.dKm));
@@ -57,7 +61,8 @@ export class SunAsStar {
     if (!this.visible) return 'Sun';
     const m = this.mag, ly = this.dKm / LY_KM;
     const eye = m <= 6 ? '' : ', too faint for the naked eye';
-    return `Sun: magnitude ${m.toFixed(1)} from here (${ly < 10 ? ly.toFixed(2) : Math.round(ly)} ly)${eye}`;
+    const where = this.constellation ? `, in ${this.constellation}` : '';
+    return `Sun: magnitude ${m.toFixed(1)} from here (${ly < 10 ? ly.toFixed(2) : Math.round(ly)} ly)${where}${eye}`;
   }
 
   // decidable self-check; every arm can fail
