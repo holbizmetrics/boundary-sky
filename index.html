@@ -233,6 +233,7 @@
       <option value="s:ikaros">solar sail, IKAROS as flown (2010)</option>
       <option value="l:starshot">laser sail, Starshot design (0.2 c; from Earth, to stars)</option>
       <option value="b:heller">braking sail, stops on the star's light (none built; to stars only)</option>
+      <option value="b:chain">braking sail via α Cen A and B, to Proxima</option>
     </select></label>
     <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
     <div style="margin-top:6px">
@@ -1183,7 +1184,7 @@ focusSel.addEventListener('change', () => { if (station.view !== 'body') { stati
 // following it, and a self-check against the Researches note's own printed numbers.
 // The trip is a straight line aimed where the target WILL be at arrival (intercept). Only the drive
 // moves the ship: the Sun's and planets' pull on it is ignored (said on ship.html).
-const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '', view: 'outside' };
+const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, path: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '', view: 'outside' };
 const shipMarker = new THREE.Points(
   new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
   new THREE.PointsMaterial({ color: 0xffb070, size: 7, sizeAttenuation: false }));
@@ -1212,6 +1213,7 @@ function shipDrive() {               // throws a RangeError with a readable reas
 // A destination: a body (moves; aim where it WILL be) or a star (fixed; the ship stops 1 AU short of it,
 // so the star stays a direction in the drawn sky instead of a point at zero distance).
 const STAR_STOP_KM = 149597870.7;
+const CHAIN_A = 'near:simbad:3396054', CHAIN_B = 'near:simbad:3396297';   // Rigel Kentaurus (alpha Cen A), Toliman (B)
 function shipTarget(key) {
   if (key.startsWith('star:') || key.startsWith('near:')) { const t = starTarget(key); return { name: t.name, star: true, at: () => t.km }; }
   return { name: sys[key].data.name, star: false, at: t => bodyPosAt(key, t) };
@@ -1219,15 +1221,38 @@ function shipTarget(key) {
 function shipPosKm(t) {
   if (t <= ship.t0) return ship.fromKm;
   if (t - ship.t0 >= ship.days) return ship.target.star ? ship.aimKm : ship.target.at(t);   // arrived: parked, or riding with the body
+  if (ship.path) return shipSeg(t).p;
   const f = ship.drive.distanceAt(ship.dKm, t - ship.t0) / ship.dKm, a = ship.fromKm, b = ship.aimKm;
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
 }
+// a trip past stars (the chained braking sail) is a path of straight legs; the leg the ship is on now, and where on it
+function shipSeg(t) {
+  if (!ship.path) return { a: ship.fromKm, b: ship.aimKm, p: shipPosKm(t) };
+  let s = ship.drive.distanceAt(ship.dKm, Math.max(0, t - ship.t0)), i = 0;
+  const P = ship.path, len = k => Math.hypot(P[k + 1].x - P[k].x, P[k + 1].y - P[k].y, P[k + 1].z - P[k].z);
+  while (i < P.length - 2 && s > len(i)) { s -= len(i); i++; }
+  const a = P[i], b = P[i + 1], f = Math.min(1, s / len(i));
+  return { a, b, p: { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f } };
+}
 const fmtDur = d => d >= 730 ? `${(d / 365.25).toFixed(d >= 3652.5 ? 0 : 1)} years` : d >= 2 ? `${d.toFixed(1)} days` : d * 24 >= 2 ? `${(d * 24).toFixed(1)} hours` : `${(d * 1440).toFixed(1)} minutes`;
-function shipPlanText(drv, plan, toName) {
+function shipPlanText(drv, plan, toName, directKm = null) {   // directKm: the straight distance, for a trip past stars
   if (drv.kind === 'laser') return `Laser sail, Starshot design (assumed: ${drv.source}; nothing built; trip derived): ` +
     `a ${drv.laserGW} GW laser on Earth pushes a ${drv.massG} g chip on a ${drv.sailM} m sail to ${drv.cruiseC} c (${Math.round(plan.cruiseKmS).toLocaleString('en')} km/s) in 9 minutes, ` +
     `then it coasts. ${(plan.days / 365.25).toFixed(1)} years to ${toName} on Earth's clock, ${(plan.shipDays / 365.25).toFixed(1)} years on board (relativity). ` +
     `No people: the craft weighs ${drv.massG} g. It has no brakes, so it flies past, and its pictures need another ${(plan.lightHomeDays / 365.25).toFixed(1)} years to reach Earth at the speed of light.`;
+  if (drv.kind === 'brake' && drv.via.length) {
+    const [l0, ...rest] = plan.legs, km = n => Math.round(n).toLocaleString('en');
+    const passes = drv.via.map((v, i) => plan.used[i] > 0
+      ? `${v.name}'s light takes it from ${km(plan.legs[i].kmS)} to ${km(plan.legs[i + 1].kmS)} km/s (${(plan.used[i] * 100).toFixed(0)}% of what a frontal dive there can take)`
+      : `${v.name} is passed without braking: not needed at this speed`).join('; ');
+    return `Braking sail via α Cen A and B (design assumed: ${drv.source}; route of Heller & Hippke 2017; trip derived): ` +
+      `leaves the Sun at ${km(l0.kmS)} km/s (${plan.limitedBy === 'departure' ? 'the Sun\'s light is the limit' : 'the fly-bys and the stop are the limit'}), ` +
+      `${fmtDur(l0.days)} to α Cen A. ${passes}. Then ${km(rest[rest.length - 1].km / 149597870.7)} AU to ${toName} at ${km(rest[rest.length - 1].kmS)} km/s, ` +
+      `the most ${toName}'s light can stop: ${fmtDur(rest.reduce((a, b) => a + b.days, 0))}. In all ${fmtDur(plan.days)}, and it STOPS at ${toName}; ` +
+      `straight there (${toName}'s light the only brake) it would take ${fmtDur(directKm / Math.min(plan.departKmS, plan.stopKmS) / 86400)}. ` +
+      `The fly-by share is an upper bound (frontal dives); the paper's simulation, which also turns the sail toward the next star, gets less. ` +
+      `Not counted: the fall to the Sun before leaving (about ${Math.round(plan.fallDays)} days). No people: ${drv.massG} g.`;
+  }
   if (drv.kind === 'brake') return `Braking sail (design assumed: ${drv.source}; nothing built; trip derived from their equations): ` +
     `it dives to ${drv.dipRadii} radii of the Sun and leaves on sunlight at up to ${Math.round(plan.departKmS).toLocaleString('en')} km/s; ` +
     `at ${toName} the starlight can take away at most ${Math.round(plan.stopKmS).toLocaleString('en')} km/s in one dive to ${drv.dipRadii} stellar radii. ` +
@@ -1268,6 +1293,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   if (drv.kind === 'brake') {          // it stops on the target star's light: needs that star's luminosity, radius and mass
     if (!target.star) { shStatus.textContent = 'The braking sail stops on a star\'s light. A planet gives no light to brake on; pick a star.'; return; }
     try { drv = drv.forStar(starPhysics(toKey)).startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
+    if (shDrive.value === 'b:chain' && toKey !== 'star:proxima') { shStatus.textContent = 'The chain is Heller & Hippke\'s route to Proxima: past α Cen A and B, then a stop at Proxima. Pick Proxima Centauri.'; return; }
   }
   if (drv.kind === 'sail') {           // pushed only away from the Sun: to the stars, from where it starts
     if (!target.star) { shStatus.textContent = 'A solar sail is pushed only away from the Sun. Between planets it spirals for months, tacking against sunlight; that is not modelled here. Pick a star.'; return; }
@@ -1279,8 +1305,16 @@ document.getElementById('sh-launch').addEventListener('click', () => {
     const aim = { x: fromKm.x + (P.x - fromKm.x) * f, y: fromKm.y + (P.y - fromKm.y) * f, z: fromKm.z + (P.z - fromKm.z) * f };
     ic = { aim, dKm: d - STAR_STOP_KM, days: drv.plan(d - STAR_STOP_KM).days, converged: true };
   } else ic = intercept(drv, fromKm, t => bodyPosAt(toKey, t), simDays);
+  let path = null; const directKm = ic.dKm;
+  if (shDrive.value === 'b:chain') {   // past alpha Cen A, then B, then 1 AU short of Proxima; each leg straight
+    const via = [CHAIN_A, CHAIN_B].map(k => ({ key: k, km: starTarget(k).km, phys: starPhysics(k) }));
+    path = [fromKm, ...via.map(v => v.km), ic.aim];
+    const legs = path.slice(1).map((q, i) => Math.hypot(q.x - path[i].x, q.y - path[i].y, q.z - path[i].z));
+    try { drv = drv.routed(via.map(v => v.phys), legs); ic = { ...ic, dKm: legs.reduce((x, y) => x + y, 0) }; ic.days = drv.plan(ic.dKm).days; }
+    catch (e) { shStatus.textContent = e.message; return; }
+  }
   if (!ic.converged) { shStatus.textContent = `Could not aim: ${target.name} moves too far during the trip for a straight-line intercept with this drive.`; return; }
-  Object.assign(ship, { flying: true, drive: drv, fromKm, aimKm: ic.aim, toKey, target, t0: simDays, days: ic.days, dKm: ic.dKm, plan: drv.plan(ic.dKm) });
+  Object.assign(ship, { flying: true, drive: drv, fromKm, aimKm: ic.aim, path, toKey, target, t0: simDays, days: ic.days, dKm: ic.dKm, plan: drv.plan(ic.dKm) });
   // a time rate slow enough to watch: the fastest at which the trip still takes >= 10 seconds
   const rs = document.getElementById('rate-select'), vals = [...rs.options].map(o => parseFloat(o.value));
   let i = 0; for (let k = 0; k < vals.length; k++) if (ic.days / vals[k] >= 10) i = k;
@@ -1290,7 +1324,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   let opt = focusSel.querySelector('option[value="craft:ship"]');
   if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
   focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
-  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : drv.kind === 'brake' ? ' It ends on an orbit close to the star; it is drawn 1 AU short.' : ' The ship stops 1 AU short of the star.') : '');
+  ship.planText = shipPlanText(drv, ship.plan, target.name, path ? directKm : null) + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : drv.kind === 'brake' ? ' It ends on an orbit close to the star; it is drawn 1 AU short.' : ' The ship stops 1 AU short of the star.') : '');
   shStatus.textContent = ship.planText + ' ' + ship.rateNote;
 });
 const watchText = secs => secs < 60 ? secs.toFixed(1) + ' s' : secs < 3600 ? (secs / 60).toFixed(1) + ' min' : (secs / 3600).toFixed(1) + ' h';
@@ -1323,7 +1357,7 @@ function shipFrame(t) {
   // the path: each end is cut so it stays IN FRONT of the camera. Measured 2026-11-30: on a trip to Proxima
   // one end lay behind the camera, and a line crossing behind the camera is dropped with the logarithmic
   // depth buffer this app uses -- the path vanished. The window is half the camera's distance to the ship.
-  const a = ship.fromKm, b = ship.aimKm, L = camera.position.distanceTo(shipMarker.position) * KM_PER_UNIT * 0.5;
+  const { a, b } = shipSeg(t), L = camera.position.distanceTo(shipMarker.position) * KM_PER_UNIT * 0.5;
   const dx = b.x - a.x, dy = b.y - a.y, dz = b.z - a.z, n = Math.hypot(dx, dy, dz) || 1;
   const along = (p.x - a.x) * dx / n + (p.y - a.y) * dy / n + (p.z - a.z) * dz / n;
   const s0 = Math.max(0, along - L), s1 = Math.min(n, along + L);
@@ -1342,7 +1376,7 @@ const SHIP_EYE = 0.001;
 function shipBoost(t) {               // { n, beta } while the crew's sky is shifted, else null
   if (!(ship.flying && ship.view === 'board' && followCraft === 'ship' && (ship.drive.kind === 'epstein' || ship.drive.kind === 'laser' || ship.drive.kind === 'brake'))) return null;
   const e = t - ship.t0; if (e <= 0 || e >= ship.days) return null;
-  const a = ship.fromKm, b = ship.aimKm, n = skyDir(a, b);
+  const { a, b } = shipSeg(t), n = skyDir(a, b);
   return { n, beta: ship.drive.velocityC(ship.dKm, e) };
 }
 const seenDir = (d, boost) => boost ? aberrate(d, boost.n, boost.beta) : d;
@@ -1374,6 +1408,7 @@ window.boundarySkyShipAt = t => ({ pos: shipPosKm(t), target: ship.target.at(t) 
 window.boundarySkyShip = () => ({ flying: ship.flying, shown: shipMarker.visible, kind: ship.drive && ship.drive.kind, view: ship.view,
   boost: (b => b && { beta: b.beta, n: b.n })(shipBoost(simDays)), frac: ship.flying ? ship.drive.distanceAt(ship.dKm, simDays - ship.t0) / ship.dKm : null,
   days: ship.days, t0: ship.t0, to: ship.toKey, posKm: ship.flying ? shipPosKm(simDays) : null,
+  path: ship.flying && ship.path ? ship.path : null,
   targetKm: ship.flying ? ship.target.at(simDays) : null, star: !!(ship.target && ship.target.star), dKm: ship.dKm,
   plan: ship.plan && JSON.parse(JSON.stringify(ship.plan)), status: shStatus.textContent });
 
@@ -2233,7 +2268,7 @@ renderer.setAnimationLoop(() => {
       else camera.position.copy(f).add(new THREE.Vector3(0, 0, STATION_EYE));
     }
     else if (onCraft && followCraft === 'ship' && ship.view === 'board') {   // on board: look where the ship flies
-      const n = skyDir(ship.fromKm, ship.aimKm);
+      const sg = shipSeg(simDays), n = skyDir(sg.a, sg.b);
       camera.position.copy(f).add(new THREE.Vector3(-n.x, -n.y, -n.z).multiplyScalar(SHIP_EYE));
     }
     else camera.position.copy(f).add(new THREE.Vector3(0, d * 0.27, d));

@@ -238,34 +238,71 @@ export class BrakingSail {
     const w = Math.sqrt(1 - x0 * x0);
     return -(1 - w ** 3) / x0 + 1.5 * (x0 * w + Math.asin(x0));
   }
+  // Eq. 3, as speed squared ((km/s)^2): twice the kinetic energy per kg the star's light can take away in one
+  // frontal dive to dipRadii stellar radii. A FLY-BY keeps all of it: the speed gravity adds on the way in, it
+  // takes back on the way out. A FULL STOP (Eq. 4) loses the way out, so gravity is subtracted there.
+  static _need(star) {
+    for (const f of ['lLsun', 'rRsun', 'mMsun']) if (!(star[f] > 0)) throw new RangeError(`${star.name}: no ${f === 'lLsun' ? 'luminosity' : f === 'rRsun' ? 'radius' : 'mass'} known, so a braking sail cannot be planned there`);
+  }
+  static photonV2(star, sigmaGM2 = BrakingSail.DESIGN.sigmaGM2, dipRadii = BrakingSail.DESIGN.dipRadii) {
+    BrakingSail._need(star);
+    const Rm = star.rRsun * R_SUN_KM * 1000, sigma = sigmaGM2 / 1000;
+    return 2 * star.lLsun * L_SUN_W / (3 * Math.PI * C_KM_S * 1000 * Rm * sigma) * BrakingSail.J(1 / dipRadii) / 1e6;
+  }
   // Eq. 4: the most speed (km/s) the star's light can take away in one full stop at dipRadii stellar radii
   static stopSpeedKmS(star, sigmaGM2 = BrakingSail.DESIGN.sigmaGM2, dipRadii = BrakingSail.DESIGN.dipRadii) {
-    for (const f of ['lLsun', 'rRsun', 'mMsun']) if (!(star[f] > 0)) throw new RangeError(`${star.name}: no ${f === 'lLsun' ? 'luminosity' : f === 'rRsun' ? 'radius' : 'mass'} known, so a braking sail cannot be planned there`);
-    const Rm = star.rRsun * R_SUN_KM * 1000, sigma = sigmaGM2 / 1000;
-    const ePerKg = star.lLsun * L_SUN_W / (3 * Math.PI * C_KM_S * 1000 * Rm * sigma) * BrakingSail.J(1 / dipRadii);
-    const gravity = 2 * star.mMsun * GM_SUN_KM3_S2 * 1e9 / (dipRadii * Rm);
-    const v2 = 2 * ePerKg - gravity;
+    const gravity = 2 * star.mMsun * GM_SUN_KM3_S2 / (dipRadii * star.rRsun * R_SUN_KM);
+    const v2 = BrakingSail.photonV2(star, sigmaGM2, dipRadii) - gravity;
     if (!(v2 > 0)) throw new RangeError(`${star.name} is too dim for this sail: its gravity at ${dipRadii} stellar radii adds more speed than its light can take away`);
-    return Math.sqrt(v2) / 1000;
+    return Math.sqrt(v2);
   }
-  constructor(star = null, r0Km = null) {
-    Object.assign(this, { kind: 'brake', tier: 'assumed', ...BrakingSail.DESIGN, star, r0Km });
+  // via: stars passed on the way (fly-bys, each taking what it can, first come first), legsKm: the straight legs
+  // (from the start to via[0], ..., from the last via to the end). Without via, one leg.
+  constructor(star = null, r0Km = null, via = [], legsKm = null) {
+    Object.assign(this, { kind: 'brake', tier: 'assumed', ...BrakingSail.DESIGN, star, r0Km, via, legsKm });
     Object.freeze(this);
   }
-  forStar(star) { return new BrakingSail(star, this.r0Km); }
-  startingAt(r0Km) { return new BrakingSail(this.star, r0Km); }
+  forStar(star) { return new BrakingSail(star, this.r0Km, this.via, this.legsKm); }
+  startingAt(r0Km) { return new BrakingSail(this.star, r0Km, this.via, this.legsKm); }
+  routed(via, legsKm) {
+    if (legsKm.length !== via.length + 1 || !legsKm.every(d => d > 0)) throw new RangeError(`a route past ${via.length} stars needs ${via.length + 1} legs, each above 0 km`);
+    return new BrakingSail(this.star, this.r0Km, via, legsKm);
+  }
   plan(dKm) {
     if (!(dKm > 0)) throw new RangeError(`distance ${dKm} km: must be above 0`);
     if (!this.star) throw new RangeError('a braking sail needs the star it will stop at');
+    const legs = this.via.length ? this.legsKm : [dKm];
+    if (Math.abs(legs.reduce((a, b) => a + b, 0) / dKm - 1) > 1e-9) throw new RangeError(`the legs add up to ${legs.reduce((a, b) => a + b, 0)} km, not the trip's ${dKm} km`);
     const departKmS = BrakingSail.stopSpeedKmS(BrakingSail.SUN), stopKmS = BrakingSail.stopSpeedKmS(this.star);
-    const cruiseKmS = Math.min(departKmS, stopKmS);
+    const budgets = this.via.map(s => BrakingSail.photonV2(s));
+    // the fastest arrival the fly-bys plus the final stop can absorb: an UPPER bound (frontal dives; the real
+    // dives must also turn the sail toward the next star, which costs some of it)
+    const absorbKmS = Math.sqrt(stopKmS ** 2 + budgets.reduce((a, b) => a + b, 0));
+    const cruiseKmS = Math.min(departKmS, absorbKmS);
+    const speeds = [cruiseKmS], used = [];
+    for (const b of budgets) {
+      const v = speeds[speeds.length - 1], next = Math.sqrt(Math.max(v * v - b, stopKmS ** 2, 0));
+      used.push(next < v ? (v * v - next * next) / b : 0); speeds.push(Math.min(v, next));
+    }
+    const legDays = legs.map((d, i) => d / speeds[i] / DAY_S);
     // falling from rest straight into the Sun from r0 takes (pi/2) sqrt(r0^3 / 2GM); shown, not counted
     const fallDays = this.r0Km > 0 ? Math.PI / 2 * Math.sqrt(this.r0Km ** 3 / (2 * GM_SUN_KM3_S2)) / DAY_S : null;
-    return { days: dKm / cruiseKmS / DAY_S, cruiseKmS, departKmS, stopKmS, limitedBy: stopKmS < departKmS ? 'braking' : 'departure',
-      flyby: false, fallDays };
+    return { days: legDays.reduce((a, b) => a + b, 0), cruiseKmS, departKmS, stopKmS, absorbKmS,
+      limitedBy: absorbKmS < departKmS ? 'braking' : 'departure', flyby: false, fallDays,
+      legs: legs.map((km, i) => ({ km, kmS: speeds[i], days: legDays[i] })), used };
   }
-  distanceAt(dKm, tDays) { return Math.min(Math.max(tDays * DAY_S * this.plan(dKm).cruiseKmS, 0), dKm); }
-  velocityC(dKm, tDays) { return tDays > 0 ? this.plan(dKm).cruiseKmS / C_KM_S : 0; }
+  distanceAt(dKm, tDays) {
+    let t = tDays * DAY_S, s = 0;
+    if (!(t > 0)) return 0;
+    for (const L of this.plan(dKm).legs) { const lt = L.km / L.kmS; if (t <= lt) return s + t * L.kmS; s += L.km; t -= lt; }
+    return dKm;
+  }
+  velocityC(dKm, tDays) {
+    let t = tDays * DAY_S; if (!(t > 0)) return 0;
+    const legs = this.plan(dKm).legs;
+    for (const L of legs) { const lt = L.km / L.kmS; if (t <= lt) return L.kmS / C_KM_S; t -= lt; }
+    return legs[legs.length - 1].kmS / C_KM_S;
+  }
 }
 
 // Aim where the target WILL be: arrival time t solves t = T(|target(t0 + t) - from|).
