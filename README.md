@@ -141,6 +141,10 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   the smaller speed and STOPS: 113 years to α Cen A, about 1,160 to Proxima (Gaia's dimmer Proxima). Needs the
   star's luminosity, radius and mass; stars without them are refused. `tests/t-brake.mjs` holds it to the paper's
   printed numbers with the paper's inputs, and integrates Eq. 3 step by step against the page's closed form.
+  **Chained** ("via α Cen A and B", to Proxima only): fly-bys keep their whole light budget (no gravity term),
+  only the final stop pays gravity. From sunlight's 11,633 km/s, α Cen A alone brakes it to Proxima's 1,101 (80% of
+  its budget; Toliman not needed): 174 years against ~1,160 straight. The fly-by budget is an upper bound (frontal
+  dives): for the paper's laser-launched chain it gives 15,771 km/s against their simulated 13,800.
 - **To the stars**: the named nearest stars are destinations (the ship stops 1 AU short). Epstein is
   computed relativistically (constant proper acceleration, relativistic rocket equation): the note's
   numbers inside the solar system to <0.1%, and to the stars two clocks and the fuel wall (Proxima at

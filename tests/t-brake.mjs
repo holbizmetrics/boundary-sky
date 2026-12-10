@@ -61,6 +61,42 @@ export default async ({ browser, base }) => {
   out.push(check("Barnard's star (Gaia gives no mass) is refused with the reason", /Barnard's star[^:]*: no mass known/.test(s4) && !f4, s4));
   const s5 = await go('mars'), f5 = await fly();
   out.push(check('a braking sail to a planet is refused: no light to brake on', /no light to brake on/.test(s5) && !f5, s5));
+  // ---- the chain: past alpha Cen A and B to Proxima ----
+  const rk = radii.radii['simbad:3396054'], tl = radii.radii['simbad:3396297'];
+  const A2 = { name: 'A', lLsun: rk.l_lsun.value, rRsun: rk.r_rsun, mMsun: rk.m_msun.value }, B2 = { name: 'B', lLsun: tl.l_lsun.value, rRsun: tl.r_rsun, mMsun: tl.m_msun.value };
+  // fly-by budgets written out here: Eq. 3 alone, no gravity term (gravity gives back on the way out what it took on the way in)
+  const bA = 2 * A2.lLsun * L_SUN / (3 * Math.PI * C * A2.rRsun * R_SUN * 8.6e-7) * I / 1e6, bB = 2 * B2.lLsun * L_SUN / (3 * Math.PI * C * B2.rRsun * R_SUN * 8.6e-7) * I / 1e6;
+  out.push(check(`fly-by budgets: alpha Cen A ${Math.sqrt(bA).toFixed(0)} km/s, B ${Math.sqrt(bB).toFixed(0)} km/s (as speeds); the page agrees`,
+    Math.abs(B.photonV2(A2) / bA - 1) < 1e-6 && Math.abs(B.photonV2(B2) / bB - 1) < 1e-6, JSON.stringify([bA, bB, B.photonV2(A2), B.photonV2(B2)])));
+  // the paper's route at the paper's own launch speed: 13,800 km/s at A must fit the budget (the upper bound), and the bound is above it
+  const paperProx = B.stopSpeedKmS(prox), bound = Math.sqrt(paperProx ** 2 + B.photonV2(aCenA) + B.photonV2({ name: 'B', lLsun: 0.503, rRsun: 0.863, mMsun: 0.9373 }));
+  out.push(check(`the paper's chain (13,800 km/s at A, simulated) is inside the frontal-dive bound ${bound.toFixed(0)} km/s, ${((bound / 13800 - 1) * 100).toFixed(0)}% above it`,
+    bound > 13800 && bound < 13800 * 1.25, String(bound)));
+  const fast = new B(prox, 1.5e8).routed([aCenA, { name: 'B', lLsun: 0.503, rRsun: 0.863, mMsun: 0.9373 }], [1e13, 2e9, 1.9e12]).plan(1e13 + 2e9 + 1.9e12);
+  out.push(check('a route that cannot use one star alone: each fly-by takes its share, and the last leg is at the stop speed',
+    fast.used.length === 2 && fast.legs[2].kmS === Math.min(fast.legs[1].kmS, paperProx) && fast.legs.every((l, i) => i === 0 || l.kmS <= fast.legs[i - 1].kmS) && Math.abs(fast.legs[2].kmS - paperProx) < 1e-6, JSON.stringify(fast)));
+  await page.click('#sh-stop'); await page.waitForTimeout(300);
+  await page.selectOption('#sh-from', 'earth'); await page.selectOption('#sh-drive', 'b:chain'); await page.selectOption('#sh-to', 'star:proxima');
+  await page.click('#sh-launch'); await page.waitForTimeout(600);
+  const c1 = await page.textContent('#sh-status'), sh = await page.evaluate(() => window.boundarySkyShip());
+  const legs = sh.plan.legs, A1 = 11633.36;
+  const yrs = sh.plan.days / 365.25;
+  out.push(check(`the chain to Proxima: leaves at 11,633 km/s, alpha Cen A alone brakes it to ${Math.round(pData)} km/s, Toliman is not needed, ${yrs.toFixed(0)} years in all`,
+    sh.kind === 'brake' && legs.length === 3 && Math.abs(legs[0].kmS - A1) < 0.01 && Math.abs(legs[1].kmS - pData) < 1e-6 && Math.abs(legs[2].kmS - pData) < 1e-6 &&
+    sh.plan.used[0] > 0.5 && sh.plan.used[0] < 1 && sh.plan.used[1] === 0 && /passed without braking/.test(c1) && /it STOPS at Proxima/.test(c1) && yrs > 150 && yrs < 200, c1 + ' ' + JSON.stringify(sh.plan)));
+  const P = sh.path, dist = (p, q) => Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
+  out.push(check(`the path: ${(legs[2].km / 149597870.7).toFixed(0)} AU from Toliman to Proxima (1 AU short); legs add up to the trip, and the time sums its legs (distance over speed, written out here)`,
+    P.length === 4 && Math.abs(legs.reduce((x, l) => x + l.km, 0) / sh.dKm - 1) < 1e-12 && Math.abs(dist(P[0], P[1]) / legs[0].km - 1) < 1e-12 &&
+    Math.abs(sh.plan.days - legs.reduce((x, l) => x + l.km / l.kmS / 86400, 0)) < 1e-6, JSON.stringify(legs)));
+  const [atA, half] = await page.evaluate(([t0, d]) => [window.boundarySkyShipAt(t0 + d).pos, window.boundarySkyShipAt(t0 + d / 2).pos], [sh.t0, legs[0].days]);
+  const mid = { x: (P[0].x + P[1].x) / 2, y: (P[0].y + P[1].y) / 2, z: (P[0].z + P[1].z) / 2 };
+  out.push(check('the ship follows the bent path: at alpha Cen A when the first leg ends, half way along it at half that time',
+    dist(atA, P[1]) / legs[0].km < 1e-9 && dist(half, mid) / legs[0].km < 1e-9, JSON.stringify({ atA, P1: P[1], half, mid })));
+  const s6 = await go('near:simbad:3396054');
+  await page.click('#sh-stop'); await page.waitForTimeout(300);
+  await page.selectOption('#sh-drive', 'b:chain'); await page.selectOption('#sh-to', 'near:simbad:8399845'); await page.click('#sh-launch'); await page.waitForTimeout(400);
+  const c2 = await page.textContent('#sh-status');
+  out.push(check('the chain aimed anywhere but Proxima is refused with the reason', /Pick Proxima Centauri/.test(c2), c2 + ' | ' + s6));
   out.push(check('no page errors', errors.length === 0, JSON.stringify(errors)));
   await ctx.close();
   return out;

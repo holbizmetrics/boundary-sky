@@ -4,8 +4,14 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'chained sail: the fly-bys forgotten (cruises at what Proxima alone can stop)', caughtBy: 't-brake.mjs',
+    edits: { 'ship.js': sub('const absorbKmS = Math.sqrt(stopKmS ** 2 + budgets.reduce((a, b) => a + b, 0));', 'const absorbKmS = stopKmS;') } },
+  { name: 'chained sail: passes the stars without braking', caughtBy: 't-brake.mjs',
+    edits: { 'ship.js': sub('next = Math.sqrt(Math.max(v * v - b, stopKmS ** 2, 0));', 'next = v;') } },
+  { name: 'chained sail drawn straight to Proxima (the bend at alpha Cen A lost)', caughtBy: 't-brake.mjs',
+    edits: { 'index.html': sub('  if (ship.path) return shipSeg(t).p;\n', '') } },
   { name: "braking sail: the star's gravity helps the brake (added, not subtracted)", caughtBy: 't-brake.mjs',
-    edits: { 'ship.js': sub('const v2 = 2 * ePerKg - gravity;', 'const v2 = 2 * ePerKg + gravity;') } },
+    edits: { 'ship.js': sub('const v2 = BrakingSail.photonV2(star, sigmaGM2, dipRadii) - gravity;', 'const v2 = BrakingSail.photonV2(star, sigmaGM2, dipRadii) + gravity;') } },
   { name: 'braking sail cruises faster than it can stop (max instead of min)', caughtBy: 't-brake.mjs',
     edits: { 'ship.js': sub('const cruiseKmS = Math.min(departKmS, stopKmS);', 'const cruiseKmS = Math.max(departKmS, stopKmS);') } },
   { name: 'braking sail: Eq. 3 without its factor 3 (three times the light)', caughtBy: 't-brake.mjs',
