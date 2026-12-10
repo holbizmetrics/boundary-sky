@@ -6,6 +6,12 @@ const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
   { name: 'Sirius B back on its own Gaia parallax (data: 6,856 AU from A)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Sirius B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
+  { name: 'laser sail: on-board clock without relativity', caughtBy: 't-sail.mjs',
+    edits: { 'ship.js': sub('shipDays: (this.boostS + coastS / this.gamma) / DAY_S', 'shipDays: (this.boostS + coastS) / DAY_S') } },
+  { name: 'laser sail: the boost distance forgotten (coasts from the start)', caughtBy: 't-sail.mjs',
+    edits: { 'ship.js': sub('const coastS = (dKm - this.boostKm) / this.cruiseKmS;', 'const coastS = dKm / this.cruiseKmS;') } },
+  { name: 'laser sail may launch away from the laser (from any body)', caughtBy: 't-sail.mjs',
+    edits: { 'index.html': sub("    if (fromKey !== 'earth') { shStatus.textContent = 'The Starshot laser", "    if (false) { shStatus.textContent = 'The Starshot laser") } },
   { name: 'sail: a black absorber instead of a mirror (half the push)', caughtBy: 't-sail.mjs',
     edits: { 'ship.js': sub('      accel1AU: 2 * SOLAR_CONSTANT_W_M2 / (C_KM_S * 1000) / 1e-3,', '      accel1AU: SOLAR_CONSTANT_W_M2 / (C_KM_S * 1000) / 1e-3,') } },
   { name: 'sail: the escape limit dropped (IKAROS would fly)', caughtBy: 't-sail.mjs',

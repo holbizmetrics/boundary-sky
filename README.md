@@ -127,6 +127,10 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   perfect mirror (β = 1.53); the trip is `derived` by energy conservation, sail facing the Sun from a circular
   orbit, to stars only, flying past (no braking modelled). `tests/t-sail.mjs` checks the time against its own
   step-by-step simulation (29,764 years to Proxima from 1 AU, both). The EmDrive is named as refused, not flown.
+- **Laser sail** (propellantless; design `assumed`: Parkin 2018, Starshot system model, Table 2: 3.6 g, 4.1 m
+  sail, 200 GW, 0.2 c after 550 s at 0.13 AU): trip `derived`, boost then coast at 0.2 c, on-board clock by
+  special relativity (21.2 years to Proxima on Earth, 20.8 on board). From Earth only, to stars only, flying past.
+  Held-out check: 3.6 g at 0.2 c is 1.85 GWh of kinetic energy, the paper gives 1.9.
 - **To the stars**: the named nearest stars are destinations (the ship stops 1 AU short). Epstein is
   computed relativistically (constant proper acceleration, relativistic rocket equation): the note's
   numbers inside the solar system to <0.1%, and to the stars two clocks and the fuel wall (Proxima at

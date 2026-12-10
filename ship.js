@@ -22,6 +22,11 @@
 //                 goes OUTWARD and cannot brake, so it flies to stars and PAST them; the real path curves away
 //                 from the Sun, and it is drawn straight. Between planets a sail spirals for months: not modelled,
 //                 refused with that reason.
+//   LaserSail     propellantless, pushed by a laser on Earth (Breakthrough Starshot). The DESIGN is ASSUMED:
+//                 Parkin 2018 (Acta Astronautica 152, 370; arXiv:1805.01306) point design, Table 2: a 3.6 g
+//                 sailcraft, 4.1 m sail, 200 GW laser, 0.2 c reached after 550 s at 0.13 AU. Nothing is built.
+//                 The TRIP is DERIVED: the paper's boost, then a straight coast at 0.2 c; on-board time by
+//                 special relativity. From Earth only (the laser is there), to stars only, flying past (no brakes).
 export const G0 = 9.80665;                 // m/s^2
 export const C_KM_S = 299792.458;
 export const AU_KM = 149597870.7;
@@ -183,6 +188,33 @@ export class SolarSail {
     while (hi - lo > 1) { const m = (lo + hi) >> 1; if (t[m] <= ts) lo = m; else hi = m; }
     return r[lo] + (r[hi] - r[lo]) * (ts - t[lo]) / (t[hi] - t[lo]) - this.r0Km;
   }
+}
+
+export class LaserSail {
+  static DESIGN = { cruiseC: 0.2, boostS: 550, boostKm: 0.13 * AU_KM, massG: 3.6, sailM: 4.1, laserGW: 200,
+    source: 'Parkin 2018 (Breakthrough Starshot system model, Table 2): 3.6 g, 4.1 m sail, 200 GW laser, 0.2 c after 9 minutes' };
+  constructor() {
+    Object.assign(this, { kind: 'laser', tier: 'assumed', ...LaserSail.DESIGN });
+    Object.freeze(this);
+  }
+  get gamma() { return 1 / Math.sqrt(1 - this.cruiseC ** 2); }
+  get cruiseKmS() { return this.cruiseC * C_KM_S; }
+  plan(dKm) {
+    if (!(dKm > this.boostKm)) throw new RangeError(`distance ${dKm} km: the laser pushes for ${(this.boostKm / AU_KM).toFixed(2)} AU, so the trip must be longer than that`);
+    const coastS = (dKm - this.boostKm) / this.cruiseKmS;
+    // the boost's on-board time is counted as Earth time (9 minutes; the difference is under 4 seconds)
+    return { days: (this.boostS + coastS) / DAY_S, shipDays: (this.boostS + coastS / this.gamma) / DAY_S,
+      cruiseKmS: this.cruiseKmS, cruiseC: this.cruiseC, relativistic: true, flyby: true, lightHomeDays: dKm / C_KM_S / DAY_S,
+      kineticGWh: (this.gamma - 1) * this.massG / 1000 * (C_KM_S * 1000) ** 2 / 3.6e12 };
+  }
+  // during the 9-minute boost the position is drawn as a straight ramp (exact at both ends); then the coast
+  distanceAt(dKm, tDays) {
+    const t = tDays * DAY_S;
+    if (!(t > 0)) return 0;
+    const s = t <= this.boostS ? this.boostKm * t / this.boostS : this.boostKm + (t - this.boostS) * this.cruiseKmS;
+    return Math.min(s, dKm);
+  }
+  velocityC(dKm, tDays) { const t = tDays * DAY_S; return t <= 0 ? 0 : t < this.boostS ? this.cruiseC * t / this.boostS : this.cruiseC; }
 }
 
 // Aim where the target WILL be: arrival time t solves t = T(|target(t0 + t) - from|).
