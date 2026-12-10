@@ -109,7 +109,11 @@ on 3,007 points, `tests/constellation-reference.json`; the Sun's label far from 
 
 Star radii (`data/star-radii.json`, built by `tools/build-star-radii.py`): Gaia DR3 FLAME radii for 147
 of the 315 Gaia stars (modelled from brightness and distance, not measured discs), and interferometric
-radii from papers for Sirius A, Procyon A, Fomalhaut, α Cen A and B. The page's self-check holds
+radii from papers for Sirius A, Procyon A, Fomalhaut, α Cen A and B. Luminosity and mass (for the braking sail):
+Gaia DR3 FLAME for the stars that have them (34 with both), papers for Sirius A (Liebert 2005, Bond 2017),
+α Cen A and B (Kervella 2017), and Proxima's mass (Mann 2015 relation, as used by Kervella 2020); 38 stars in all.
+The tool now reads ESA's Gaia archive: Heidelberg's mirror answered with server errors on 2026-12-10, and ESA
+returned the same 147 radii to 4 decimals. The page's self-check holds
 Gaia's modelled radius against a measured one where both exist: Proxima +5.3%, Barnard's star +0.6%.
 
 ## The ship
@@ -131,6 +135,12 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   sail, 200 GW, 0.2 c after 550 s at 0.13 AU): trip `derived`, boost then coast at 0.2 c, on-board clock by
   special relativity (21.2 years to Proxima on Earth, 20.8 on board). From Earth only, to stars only, flying past.
   Held-out check: 3.6 g at 0.2 c is 1.85 GWh of kinetic energy, the paper gives 1.9.
+- **Braking sail** (propellantless; design `assumed`: Heller & Hippke 2017, ApJL 835, L32: 86 g on (316 m)²,
+  8.6e-4 g/m²): trip `derived` from their Eqs. 3-4. The target star's light stops it in one dive to 5 stellar
+  radii, less what its gravity adds; the same equation at the Sun gives the departure (11,633 km/s). It cruises at
+  the smaller speed and STOPS: 113 years to α Cen A, about 1,160 to Proxima (Gaia's dimmer Proxima). Needs the
+  star's luminosity, radius and mass; stars without them are refused. `tests/t-brake.mjs` holds it to the paper's
+  printed numbers with the paper's inputs, and integrates Eq. 3 step by step against the page's closed form.
 - **To the stars**: the named nearest stars are destinations (the ship stops 1 AU short). Epstein is
   computed relativistically (constant proper acceleration, relativistic rocket equation): the note's
   numbers inside the solar system to <0.1%, and to the stars two clocks and the fuel wall (Proxima at

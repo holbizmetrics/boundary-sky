@@ -1,1050 +1,2337 @@
 {
 "_source": {
-"what": "Radius of each nearest star in solar radii (1 R_sun = 695,700 km, IAU 2015 nominal), keyed by the ids in near-stars.json.",
-"gaia": "Gaia DR3 via https://gaia.ari.uni-heidelberg.de/tap/sync; table gaiadr3.astrophysical_parameters, radius_flame, else radius_gspphot (derived from photometry and parallax, not a measured disc)",
+"what": "Radius of each nearest star in solar radii (1 R_sun = 695,700 km, IAU 2015 nominal), keyed by the ids in near-stars.json; for some also l_lsun (luminosity, 1 L_sun = 3.828e26 W, IAU 2015 nominal) and m_msun (mass, solar masses).",
+"gaia": "Gaia DR3 via https://gea.esac.esa.int/tap-server/tap/sync; table gaiadr3.astrophysical_parameters, radius_flame, else radius_gspphot (derived from photometry and parallax, not a measured disc)",
 "bright": "interferometric radii from the papers named per star; Vega and Altair left out (fast rotators, not round)",
 "gaia_stars": 315,
 "gaia_with_radius": 147,
 "bright_with_radius": 5,
-"stars_total": 326,
-"built": "2026-12-02T07:20Z",
+"with_luminosity": 150,
+"with_luminosity_and_mass": 38,
+"stars_total": 325,
+"built": "2026-12-10T18:45Z",
 "built_by": "tools/build-star-radii.py"
 },
 "radii": {
-"gaia:3179036008830848": {
-"r_rsun": 0.207,
-"lo": 0.2028,
-"hi": 0.2111,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:18565464288396416": {
-"r_rsun": 0.3461,
-"lo": 0.3209,
-"hi": 0.445,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:96331172942614528": {
-"r_rsun": 0.874,
-"lo": 0.8558,
-"hi": 0.8921,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:102162639019033600": {
-"r_rsun": 0.2605,
-"lo": 0.1567,
-"hi": 0.3777,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:114207651462714880": {
-"r_rsun": 0.4408,
-"lo": 0.4247,
-"hi": 0.4478,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:272855565763652480": {
-"r_rsun": 0.6635,
-"lo": 0.6387,
-"hi": 0.6883,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:385334196532776576": {
-"r_rsun": 0.2224,
-"lo": 0.218,
-"hi": 0.2269,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:385334230892516480": {
-"r_rsun": 0.458,
-"lo": 0.4092,
-"hi": 0.5068,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:425040000962559616": {
-"r_rsun": 1.1434,
-"lo": 1.1204,
-"hi": 1.1664,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:522863309964987520": {
-"r_rsun": 0.5719,
-"lo": 0.5407,
-"hi": 0.6032,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:533621859441169920": {
-"r_rsun": 0.5608,
-"lo": 0.5384,
-"hi": 0.5735,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:625453654702751872": {
-"r_rsun": 0.4849,
-"lo": 0.4286,
-"hi": 0.5412,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:628080246633611520": {
-"r_rsun": 0.1804,
-"lo": 0.1768,
-"hi": 0.1841,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:762815470562110464": {
-"r_rsun": 0.4177,
-"lo": 0.3732,
-"hi": 0.4622,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:778947814402602752": {
-"r_rsun": 0.4449,
-"lo": 0.3964,
-"hi": 0.4934,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:823773494718931968": {
-"r_rsun": 0.7213,
-"lo": 0.6999,
-"hi": 0.7424,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:939072613334579328": {
-"r_rsun": 0.3845,
-"lo": 0.3258,
-"hi": 0.4431,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:999747822484300800": {
-"r_rsun": 0.3473,
-"lo": 0.3261,
-"hi": 0.4444,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1022456139210632064": {
-"r_rsun": 0.6771,
-"lo": 0.6523,
-"hi": 0.702,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1057318835428596096": {
-"r_rsun": 0.5491,
-"lo": 0.5154,
-"hi": 0.5828,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1129149723913123456": {
-"r_rsun": 0.3347,
-"lo": 0.3109,
-"hi": 0.4299,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1143321672882274560": {
-"r_rsun": 0.5012,
-"lo": 0.4714,
-"hi": 0.5064,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1187851653287128576": {
-"r_rsun": 0.5961,
-"lo": 0.5536,
-"hi": 0.6386,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1237090738916392704": {
-"r_rsun": 0.8553,
-"lo": 0.8376,
-"hi": 0.8729,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1237090738916392832": {
-"r_rsun": 0.662,
-"lo": 0.6435,
-"hi": 0.6805,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1314438839310796800": {
-"r_rsun": 0.7516,
-"lo": 0.7292,
-"hi": 0.7737,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1349047857580994560": {
-"r_rsun": 0.5025,
-"lo": 0.4551,
-"hi": 0.5231,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1412645602995521920": {
-"r_rsun": 0.2288,
-"lo": 0.2242,
-"hi": 0.2333,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1428427236986209024": {
-"r_rsun": 0.3347,
-"lo": 0.2835,
-"hi": 0.3934,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1460229442589223424": {
-"r_rsun": 1.1474,
-"lo": 1.1243,
-"hi": 1.1705,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1534011998572555776": {
-"r_rsun": 1.1205,
-"lo": 1.0979,
-"hi": 1.1432,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1637645127018395776": {
-"r_rsun": 0.4786,
-"lo": 0.422,
-"hi": 0.5353,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1872046574983497216": {
-"r_rsun": 0.6768,
-"lo": 0.6543,
-"hi": 0.6993,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:1872046609345556480": {
-"r_rsun": 0.6823,
-"lo": 0.6645,
-"hi": 0.7,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2154880616774131712": {
-"r_rsun": 0.3015,
-"lo": 0.2718,
-"hi": 0.3917,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2154880616774131840": {
-"r_rsun": 0.3754,
-"lo": 0.3164,
-"hi": 0.4344,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2161121135533953536": {
-"r_rsun": 0.2099,
-"lo": 0.2057,
-"hi": 0.2141,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2188318517720321664": {
-"r_rsun": 0.2023,
-"lo": 0.1983,
-"hi": 0.2063,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2195886971653527168": {
-"r_rsun": 0.6375,
-"lo": 0.605,
-"hi": 0.67,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2246206567973292160": {
-"r_rsun": 0.4064,
-"lo": 0.3537,
-"hi": 0.459,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2261614264931057664": {
-"r_rsun": 0.8265,
-"lo": 0.8092,
-"hi": 0.8437,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2306965202564744064": {
-"r_rsun": 0.4524,
-"lo": 0.4032,
-"hi": 0.5016,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2396530698208685312": {
-"r_rsun": 0.7219,
-"lo": 0.6988,
-"hi": 0.7449,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2400808142038361088": {
-"r_rsun": 0.8049,
-"lo": 0.7719,
-"hi": 0.8379,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2400808245117576704": {
-"r_rsun": 0.4195,
-"lo": 0.377,
-"hi": 0.4272,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2552925644460225152": {
-"r_rsun": 0.7732,
-"lo": 0.7564,
-"hi": 0.7899,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2603090003484152064": {
-"r_rsun": 0.373,
-"lo": 0.3605,
-"hi": 0.4012,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2627117287488522240": {
-"r_rsun": 0.5518,
-"lo": 0.5192,
-"hi": 0.5828,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2640434056928150400": {
-"r_rsun": 0.1522,
-"lo": 0.1492,
-"hi": 0.1553,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2739689239311660672": {
-"r_rsun": 0.4142,
-"lo": 0.3742,
-"hi": 0.4542,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2828928008202069376": {
-"r_rsun": 0.6761,
-"lo": 0.6271,
-"hi": 0.6912,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2964000159821218432": {
-"r_rsun": 1.3742,
-"lo": 1.3466,
-"hi": 1.4017,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:2964001014514075520": {
-"r_rsun": 0.7933,
-"lo": 0.7761,
-"hi": 0.8105,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3085716990368639744": {
-"r_rsun": 0.2396,
-"lo": 0.2348,
-"hi": 0.2444,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3089711447388931584": {
-"r_rsun": 0.509,
-"lo": 0.4611,
-"hi": 0.5568,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3101920046552857728": {
-"r_rsun": 0.5298,
-"lo": 0.4928,
-"hi": 0.5466,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3101923001490347392": {
-"r_rsun": 0.7508,
-"lo": 0.7336,
-"hi": 0.7681,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3136952686035250688": {
-"r_rsun": 0.3737,
-"lo": 0.3467,
-"hi": 0.4545,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3139847906307949696": {
-"r_rsun": 0.3929,
-"lo": 0.3642,
-"hi": 0.4777,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3211461469444773376": {
-"r_rsun": 0.8604,
-"lo": 0.8417,
-"hi": 0.8791,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3243715604392800512": {
-"r_rsun": 0.2315,
-"lo": 0.1198,
-"hi": 0.3453,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3288921720025503360": {
-"r_rsun": 1.4859,
-"lo": 1.4558,
-"hi": 1.5159,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3316364602541746048": {
-"r_rsun": 0.2675,
-"lo": 0.1874,
-"hi": 0.3746,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3340477717172813568": {
-"r_rsun": 0.3082,
-"lo": 0.2398,
-"hi": 0.4195,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3359074685047632640": {
-"r_rsun": 0.5284,
-"lo": 0.4919,
-"hi": 0.5648,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3399063235755057792": {
-"r_rsun": 1.0481,
-"lo": 1.0265,
-"hi": 1.0696,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3464485826872541440": {
-"r_rsun": 0.2281,
-"lo": 0.2236,
-"hi": 0.2327,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3478127463341507072": {
-"r_rsun": 0.7606,
-"lo": 0.7445,
-"hi": 0.7767,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3478160727866058368": {
-"r_rsun": 0.4805,
-"lo": 0.4441,
-"hi": 0.5169,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3519785523672576384": {
-"r_rsun": 0.3262,
-"lo": 0.3182,
-"hi": 0.4057,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3735000631158990976": {
-"r_rsun": 0.4097,
-"lo": 0.363,
-"hi": 0.4896,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3738099879558957952": {
-"r_rsun": 0.6139,
-"lo": 0.5774,
-"hi": 0.6502,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3741297293732404352": {
-"r_rsun": 0.5662,
-"lo": 0.5288,
-"hi": 0.6035,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3796072592206250624": {
-"r_rsun": 0.2151,
-"lo": 0.2108,
-"hi": 0.2194,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3828238392559860992": {
-"r_rsun": 0.6172,
-"lo": 0.5745,
-"hi": 0.6292,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3840711729206827520": {
-"r_rsun": 0.3904,
-"lo": 0.3568,
-"hi": 0.3927,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3855208897392952192": {
-"r_rsun": 0.4919,
-"lo": 0.4428,
-"hi": 0.5409,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3864615459886222464": {
-"r_rsun": 0.3413,
-"lo": 0.3106,
-"hi": 0.4418,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3907283967108054528": {
-"r_rsun": 0.1809,
-"lo": 0.1773,
-"hi": 0.1846,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:3988987164339438208": {
-"r_rsun": 0.4774,
-"lo": 0.4198,
-"hi": 0.5349,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4017860992519744384": {
-"r_rsun": 0.4826,
-"lo": 0.4287,
-"hi": 0.5364,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4025850731201819392": {
-"r_rsun": 0.9092,
-"lo": 0.8907,
-"hi": 0.9278,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4031586157514097024": {
-"r_rsun": 0.5501,
-"lo": 0.5081,
-"hi": 0.592,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4034171629042489088": {
-"r_rsun": 0.6248,
-"lo": 0.6105,
-"hi": 0.639,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4075141768785646848": {
-"r_rsun": 0.2175,
-"lo": 0.2131,
-"hi": 0.2218,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4109030160308317312": {
-"r_rsun": 0.7715,
-"lo": 0.755,
-"hi": 0.788,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4109030160308320128": {
-"r_rsun": 0.7733,
-"lo": 0.7567,
-"hi": 0.7898,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4109034455276324608": {
-"r_rsun": 0.6785,
-"lo": 0.6609,
-"hi": 0.696,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4147112604476417792": {
-"r_rsun": 0.1462,
-"lo": 0.1432,
-"hi": 0.1491,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4177731838628465408": {
-"r_rsun": 0.4672,
-"lo": 0.4313,
-"hi": 0.503,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4286249341336984576": {
-"r_rsun": 0.1766,
-"lo": 0.173,
-"hi": 0.1801,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4293318823182081408": {
-"r_rsun": 0.596,
-"lo": 0.5518,
-"hi": 0.6401,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4339465360510320128": {
-"r_rsun": 0.2826,
-"lo": 0.1903,
-"hi": 0.3995,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4358031335898505472": {
-"r_rsun": 0.8696,
-"lo": 0.8516,
-"hi": 0.8876,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4365609170043180416": {
-"r_rsun": 0.3174,
-"lo": 0.2603,
-"hi": 0.4253,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4468557611984384512": {
-"r_rsun": 0.8819,
-"lo": 0.8638,
-"hi": 0.9001,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4472832130942575872": {
-"r_rsun": 0.2022,
-"lo": 0.1981,
-"hi": 0.2062,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4519789081415296128": {
-"r_rsun": 0.3829,
-"lo": 0.3618,
-"hi": 0.3961,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
 "gaia:4519789321942643072": {
 "r_rsun": 0.3943,
 "lo": 0.329,
 "hi": 0.4596,
 "source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4535928365908541440": {
-"r_rsun": 0.1812,
-"lo": 0.1776,
-"hi": 0.1848,
+"tier": "derived",
+"l_lsun": {
+"value": 0.01521,
+"lo": 0.010209,
+"hi": 0.02021,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
-},
-"gaia:4550763526539955712": {
-"r_rsun": 0.5056,
-"lo": 0.4776,
-"hi": 0.5232,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4810594479418041856": {
-"r_rsun": 0.3119,
-"lo": 0.2806,
-"hi": 0.3749,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4847957293278177024": {
-"r_rsun": 0.9096,
-"lo": 0.891,
-"hi": 0.9282,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4900108950849461248": {
-"r_rsun": 1.1019,
-"lo": 1.0797,
-"hi": 1.1241,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4911306239828325632": {
-"r_rsun": 0.755,
-"lo": 0.7389,
-"hi": 0.7712,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:4911306239828325760": {
-"r_rsun": 0.7736,
-"lo": 0.7569,
-"hi": 0.7903,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5020179503252128768": {
-"r_rsun": 0.2711,
-"lo": 0.1906,
-"hi": 0.3792,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5153091836072107136": {
-"r_rsun": 0.2804,
-"lo": 0.2504,
-"hi": 0.3655,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5164707970261890560": {
-"r_rsun": 0.7761,
-"lo": 0.7596,
-"hi": 0.7927,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5243594081269535872": {
-"r_rsun": 0.2226,
-"lo": 0.2181,
-"hi": 0.227,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5260759175761501696": {
-"r_rsun": 0.4999,
-"lo": 0.4767,
-"hi": 0.5185,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5381537023379295232": {
-"r_rsun": 1.0136,
-"lo": 0.9931,
-"hi": 1.0341,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5381537023379295744": {
-"r_rsun": 0.2359,
-"lo": 0.2312,
-"hi": 0.2406,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5412250540681250560": {
-"r_rsun": 0.5329,
-"lo": 0.4867,
-"hi": 0.579,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5425628298649940608": {
-"r_rsun": 0.4822,
-"lo": 0.4261,
-"hi": 0.5384,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5535361753834861312": {
-"r_rsun": 0.2027,
-"lo": 0.1987,
-"hi": 0.2068,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5559035514776717312": {
-"r_rsun": 0.2926,
-"lo": 0.253,
-"hi": 0.3856,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5559035514779971456": {
-"r_rsun": 0.2872,
-"lo": 0.2414,
-"hi": 0.3819,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5664814198431308288": {
-"r_rsun": 0.4255,
-"lo": 0.4068,
-"hi": 0.4267,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5699418131466175488": {
-"r_rsun": 0.2913,
-"lo": 0.2524,
-"hi": 0.3836,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5853498713190525696": {
-"r_rsun": 0.1624,
-"lo": 0.1591,
-"hi": 0.1656,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5918660719983560192": {
-"r_rsun": 0.342,
-"lo": 0.3343,
-"hi": 0.4297,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5946986063671469824": {
-"r_rsun": 0.2572,
-"lo": 0.2521,
-"hi": 0.2623,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:5946986063684477056": {
-"r_rsun": 0.5473,
-"lo": 0.4998,
-"hi": 0.5949,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
+}
 },
 "gaia:5951165616611763456": {
 "r_rsun": 0.8411,
 "lo": 0.8236,
 "hi": 0.8585,
 "source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.45979,
+"lo": 0.454745,
+"hi": 0.464834,
+"source": "Gaia DR3 FLAME",
 "tier": "derived"
+},
+"m_msun": {
+"value": 0.828724,
+"lo": 0.788703,
+"hi": 0.868747,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
 },
 "gaia:5951824121022278144": {
 "r_rsun": 0.4095,
 "lo": 0.3957,
 "hi": 0.4311,
 "source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.017377,
+"lo": 0.017082,
+"hi": 0.017688,
+"source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:5955305209191546112": {
-"r_rsun": 0.3036,
-"lo": 0.2706,
-"hi": 0.396,
+"gaia:4025850731201819392": {
+"r_rsun": 0.9092,
+"lo": 0.8907,
+"hi": 0.9278,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.630599,
+"lo": 0.625449,
+"hi": 0.635735,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
 },
-"gaia:5975663354131618304": {
-"r_rsun": 0.3578,
-"lo": 0.3071,
-"hi": 0.4225,
+"m_msun": {
+"value": 0.872112,
+"lo": 0.832097,
+"hi": 0.912127,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4358031335898505472": {
+"r_rsun": 0.8696,
+"lo": 0.8516,
+"hi": 0.8876,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.463377,
+"lo": 0.458349,
+"hi": 0.468406,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
 },
-"gaia:6002807341299977216": {
-"r_rsun": 0.5613,
-"lo": 0.5135,
-"hi": 0.6091,
+"m_msun": {
+"value": 0.822172,
+"lo": 0.782172,
+"hi": 0.889522,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:385334196532776576": {
+"r_rsun": 0.2224,
+"lo": 0.218,
+"hi": 0.2269,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.003712,
+"lo": 0.003712,
+"hi": 0.003712,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2400808142038361088": {
+"r_rsun": 0.8049,
+"lo": 0.7719,
+"hi": 0.8379,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.069868,
+"lo": 0.064866,
+"hi": 0.074872,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4293318823182081408": {
+"r_rsun": 0.596,
+"lo": 0.5518,
+"hi": 0.6401,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.035077,
+"lo": 0.030071,
+"hi": 0.040078,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4468557611984384512": {
+"r_rsun": 0.8819,
+"lo": 0.8638,
+"hi": 0.9001,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.514215,
+"lo": 0.509086,
+"hi": 0.519367,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
 },
-"gaia:6021430250773348736": {
-"r_rsun": 0.4885,
-"lo": 0.4304,
-"hi": 0.5466,
+"m_msun": {
+"value": 0.825646,
+"lo": 0.785461,
+"hi": 0.874182,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:6078114541943893888": {
-"r_rsun": 0.5255,
-"lo": 0.4717,
-"hi": 0.5793,
+"gaia:5381537023379295744": {
+"r_rsun": 0.2359,
+"lo": 0.2312,
+"hi": 0.2406,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.004077,
+"lo": 0.004077,
+"hi": 0.004078,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:6133474952391837824": {
-"r_rsun": 0.2554,
-"lo": 0.1401,
-"hi": 0.377,
+"gaia:5412250540681250560": {
+"r_rsun": 0.5329,
+"lo": 0.4867,
+"hi": 0.579,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.029696,
+"lo": 0.024696,
+"hi": 0.034696,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
+},
+"gaia:5946986063684477056": {
+"r_rsun": 0.5473,
+"lo": 0.4998,
+"hi": 0.5949,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.029565,
+"lo": 0.024565,
+"hi": 0.034565,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
 },
 "gaia:6232511606838403968": {
 "r_rsun": 0.7871,
 "lo": 0.7691,
 "hi": 0.805,
 "source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:6322070093095493504": {
-"r_rsun": 0.3937,
-"lo": 0.3468,
-"hi": 0.4694,
+"tier": "derived",
+"l_lsun": {
+"value": 0.229485,
+"lo": 0.224476,
+"hi": 0.234496,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:6324325225803432320": {
-"r_rsun": 0.3736,
-"lo": 0.3654,
-"hi": 0.4656,
+"gaia:3211461469444773376": {
+"r_rsun": 0.8604,
+"lo": 0.8417,
+"hi": 0.8791,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.30567,
+"lo": 0.30059,
+"hi": 0.310946,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:6378584028690858496": {
-"r_rsun": 0.5251,
-"lo": 0.5039,
-"hi": 0.5275,
+"gaia:2195886971653527168": {
+"r_rsun": 0.6375,
+"lo": 0.605,
+"hi": 0.67,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.053332,
+"lo": 0.048326,
+"hi": 0.058332,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:6401464693867773568": {
-"r_rsun": 1.102,
-"lo": 1.0799,
-"hi": 1.1242,
+"gaia:5243594081269535872": {
+"r_rsun": 0.2226,
+"lo": 0.2181,
+"hi": 0.227,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.003814,
+"lo": 0.003814,
+"hi": 0.003815,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
 },
-"gaia:6412595290592307840": {
-"r_rsun": 0.7631,
-"lo": 0.7457,
-"hi": 0.7806,
+"gaia:5918660719983560192": {
+"r_rsun": 0.342,
+"lo": 0.3343,
+"hi": 0.4297,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.009791,
+"lo": 0.01,
+"hi": 0.014791,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
-},
-"gaia:6427464123776727168": {
-"r_rsun": 1.2616,
-"lo": 1.2362,
-"hi": 1.287,
-"source": "Gaia DR3 FLAME",
-"tier": "derived"
+}
 },
 "gaia:6553614253923452800": {
 "r_rsun": 0.5835,
 "lo": 0.545,
 "hi": 0.6219,
 "source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:6562924609150908416": {
-"r_rsun": 0.5245,
-"lo": 0.4792,
-"hi": 0.5698,
+"tier": "derived",
+"l_lsun": {
+"value": 0.039838,
+"lo": 0.034833,
+"hi": 0.044838,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
+},
+"gaia:533621859441169920": {
+"r_rsun": 0.5608,
+"lo": 0.5384,
+"hi": 0.5735,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.032471,
+"lo": 0.031917,
+"hi": 0.03266,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2261614264931057664": {
+"r_rsun": 0.8265,
+"lo": 0.8092,
+"hi": 0.8437,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.433896,
+"lo": 0.428808,
+"hi": 0.438942,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.828676,
+"lo": 0.788628,
+"hi": 0.868995,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3741297293732404352": {
+"r_rsun": 0.5662,
+"lo": 0.5288,
+"hi": 0.6035,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.03974,
+"lo": 0.034739,
+"hi": 0.04474,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3085716990368639744": {
+"r_rsun": 0.2396,
+"lo": 0.2348,
+"hi": 0.2444,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.004623,
+"lo": 0.004622,
+"hi": 0.004623,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3478127463341507072": {
+"r_rsun": 0.7606,
+"lo": 0.7445,
+"hi": 0.7767,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.362449,
+"lo": 0.357425,
+"hi": 0.367472,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.867444,
+"lo": 0.827443,
+"hi": 0.907448,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4031586157514097024": {
+"r_rsun": 0.5501,
+"lo": 0.5081,
+"hi": 0.592,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.033978,
+"lo": 0.02897,
+"hi": 0.038979,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4034171629042489088": {
+"r_rsun": 0.6248,
+"lo": 0.6105,
+"hi": 0.639,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.227478,
+"lo": 0.222477,
+"hi": 0.232479,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:272855565763652480": {
+"r_rsun": 0.6635,
+"lo": 0.6387,
+"hi": 0.6883,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.079379,
+"lo": 0.074374,
+"hi": 0.084383,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.605965,
+"lo": 0.565919,
+"hi": 0.646348,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1237090738916392832": {
+"r_rsun": 0.662,
+"lo": 0.6435,
+"hi": 0.6805,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.128125,
+"lo": 0.123123,
+"hi": 0.133127,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1428427236986209024": {
+"r_rsun": 0.3347,
+"lo": 0.2835,
+"hi": 0.3934,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.014355,
+"lo": 0.01,
+"hi": 0.019356,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2964001014514075520": {
+"r_rsun": 0.7933,
+"lo": 0.7761,
+"hi": 0.8105,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.299675,
+"lo": 0.294672,
+"hi": 0.304677,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.800145,
+"lo": 0.751741,
+"hi": 0.840145,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5153091836072107136": {
+"r_rsun": 0.2804,
+"lo": 0.2504,
+"hi": 0.3655,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008264,
+"lo": 0.01,
+"hi": 0.013264,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:628080246633611520": {
+"r_rsun": 0.1804,
+"lo": 0.1768,
+"hi": 0.1841,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.002396,
+"lo": 0.002395,
+"hi": 0.002396,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:823773494718931968": {
+"r_rsun": 0.7213,
+"lo": 0.6999,
+"hi": 0.7424,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.117474,
+"lo": 0.112348,
+"hi": 0.122489,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2246206567973292160": {
+"r_rsun": 0.4064,
+"lo": 0.3537,
+"hi": 0.459,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.01953,
+"lo": 0.01453,
+"hi": 0.02453,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3519785523672576384": {
+"r_rsun": 0.3262,
+"lo": 0.3182,
+"hi": 0.4057,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.010287,
+"lo": 0.01,
+"hi": 0.015287,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4550763526539955712": {
+"r_rsun": 0.5056,
+"lo": 0.4776,
+"hi": 0.5232,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.031075,
+"lo": 0.030535,
+"hi": 0.031497,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4900108950849461248": {
+"r_rsun": 1.1019,
+"lo": 1.0797,
+"hi": 1.1241,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.287983,
+"lo": 1.282076,
+"hi": 1.293934,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 1.012741,
+"lo": 0.972714,
+"hi": 1.052799,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5699418131466175488": {
+"r_rsun": 0.2913,
+"lo": 0.2524,
+"hi": 0.3836,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.007911,
+"lo": 0.01,
+"hi": 0.012911,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6133474952391837824": {
+"r_rsun": 0.2554,
+"lo": 0.1401,
+"hi": 0.377,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.005258,
+"lo": 0.01,
+"hi": 0.010258,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6427464123776727168": {
+"r_rsun": 1.2616,
+"lo": 1.2362,
+"hi": 1.287,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.253508,
+"lo": 1.248158,
+"hi": 1.258887,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:18565464288396416": {
+"r_rsun": 0.3461,
+"lo": 0.3209,
+"hi": 0.445,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008771,
+"lo": 0.01,
+"hi": 0.013771,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2964000159821218432": {
+"r_rsun": 1.3742,
+"lo": 1.3466,
+"hi": 1.4017,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 2.432625,
+"lo": 2.424362,
+"hi": 2.440468,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 1.171396,
+"lo": 1.131391,
+"hi": 1.211401,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4075141768785646848": {
+"r_rsun": 0.2175,
+"lo": 0.2131,
+"hi": 0.2218,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.00422,
+"lo": 0.00422,
+"hi": 0.004221,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:102162639019033600": {
+"r_rsun": 0.2605,
+"lo": 0.1567,
+"hi": 0.3777,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.005567,
+"lo": 0.01,
+"hi": 0.010569,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4847957293278177024": {
+"r_rsun": 0.9096,
+"lo": 0.891,
+"hi": 0.9282,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.646407,
+"lo": 0.640585,
+"hi": 0.651657,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.885996,
+"lo": 0.845852,
+"hi": 0.927803,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6021430250773348736": {
+"r_rsun": 0.4885,
+"lo": 0.4304,
+"hi": 0.5466,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.021329,
+"lo": 0.016329,
+"hi": 0.026329,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1534011998572555776": {
+"r_rsun": 1.1205,
+"lo": 1.0979,
+"hi": 1.1432,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.247154,
+"lo": 1.240627,
+"hi": 1.254149,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.977349,
+"lo": 0.93734,
+"hi": 1.017375,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2154880616774131840": {
+"r_rsun": 0.3754,
+"lo": 0.3164,
+"hi": 0.4344,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.016038,
+"lo": 0.011037,
+"hi": 0.021038,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4109030160308317312": {
+"r_rsun": 0.7715,
+"lo": 0.755,
+"hi": 0.788,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.334391,
+"lo": 0.329366,
+"hi": 0.339413,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.814581,
+"lo": 0.774556,
+"hi": 0.854632,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4286249341336984576": {
+"r_rsun": 0.1766,
+"lo": 0.173,
+"hi": 0.1801,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.002068,
+"lo": 0.002068,
+"hi": 0.002068,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6002807341299977216": {
+"r_rsun": 0.5613,
+"lo": 0.5135,
+"hi": 0.6091,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.03021,
+"lo": 0.02521,
+"hi": 0.03521,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:385334230892516480": {
+"r_rsun": 0.458,
+"lo": 0.4092,
+"hi": 0.5068,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.023865,
+"lo": 0.018865,
+"hi": 0.028865,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:762815470562110464": {
+"r_rsun": 0.4177,
+"lo": 0.3732,
+"hi": 0.4622,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.023885,
+"lo": 0.018885,
+"hi": 0.028885,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2627117287488522240": {
+"r_rsun": 0.5518,
+"lo": 0.5192,
+"hi": 0.5828,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.029833,
+"lo": 0.028871,
+"hi": 0.030296,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5559035514779971456": {
+"r_rsun": 0.2872,
+"lo": 0.2414,
+"hi": 0.3819,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.007596,
+"lo": 0.01,
+"hi": 0.012596,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:96331172942614528": {
+"r_rsun": 0.874,
+"lo": 0.8558,
+"hi": 0.8921,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.462865,
+"lo": 0.457746,
+"hi": 0.467982,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.812799,
+"lo": 0.772799,
+"hi": 0.852799,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:625453654702751872": {
+"r_rsun": 0.4849,
+"lo": 0.4286,
+"hi": 0.5412,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.021869,
+"lo": 0.016864,
+"hi": 0.026869,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2400808245117576704": {
+"r_rsun": 0.4195,
+"lo": 0.377,
+"hi": 0.4272,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.013868,
+"lo": 0.013199,
+"hi": 0.013943,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
 },
 "gaia:6604147121141267712": {
 "r_rsun": 0.746,
 "lo": 0.7283,
 "hi": 0.7636,
 "source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:6673000841376349696": {
-"r_rsun": 0.6419,
-"lo": 0.6128,
-"hi": 0.671,
+"tier": "derived",
+"l_lsun": {
+"value": 0.198919,
+"lo": 0.193904,
+"hi": 0.203938,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+},
+"m_msun": {
+"value": 0.725449,
+"lo": 0.685449,
+"hi": 0.765449,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:999747822484300800": {
+"r_rsun": 0.3473,
+"lo": 0.3261,
+"hi": 0.4444,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008964,
+"lo": 0.01,
+"hi": 0.013964,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2161121135533953536": {
+"r_rsun": 0.2099,
+"lo": 0.2057,
+"hi": 0.2141,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.003235,
+"lo": 0.003235,
+"hi": 0.003235,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3399063235755057792": {
+"r_rsun": 1.0481,
+"lo": 1.0265,
+"hi": 1.0696,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.126165,
+"lo": 1.115178,
+"hi": 1.137228,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 1.000099,
+"lo": 0.960048,
+"hi": 1.040197,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3735000631158990976": {
+"r_rsun": 0.4097,
+"lo": 0.363,
+"hi": 0.4896,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.012901,
+"lo": 0.01,
+"hi": 0.017901,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3796072592206250624": {
+"r_rsun": 0.2151,
+"lo": 0.2108,
+"hi": 0.2194,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.003818,
+"lo": 0.003817,
+"hi": 0.003818,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4911306239828325760": {
+"r_rsun": 0.7736,
+"lo": 0.7569,
+"hi": 0.7903,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.311397,
+"lo": 0.30639,
+"hi": 0.316405,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.772891,
+"lo": 0.73284,
+"hi": 0.812914,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6322070093095493504": {
+"r_rsun": 0.3937,
+"lo": 0.3468,
+"hi": 0.4694,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.013072,
+"lo": 0.01,
+"hi": 0.018072,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
 },
 "gaia:6779821003058453120": {
 "r_rsun": 0.2162,
 "lo": 0.2119,
 "hi": 0.2205,
 "source": "Gaia DR3 FLAME",
-"tier": "derived"
-},
-"gaia:6792436799477051904": {
-"r_rsun": 0.6331,
-"lo": 0.584,
-"hi": 0.6821,
+"tier": "derived",
+"l_lsun": {
+"value": 0.00358,
+"lo": 0.003579,
+"hi": 0.00358,
 "source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
+},
+"gaia:114207651462714880": {
+"r_rsun": 0.4408,
+"lo": 0.4247,
+"hi": 0.4478,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.017892,
+"lo": 0.017754,
+"hi": 0.017971,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3139847906307949696": {
+"r_rsun": 0.3929,
+"lo": 0.3642,
+"hi": 0.4777,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.011639,
+"lo": 0.01,
+"hi": 0.016639,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3288921720025503360": {
+"r_rsun": 1.4859,
+"lo": 1.4558,
+"hi": 1.5159,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 2.854192,
+"lo": 2.836105,
+"hi": 2.868792,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 1.208073,
+"lo": 1.168031,
+"hi": 1.248101,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3340477717172813568": {
+"r_rsun": 0.3082,
+"lo": 0.2398,
+"hi": 0.4195,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.006933,
+"lo": 0.01,
+"hi": 0.011933,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4147112604476417792": {
+"r_rsun": 0.1462,
+"lo": 0.1432,
+"hi": 0.1491,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.001331,
+"lo": 0.001331,
+"hi": 0.001331,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1637645127018395776": {
+"r_rsun": 0.4786,
+"lo": 0.422,
+"hi": 0.5353,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.021436,
+"lo": 0.016436,
+"hi": 0.026436,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2154880616774131712": {
+"r_rsun": 0.3015,
+"lo": 0.2718,
+"hi": 0.3917,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008382,
+"lo": 0.01,
+"hi": 0.013382,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3101920046552857728": {
+"r_rsun": 0.5298,
+"lo": 0.4928,
+"hi": 0.5466,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.029799,
+"lo": 0.028922,
+"hi": 0.029939,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4017860992519744384": {
+"r_rsun": 0.4826,
+"lo": 0.4287,
+"hi": 0.5364,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.022785,
+"lo": 0.017779,
+"hi": 0.027785,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6324325225803432320": {
+"r_rsun": 0.3736,
+"lo": 0.3654,
+"hi": 0.4656,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.010189,
+"lo": 0.01,
+"hi": 0.015189,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1872046574983497216": {
+"r_rsun": 0.6768,
+"lo": 0.6543,
+"hi": 0.6993,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.094453,
+"lo": 0.089438,
+"hi": 0.099463,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3089711447388931584": {
+"r_rsun": 0.509,
+"lo": 0.4611,
+"hi": 0.5568,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.027213,
+"lo": 0.022213,
+"hi": 0.032213,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3316364602541746048": {
+"r_rsun": 0.2675,
+"lo": 0.1874,
+"hi": 0.3746,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.006258,
+"lo": 0.01,
+"hi": 0.011264,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3988987164339438208": {
+"r_rsun": 0.4774,
+"lo": 0.4198,
+"hi": 0.5349,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.021029,
+"lo": 0.016029,
+"hi": 0.026029,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5664814198431308288": {
+"r_rsun": 0.4255,
+"lo": 0.4068,
+"hi": 0.4267,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.017198,
+"lo": 0.017029,
+"hi": 0.017229,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5955305209191546112": {
+"r_rsun": 0.3036,
+"lo": 0.2706,
+"hi": 0.396,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008238,
+"lo": 0.01,
+"hi": 0.013238,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6378584028690858496": {
+"r_rsun": 0.5251,
+"lo": 0.5039,
+"hi": 0.5275,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.02583,
+"lo": 0.025642,
+"hi": 0.025941,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:778947814402602752": {
+"r_rsun": 0.4449,
+"lo": 0.3964,
+"hi": 0.4934,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.023333,
+"lo": 0.018332,
+"hi": 0.028333,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1129149723913123456": {
+"r_rsun": 0.3347,
+"lo": 0.3109,
+"hi": 0.4299,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008803,
+"lo": 0.01,
+"hi": 0.013803,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1237090738916392704": {
+"r_rsun": 0.8553,
+"lo": 0.8376,
+"hi": 0.8729,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.554151,
+"lo": 0.548117,
+"hi": 0.559527,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.903705,
+"lo": 0.863241,
+"hi": 0.94493,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1460229442589223424": {
+"r_rsun": 1.1474,
+"lo": 1.1243,
+"hi": 1.1705,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.43621,
+"lo": 1.429685,
+"hi": 1.442746,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 1.029362,
+"lo": 0.989359,
+"hi": 1.069364,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2739689239311660672": {
+"r_rsun": 0.4142,
+"lo": 0.3742,
+"hi": 0.4542,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.026457,
+"lo": 0.021453,
+"hi": 0.031457,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3840711729206827520": {
+"r_rsun": 0.3904,
+"lo": 0.3568,
+"hi": 0.3927,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.012488,
+"lo": 0.012132,
+"hi": 0.012536,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4109030160308320128": {
+"r_rsun": 0.7733,
+"lo": 0.7567,
+"hi": 0.7898,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.334343,
+"lo": 0.329302,
+"hi": 0.339377,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.809493,
+"lo": 0.769403,
+"hi": 0.849599,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1872046609345556480": {
+"r_rsun": 0.6823,
+"lo": 0.6645,
+"hi": 0.7,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.150689,
+"lo": 0.145659,
+"hi": 0.155694,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.679527,
+"lo": 0.639527,
+"hi": 0.719528,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2396530698208685312": {
+"r_rsun": 0.7219,
+"lo": 0.6988,
+"hi": 0.7449,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.100747,
+"lo": 0.095726,
+"hi": 0.10575,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.635424,
+"lo": 0.595342,
+"hi": 0.675481,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2640434056928150400": {
+"r_rsun": 0.1522,
+"lo": 0.1492,
+"hi": 0.1553,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.00141,
+"lo": 0.00141,
+"hi": 0.00141,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3478160727866058368": {
+"r_rsun": 0.4805,
+"lo": 0.4441,
+"hi": 0.5169,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.034185,
+"lo": 0.029185,
+"hi": 0.039185,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3828238392559860992": {
+"r_rsun": 0.6172,
+"lo": 0.5745,
+"hi": 0.6292,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.043676,
+"lo": 0.043175,
+"hi": 0.043956,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5559035514776717312": {
+"r_rsun": 0.2926,
+"lo": 0.253,
+"hi": 0.3856,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.007888,
+"lo": 0.01,
+"hi": 0.012888,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5853498713190525696": {
+"r_rsun": 0.1624,
+"lo": 0.1591,
+"hi": 0.1656,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.001522,
+"lo": 0.001522,
+"hi": 0.001522,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.1221,
+"err": 0.0022,
+"source": "Mann et al. 2015 mass-luminosity relation, as used by Kervella et al. 2020, arXiv:2003.13106",
+"tier": "derived"
+}
 },
 "gaia:6847167606385195648": {
 "r_rsun": 0.8518,
 "lo": 0.8339,
 "hi": 0.8696,
 "source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.401447,
+"lo": 0.396429,
+"hi": 0.406465,
+"source": "Gaia DR3 FLAME",
 "tier": "derived"
+},
+"m_msun": {
+"value": 0.815798,
+"lo": 0.775798,
+"hi": 0.855798,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1349047857580994560": {
+"r_rsun": 0.5025,
+"lo": 0.4551,
+"hi": 0.5231,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.026137,
+"lo": 0.024982,
+"hi": 0.026407,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2552925644460225152": {
+"r_rsun": 0.7732,
+"lo": 0.7564,
+"hi": 0.7899,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.300303,
+"lo": 0.295296,
+"hi": 0.30531,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.761506,
+"lo": 0.721506,
+"hi": 0.802586,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2603090003484152064": {
+"r_rsun": 0.373,
+"lo": 0.3605,
+"hi": 0.4012,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.012984,
+"lo": 0.01271,
+"hi": 0.01356,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3101923001490347392": {
+"r_rsun": 0.7508,
+"lo": 0.7336,
+"hi": 0.7681,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.222063,
+"lo": 0.217059,
+"hi": 0.227071,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.739075,
+"lo": 0.699075,
+"hi": 0.77986,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3136952686035250688": {
+"r_rsun": 0.3737,
+"lo": 0.3467,
+"hi": 0.4545,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.011617,
+"lo": 0.01,
+"hi": 0.016617,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3243715604392800512": {
+"r_rsun": 0.2315,
+"lo": 0.1198,
+"hi": 0.3453,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.00509,
+"lo": 0.01,
+"hi": 0.01009,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4472832130942575872": {
+"r_rsun": 0.2022,
+"lo": 0.1981,
+"hi": 0.2062,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.003398,
+"lo": 0.003398,
+"hi": 0.003398,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4519789081415296128": {
+"r_rsun": 0.3829,
+"lo": 0.3618,
+"hi": 0.3961,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.015289,
+"lo": 0.015077,
+"hi": 0.015445,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5020179503252128768": {
+"r_rsun": 0.2711,
+"lo": 0.1906,
+"hi": 0.3792,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.006279,
+"lo": 0.01,
+"hi": 0.011279,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6562924609150908416": {
+"r_rsun": 0.5245,
+"lo": 0.4792,
+"hi": 0.5698,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.029749,
+"lo": 0.024748,
+"hi": 0.034749,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3864615459886222464": {
+"r_rsun": 0.3413,
+"lo": 0.3106,
+"hi": 0.4418,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.008511,
+"lo": 0.01,
+"hi": 0.013511,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3907283967108054528": {
+"r_rsun": 0.1809,
+"lo": 0.1773,
+"hi": 0.1846,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.002125,
+"lo": 0.002125,
+"hi": 0.002125,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4109034455276324608": {
+"r_rsun": 0.6785,
+"lo": 0.6609,
+"hi": 0.696,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.152802,
+"lo": 0.147796,
+"hi": 0.157804,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.68191,
+"lo": 0.641909,
+"hi": 0.721965,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4535928365908541440": {
+"r_rsun": 0.1812,
+"lo": 0.1776,
+"hi": 0.1848,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.002089,
+"lo": 0.002089,
+"hi": 0.002089,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4810594479418041856": {
+"r_rsun": 0.3119,
+"lo": 0.2806,
+"hi": 0.3749,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.012448,
+"lo": 0.01,
+"hi": 0.017448,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5975663354131618304": {
+"r_rsun": 0.3578,
+"lo": 0.3071,
+"hi": 0.4225,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.013899,
+"lo": 0.01,
+"hi": 0.018899,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:425040000962559616": {
+"r_rsun": 1.1434,
+"lo": 1.1204,
+"hi": 1.1664,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.266244,
+"lo": 1.260462,
+"hi": 1.27203,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.960048,
+"lo": 0.920032,
+"hi": 1.000332,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3855208897392952192": {
+"r_rsun": 0.4919,
+"lo": 0.4428,
+"hi": 0.5409,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.025581,
+"lo": 0.020581,
+"hi": 0.030581,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4177731838628465408": {
+"r_rsun": 0.4672,
+"lo": 0.4313,
+"hi": 0.503,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.033742,
+"lo": 0.028742,
+"hi": 0.038742,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4339465360510320128": {
+"r_rsun": 0.2826,
+"lo": 0.1903,
+"hi": 0.3995,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.006053,
+"lo": 0.01,
+"hi": 0.011053,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4365609170043180416": {
+"r_rsun": 0.3174,
+"lo": 0.2603,
+"hi": 0.4253,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.007367,
+"lo": 0.01,
+"hi": 0.012367,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5164707970261890560": {
+"r_rsun": 0.7761,
+"lo": 0.7596,
+"hi": 0.7927,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.339707,
+"lo": 0.334654,
+"hi": 0.344753,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.811199,
+"lo": 0.770917,
+"hi": 0.851564,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5535361753834861312": {
+"r_rsun": 0.2027,
+"lo": 0.1987,
+"hi": 0.2068,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.002844,
+"lo": 0.002844,
+"hi": 0.002844,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:4911306239828325632": {
+"r_rsun": 0.755,
+"lo": 0.7389,
+"hi": 0.7712,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.332538,
+"lo": 0.327523,
+"hi": 0.337551,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.848425,
+"lo": 0.808419,
+"hi": 0.888437,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5946986063671469824": {
+"r_rsun": 0.2572,
+"lo": 0.2521,
+"hi": 0.2623,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.004862,
+"lo": 0.004861,
+"hi": 0.004862,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
 },
 "gaia:6882963066420161664": {
 "r_rsun": 0.3044,
 "lo": 0.2314,
 "hi": 0.417,
 "source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.006765,
+"lo": 0.01,
+"hi": 0.011765,
+"source": "Gaia DR3 FLAME",
 "tier": "derived"
+}
+},
+"gaia:522863309964987520": {
+"r_rsun": 0.5719,
+"lo": 0.5407,
+"hi": 0.6032,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.04919,
+"lo": 0.044189,
+"hi": 0.054193,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1314438839310796800": {
+"r_rsun": 0.7516,
+"lo": 0.7292,
+"hi": 0.7737,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.115361,
+"lo": 0.110272,
+"hi": 0.120367,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2306965202564744064": {
+"r_rsun": 0.4524,
+"lo": 0.4032,
+"hi": 0.5016,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.023371,
+"lo": 0.018371,
+"hi": 0.028371,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3464485826872541440": {
+"r_rsun": 0.2281,
+"lo": 0.2236,
+"hi": 0.2327,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.004225,
+"lo": 0.004224,
+"hi": 0.004225,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3738099879558957952": {
+"r_rsun": 0.6139,
+"lo": 0.5774,
+"hi": 0.6502,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.044898,
+"lo": 0.039869,
+"hi": 0.049902,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5260759175761501696": {
+"r_rsun": 0.4999,
+"lo": 0.4767,
+"hi": 0.5185,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.024919,
+"lo": 0.024464,
+"hi": 0.025155,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6078114541943893888": {
+"r_rsun": 0.5255,
+"lo": 0.4717,
+"hi": 0.5793,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.024905,
+"lo": 0.019904,
+"hi": 0.029905,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6792436799477051904": {
+"r_rsun": 0.6331,
+"lo": 0.584,
+"hi": 0.6821,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.0334,
+"lo": 0.028399,
+"hi": 0.038401,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3179036008830848": {
+"r_rsun": 0.207,
+"lo": 0.2028,
+"hi": 0.2111,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.003,
+"lo": 0.003,
+"hi": 0.003001,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1412645602995521920": {
+"r_rsun": 0.2288,
+"lo": 0.2242,
+"hi": 0.2333,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.004056,
+"lo": 0.004055,
+"hi": 0.004056,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2828928008202069376": {
+"r_rsun": 0.6761,
+"lo": 0.6271,
+"hi": 0.6912,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.054871,
+"lo": 0.053589,
+"hi": 0.055141,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6401464693867773568": {
+"r_rsun": 1.102,
+"lo": 1.0799,
+"hi": 1.1242,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 1.507603,
+"lo": 1.50169,
+"hi": 1.513541,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 1.123657,
+"lo": 1.083649,
+"hi": 1.163668,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6673000841376349696": {
+"r_rsun": 0.6419,
+"lo": 0.6128,
+"hi": 0.671,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.061621,
+"lo": 0.056598,
+"hi": 0.066631,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.567104,
+"lo": 0.527083,
+"hi": 0.607216,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:939072613334579328": {
+"r_rsun": 0.3845,
+"lo": 0.3258,
+"hi": 0.4431,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.016528,
+"lo": 0.011528,
+"hi": 0.021528,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1022456139210632064": {
+"r_rsun": 0.6771,
+"lo": 0.6523,
+"hi": 0.702,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.081299,
+"lo": 0.076293,
+"hi": 0.086306,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1143321672882274560": {
+"r_rsun": 0.5012,
+"lo": 0.4714,
+"hi": 0.5064,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.025153,
+"lo": 0.024674,
+"hi": 0.025267,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:2188318517720321664": {
+"r_rsun": 0.2023,
+"lo": 0.1983,
+"hi": 0.2063,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.002918,
+"lo": 0.002918,
+"hi": 0.002919,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:3359074685047632640": {
+"r_rsun": 0.5284,
+"lo": 0.4919,
+"hi": 0.5648,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.037894,
+"lo": 0.032894,
+"hi": 0.042895,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5425628298649940608": {
+"r_rsun": 0.4822,
+"lo": 0.4261,
+"hi": 0.5384,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.021799,
+"lo": 0.016799,
+"hi": 0.026799,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:6412595290592307840": {
+"r_rsun": 0.7631,
+"lo": 0.7457,
+"hi": 0.7806,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.224893,
+"lo": 0.219885,
+"hi": 0.229901,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.739232,
+"lo": 0.699232,
+"hi": 0.779232,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1057318835428596096": {
+"r_rsun": 0.5491,
+"lo": 0.5154,
+"hi": 0.5828,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.043187,
+"lo": 0.038186,
+"hi": 0.048205,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:1187851653287128576": {
+"r_rsun": 0.5961,
+"lo": 0.5536,
+"hi": 0.6386,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.036548,
+"lo": 0.031547,
+"hi": 0.041548,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
+},
+"gaia:5381537023379295232": {
+"r_rsun": 1.0136,
+"lo": 0.9931,
+"hi": 1.0341,
+"source": "Gaia DR3 FLAME",
+"tier": "derived",
+"l_lsun": {
+"value": 0.871211,
+"lo": 0.865989,
+"hi": 0.876458,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+},
+"m_msun": {
+"value": 0.889921,
+"lo": 0.849918,
+"hi": 0.929926,
+"source": "Gaia DR3 FLAME",
+"tier": "derived"
+}
 },
 "simbad:8399845": {
 "r_rsun": 1.711,
 "err": 0.013,
 "source": "Kervella et al. 2004 (VINCI/VLTI), arXiv:astro-ph/0309784",
+"tier": "measured",
+"l_lsun": {
+"value": 25.4,
+"err": 1.3,
+"source": "Liebert et al. 2005, arXiv:astro-ph/0507523 (from the 1.711 radius above)",
 "tier": "measured"
+},
+"m_msun": {
+"value": 2.063,
+"err": 0.023,
+"source": "Bond et al. 2017 (HST orbit), arXiv:1703.10625",
+"tier": "measured"
+}
 },
 "simbad:988145": {
 "r_rsun": 2.048,
@@ -1062,13 +2349,37 @@
 "r_rsun": 1.224,
 "err": 0.003,
 "source": "Kervella et al. (VINCI/VLTI), arXiv:astro-ph/0312068; confirmed by PIONIER 2017",
+"tier": "measured",
+"l_lsun": {
+"value": 1.521,
+"err": 0.015,
+"source": "Kervella et al. 2017 (A&A 597, A137), Table 5, arXiv:1610.06185",
 "tier": "measured"
+},
+"m_msun": {
+"value": 1.1055,
+"err": 0.0039,
+"source": "Kervella et al. 2017 (A&A 597, A137), Table 5, arXiv:1610.06185",
+"tier": "measured"
+}
 },
 "simbad:3396297": {
 "r_rsun": 0.863,
 "err": 0.005,
 "source": "Kervella et al. (VINCI/VLTI), arXiv:astro-ph/0312068; confirmed by PIONIER 2017",
+"tier": "measured",
+"l_lsun": {
+"value": 0.503,
+"err": 0.007,
+"source": "Kervella et al. 2017 (A&A 597, A137), Table 5, arXiv:1610.06185",
 "tier": "measured"
+},
+"m_msun": {
+"value": 0.9373,
+"err": 0.0033,
+"source": "Kervella et al. 2017 (A&A 597, A137), Table 5, arXiv:1610.06185",
+"tier": "measured"
+}
 }
 }
 }
