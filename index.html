@@ -231,6 +231,7 @@
       <option value="w:9">warp 9 (conjectured)</option>
       <option value="s:thin">solar sail, 1 g/m² (none built; to stars only)</option>
       <option value="s:ikaros">solar sail, IKAROS as flown (2010)</option>
+      <option value="l:starshot">laser sail, Starshot design (0.2 c; from Earth, to stars)</option>
     </select></label>
     <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
     <div style="margin-top:6px">
@@ -350,7 +351,7 @@ setTimeout(function () { if (!window.__bsStarted) window.__bsFallback(); }, 1500
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
-import { EpsteinDrive, WarpDrive, SolarSail, intercept, aberrate, dopplerFactor } from './ship.js';
+import { EpsteinDrive, WarpDrive, SolarSail, LaserSail, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
 import { Constellations } from './constellation.js';
@@ -1205,7 +1206,7 @@ const shStatus = document.getElementById('sh-status');
 shDrive.addEventListener('change', () => { document.getElementById('sh-mass-row').style.display = shDrive.value.startsWith('e:') ? '' : 'none'; });
 function shipDrive() {               // throws a RangeError with a readable reason
   const [k, v] = shDrive.value.split(':');
-  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : k === 's' ? new SolarSail({ preset: v }) : new WarpDrive({ factor: +v });
+  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : k === 's' ? new SolarSail({ preset: v }) : k === 'l' ? new LaserSail() : new WarpDrive({ factor: +v });
 }
 // A destination: a body (moves; aim where it WILL be) or a star (fixed; the ship stops 1 AU short of it,
 // so the star stays a direction in the drawn sky instead of a point at zero distance).
@@ -1222,6 +1223,10 @@ function shipPosKm(t) {
 }
 const fmtDur = d => d >= 730 ? `${(d / 365.25).toFixed(d >= 3652.5 ? 0 : 1)} years` : d >= 2 ? `${d.toFixed(1)} days` : d * 24 >= 2 ? `${(d * 24).toFixed(1)} hours` : `${(d * 1440).toFixed(1)} minutes`;
 function shipPlanText(drv, plan, toName) {
+  if (drv.kind === 'laser') return `Laser sail, Starshot design (assumed: ${drv.source}; nothing built; trip derived): ` +
+    `a ${drv.laserGW} GW laser on Earth pushes a ${drv.massG} g chip on a ${drv.sailM} m sail to ${drv.cruiseC} c (${Math.round(plan.cruiseKmS).toLocaleString('en')} km/s) in 9 minutes, ` +
+    `then it coasts. ${(plan.days / 365.25).toFixed(1)} years to ${toName} on Earth's clock, ${(plan.shipDays / 365.25).toFixed(1)} years on board (relativity). ` +
+    `No people: the craft weighs ${drv.massG} g. It has no brakes, so it flies past, and its pictures need another ${(plan.lightHomeDays / 365.25).toFixed(1)} years to reach Earth at the speed of light.`;
   if (drv.kind === 'sail') return `Solar sail, ${drv.label} (push ${drv.tier}: ${drv.source}; trip derived): sunlight pushes it ` +
     `${plan.beta.toFixed(2)} times as hard as the Sun pulls, so it leaves the Sun at ${plan.vInfKmS.toFixed(1)} km/s and needs no fuel. ` +
     `${fmtDur(plan.days)} to ${toName}. Braking is not modelled, so it does not stop: it flies past ` +
@@ -1248,6 +1253,10 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   if (fromKey === toKey) { shStatus.textContent = 'Start and destination are the same.'; return; }
   if (fromKey === 'station' && !station.deployed) { shStatus.textContent = 'Deploy the station first (station section above), or start from a body.'; return; }
   const fromKm = fromKey === 'station' ? { ...stationPosKm(station, simDays) } : { ...bodyPosAt(fromKey, simDays) };
+  if (drv.kind === 'laser') {          // the laser is on Earth; built for the stars, and it cannot stop
+    if (fromKey !== 'earth') { shStatus.textContent = 'The Starshot laser is on Earth: launch the laser sail from Earth.'; return; }
+    if (!target.star) { shStatus.textContent = 'The laser sail is built for the stars. Aimed at a planet it would flash past in minutes at 0.2 c, with no brakes; that is not modelled. Pick a star.'; return; }
+  }
   if (drv.kind === 'sail') {           // pushed only away from the Sun: to the stars, from where it starts
     if (!target.star) { shStatus.textContent = 'A solar sail is pushed only away from the Sun. Between planets it spirals for months, tacking against sunlight; that is not modelled here. Pick a star.'; return; }
     try { drv = drv.startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
@@ -1269,7 +1278,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   let opt = focusSel.querySelector('option[value="craft:ship"]');
   if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
   focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
-  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? (drv.kind === 'sail' ? ' It is drawn where it passes, 1 AU from the star.' : ' The ship stops 1 AU short of the star.') : '');
+  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : ' The ship stops 1 AU short of the star.') : '');
   shStatus.textContent = ship.planText + ' ' + ship.rateNote;
 });
 const watchText = secs => secs < 60 ? secs.toFixed(1) + ' s' : secs < 3600 ? (secs / 60).toFixed(1) + ' min' : (secs / 3600).toFixed(1) + ' h';
@@ -1319,7 +1328,7 @@ function shipFrame(t) {
 // they have no real directions to bend. Warp gets no effect: nobody knows what a warp crew sees.
 const SHIP_EYE = 0.001;
 function shipBoost(t) {               // { n, beta } while the crew's sky is shifted, else null
-  if (!(ship.flying && ship.view === 'board' && followCraft === 'ship' && ship.drive.kind === 'epstein')) return null;
+  if (!(ship.flying && ship.view === 'board' && followCraft === 'ship' && (ship.drive.kind === 'epstein' || ship.drive.kind === 'laser'))) return null;
   const e = t - ship.t0; if (e <= 0 || e >= ship.days) return null;
   const a = ship.fromKm, b = ship.aimKm, n = skyDir(a, b);
   return { n, beta: ship.drive.velocityC(ship.dKm, e) };
