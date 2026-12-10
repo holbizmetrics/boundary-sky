@@ -145,6 +145,9 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   only the final stop pays gravity. From sunlight's 11,633 km/s, α Cen A alone brakes it to Proxima's 1,101 (80% of
   its budget; Toliman not needed): 174 years against ~1,160 straight. The fly-by budget is an upper bound (frontal
   dives): for the paper's laser-launched chain it gives 15,771 km/s against their simulated 13,800.
+  **Laser-launched** at the paper's 13,800 km/s (no laser design modelled; from Earth): A brakes it to 4,709 km/s
+  (all its budget), Toliman to 1,101 (27% of its): 156 years (95 to α Cen A, as the paper). The paper's 13,800 and
+  1,280 km/s are the graphene sail's (7.6e-4 g/m²: 13,801 and 1,277 here); the 86 g sail stops 1,198 at their Proxima.
 - **To the stars**: the named nearest stars are destinations (the ship stops 1 AU short). Epstein is
   computed relativistically (constant proper acceleration, relativistic rocket equation): the note's
   numbers inside the solar system to <0.1%, and to the stars two clocks and the fuel wall (Proxima at

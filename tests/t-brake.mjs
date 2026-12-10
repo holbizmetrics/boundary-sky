@@ -97,6 +97,31 @@ export default async ({ browser, base }) => {
   await page.selectOption('#sh-drive', 'b:chain'); await page.selectOption('#sh-to', 'near:simbad:8399845'); await page.click('#sh-launch'); await page.waitForTimeout(400);
   const c2 = await page.textContent('#sh-status');
   out.push(check('the chain aimed anywhere but Proxima is refused with the reason', /Pick Proxima Centauri/.test(c2), c2 + ' | ' + s6));
+  // ---- the chain, laser-launched at the paper's 13,800 km/s ----
+  // the paper's own legs with the paper's inputs: Earth to alpha Cen A at 13,800 km/s (4.37 ly): about 95 years;
+  // Proxima at 1,280 km/s over 12,500 AU: about 46 years
+  const pl = new B(prox, null).launchedAt(13800).routed([aCenA, { name: 'B', lLsun: 0.503, rRsun: 0.863, mMsun: 0.9373 }], [4.37 * LY / 1000, 16 * 1.495978707e8, 12500 * 1.495978707e8]);
+  const pp = pl.plan(4.37 * LY / 1000 + 16 * 1.495978707e8 + 12500 * 1.495978707e8), y = d => d / 365.25;
+  // the paper's 1,280 km/s at Proxima is the GRAPHENE sail's (7.6e-4 g/m^2: 1,277 here); the 86 g sail stops less there
+  const yGraphene = y(12500 * 1.495978707e8 / B.stopSpeedKmS(prox, 7.6e-4) / 86400);
+  out.push(check(`the paper's chain with the paper's inputs: ${y(pp.legs[0].days).toFixed(1)} years to alpha Cen A (paper: about 95); B to Proxima ${yGraphene.toFixed(1)} years for graphene (paper: 46), ${y(pp.legs[2].days).toFixed(1)} for the 86 g sail`,
+    Math.abs(y(pp.legs[0].days) / 95 - 1) < 0.02 && Math.abs(yGraphene / 46 - 1) < 0.02 && Math.abs(pp.legs[2].kmS - B.stopSpeedKmS(prox)) < 1e-9 && pp.legs[0].kmS === 13800 && pp.used[0] > 0 && pp.used[1] > 0 && pp.fallDays === null, JSON.stringify(pp)));
+  let lm = ''; try { new B(prox).launchedAt(400000); } catch (e) { lm = e.message; }
+  out.push(check('a launch at or above light speed is refused', /below light/.test(lm), lm));
+  await page.click('#sh-stop'); await page.waitForTimeout(300);
+  await page.selectOption('#sh-from', 'earth'); await page.selectOption('#sh-drive', 'b:chainlaser'); await page.selectOption('#sh-to', 'star:proxima');
+  await page.click('#sh-launch'); await page.waitForTimeout(600);
+  const c3 = await page.textContent('#sh-status'), sh3 = await page.evaluate(() => window.boundarySkyShip()), L3 = sh3.plan.legs;
+  // written out here: after A, v^2 = 13,800^2 - A's budget; Toliman takes the rest down to Proxima's stop speed
+  const vA = Math.sqrt(13800 ** 2 - bA);
+  out.push(check(`laser-launched: alpha Cen A takes it from 13,800 to ${Math.round(vA)} km/s, Toliman to ${Math.round(pData)}; both brake; ${(sh3.plan.days / 365.25).toFixed(0)} years in all`,
+    L3[0].kmS === 13800 && Math.abs(L3[1].kmS - vA) < 0.01 && Math.abs(L3[2].kmS - pData) < 1e-6 && Math.abs(sh3.plan.used[0] - 1) < 1e-9 && sh3.plan.used[1] > 0 && sh3.plan.used[1] < 1 &&
+    /laser-launched/.test(c3) && /launched by a laser at 13,800 km\/s/.test(c3) && !/passed without braking/.test(c3) && !/fall to the Sun/.test(c3) && /it STOPS at Proxima/.test(c3), c3 + ' ' + JSON.stringify(sh3.plan)));
+  await page.click('#sh-stop'); await page.waitForTimeout(300);
+  await page.selectOption('#sh-from', 'mars'); await page.selectOption('#sh-drive', 'b:chainlaser'); await page.selectOption('#sh-to', 'star:proxima');
+  await page.click('#sh-launch'); await page.waitForTimeout(400);
+  const c4 = await page.textContent('#sh-status'), f4b = await page.evaluate(() => window.boundarySkyShip().flying);
+  out.push(check('the laser-launched chain from Mars is refused: the laser is on Earth', /launch it from Earth/.test(c4) && !f4b, c4));
   out.push(check('no page errors', errors.length === 0, JSON.stringify(errors)));
   await ctx.close();
   return out;
