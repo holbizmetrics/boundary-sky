@@ -150,6 +150,30 @@ kinetic energy, computed here; the paper gives 1.9 GWh.</p>
 <p>What is left out: the boost's real speed curve (drawn as a straight ramp over its 9 minutes); braking (it has none,
 so it flies past the star); people (the craft weighs 3.6 g). It launches only from Earth, where the laser is.</p>
 
+<h2>Braking sail <span class="tier derived">derived</span> (no fuel; design assumed; it stops)</h2>
+<p>A sail so thin that the target star's own light can stop it. The page follows
+<a href="https://arxiv.org/abs/1701.08803">Heller &amp; Hippke 2017, Deceleration of high-velocity interstellar photon sails
+into bound orbits at α Centauri</a> (ApJ Letters 835, L32): their fiducial sail, <b>86 g on a 316 m square</b>
+(8.6 × 10⁻⁴ g per m², 10 g of it payload). Nothing like it is built. The sail dives to 5 radii of the star; the
+light can take away at most a fixed amount of speed (their Eqs. 3 and 4), less what the star's gravity adds on the way
+in. Run backwards at the Sun, the same equation gives the fastest departure on sunlight: <b>11,633 km/s</b> (3.9% of light).
+The sail cruises at the smaller of the two speeds, so it can always stop:</p>
+<ul>
+  <li>to <b>α Cen A</b> (Rigel Kentaurus): the Sun is the limit, <b>113 years</b>, and it stops (the paper: about 115);</li>
+  <li>to <b>Proxima</b>: Proxima's dim light is the limit, 1,101 km/s, about <b>1,160 years</b> (the paper says about 1,000
+    years at 1,280 km/s, with an older, brighter value for Proxima; the page uses Gaia's);</li>
+  <li>to <b>Sirius A</b>: its light could stop 44,834 km/s, far more than sunlight can give.</li>
+</ul>
+<p>The star's brightness, radius and mass come from <code>data/star-radii.json</code>: Gaia DR3 FLAME (modelled) for 34 stars,
+papers for Sirius A, α Cen A and B, and Proxima's mass. A star without all three is refused, with the missing one named
+(Barnard's star: Gaia gives no mass). Checks: the page's numbers against the paper's printed ones, with the paper's
+inputs (α Cen A for a 1 g, 10 m² sail: 1,174 km/s, paper about 1,200; graphene at α Cen A: 13,801, paper 13,800;
+at Proxima: 1,277, paper 1,280; Sirius A: 44,834, paper 44,600; the Sun: 11,633, paper about 11,500), and Eq. 3
+integrated step by step in the test against the page's closed form.</p>
+<p>What is left out: the fall to the Sun before leaving (about two months from Earth's distance, named in the panel, not
+counted); the hours of diving at each end (drawn as a straight line at constant speed); the paper's chained stops at
+α Cen A, then B, then Proxima (13,800 km/s, 141 years), which need the stars lined up; people (86 g).</p>
+
 <h2>How you can trust the numbers</h2>
 <p>Every time the page loads, it checks the drives against the research note's own printed numbers, and
 the check can fail:</p>
@@ -169,7 +193,7 @@ the check can fail:</p>
 <ul>
   <li>Gravity on the ship (the Sun and planets pulling it off the straight line), and coasting.</li>
   <li>A view from the ship, like the station's inside view.</li>
-  <li>A sail that brakes at its star (on the star's own light), and sails between planets (spiralling).
+  <li>Sails between planets (spiralling), and the chained braking at α Cen A, B and Proxima.
 </ul>
 </div>
 </main>

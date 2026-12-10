@@ -27,6 +27,15 @@
 //                 sailcraft, 4.1 m sail, 200 GW laser, 0.2 c reached after 550 s at 0.13 AU. Nothing is built.
 //                 The TRIP is DERIVED: the paper's boost, then a straight coast at 0.2 c; on-board time by
 //                 special relativity. From Earth only (the laser is there), to stars only, flying past (no brakes).
+//   BrakingSail   propellantless, and it STOPS (operator, 2026-12-10: "start on the braking sail"). After Heller &
+//                 Hippke 2017 (ApJL 835, L32; arXiv:1701.08803). The DESIGN is ASSUMED: their fiducial sail, 86 g
+//                 on (316 m)^2 = 8.6e-4 g/m^2 for the whole craft, 10 g of it payload; nothing is built. The TRIP
+//                 is DERIVED from their Eqs. 3-4: diving to 5 stellar radii, the star's light can take away at most
+//                 L/(3 pi c R sigma) * J(1/5) of kinetic energy per kg, minus what its gravity adds on the way in.
+//                 The same equation run backwards at the Sun gives the departure speed. The cruise speed is the
+//                 smaller of the two, so it can always stop. Needs the star's luminosity, radius and mass
+//                 (data/star-radii.json); a star without them is refused. Straight line, constant speed: the
+//                 dive to the Sun before leaving and the hours-long dives at each end are not drawn.
 export const G0 = 9.80665;                 // m/s^2
 export const C_KM_S = 299792.458;
 export const AU_KM = 149597870.7;
@@ -215,6 +224,48 @@ export class LaserSail {
     return Math.min(s, dKm);
   }
   velocityC(dKm, tDays) { const t = tDays * DAY_S; return t <= 0 ? 0 : t < this.boostS ? this.cruiseC * t / this.boostS : this.cruiseC; }
+}
+
+const L_SUN_W = 3.828e26;                   // IAU 2015 nominal
+const R_SUN_KM = 695700;                   // IAU 2015 nominal
+export class BrakingSail {
+  static DESIGN = { sigmaGM2: 8.6e-4, massG: 86, payloadG: 10, sideM: 316, dipRadii: 5,
+    source: 'Heller & Hippke 2017 (ApJL 835, L32): 86 g on a (316 m)^2 sail, 8.6e-4 g per square metre, 10 g payload' };
+  static SUN = { name: 'the Sun', lLsun: 1, rRsun: 1, mMsun: 1 };
+  // J(x0) = integral from 0 to x0 of [1 - (1 - x^2)^(3/2)] / x^2 dx, x = R/r: Eq. 3 with r -> R/x, in closed form
+  static J(x0) {
+    if (!(x0 > 0 && x0 <= 1)) throw new RangeError(`x0 = ${x0}: the closest pass must be at or above the star's surface`);
+    const w = Math.sqrt(1 - x0 * x0);
+    return -(1 - w ** 3) / x0 + 1.5 * (x0 * w + Math.asin(x0));
+  }
+  // Eq. 4: the most speed (km/s) the star's light can take away in one full stop at dipRadii stellar radii
+  static stopSpeedKmS(star, sigmaGM2 = BrakingSail.DESIGN.sigmaGM2, dipRadii = BrakingSail.DESIGN.dipRadii) {
+    for (const f of ['lLsun', 'rRsun', 'mMsun']) if (!(star[f] > 0)) throw new RangeError(`${star.name}: no ${f === 'lLsun' ? 'luminosity' : f === 'rRsun' ? 'radius' : 'mass'} known, so a braking sail cannot be planned there`);
+    const Rm = star.rRsun * R_SUN_KM * 1000, sigma = sigmaGM2 / 1000;
+    const ePerKg = star.lLsun * L_SUN_W / (3 * Math.PI * C_KM_S * 1000 * Rm * sigma) * BrakingSail.J(1 / dipRadii);
+    const gravity = 2 * star.mMsun * GM_SUN_KM3_S2 * 1e9 / (dipRadii * Rm);
+    const v2 = 2 * ePerKg - gravity;
+    if (!(v2 > 0)) throw new RangeError(`${star.name} is too dim for this sail: its gravity at ${dipRadii} stellar radii adds more speed than its light can take away`);
+    return Math.sqrt(v2) / 1000;
+  }
+  constructor(star = null, r0Km = null) {
+    Object.assign(this, { kind: 'brake', tier: 'assumed', ...BrakingSail.DESIGN, star, r0Km });
+    Object.freeze(this);
+  }
+  forStar(star) { return new BrakingSail(star, this.r0Km); }
+  startingAt(r0Km) { return new BrakingSail(this.star, r0Km); }
+  plan(dKm) {
+    if (!(dKm > 0)) throw new RangeError(`distance ${dKm} km: must be above 0`);
+    if (!this.star) throw new RangeError('a braking sail needs the star it will stop at');
+    const departKmS = BrakingSail.stopSpeedKmS(BrakingSail.SUN), stopKmS = BrakingSail.stopSpeedKmS(this.star);
+    const cruiseKmS = Math.min(departKmS, stopKmS);
+    // falling from rest straight into the Sun from r0 takes (pi/2) sqrt(r0^3 / 2GM); shown, not counted
+    const fallDays = this.r0Km > 0 ? Math.PI / 2 * Math.sqrt(this.r0Km ** 3 / (2 * GM_SUN_KM3_S2)) / DAY_S : null;
+    return { days: dKm / cruiseKmS / DAY_S, cruiseKmS, departKmS, stopKmS, limitedBy: stopKmS < departKmS ? 'braking' : 'departure',
+      flyby: false, fallDays };
+  }
+  distanceAt(dKm, tDays) { return Math.min(Math.max(tDays * DAY_S * this.plan(dKm).cruiseKmS, 0), dKm); }
+  velocityC(dKm, tDays) { return tDays > 0 ? this.plan(dKm).cruiseKmS / C_KM_S : 0; }
 }
 
 // Aim where the target WILL be: arrival time t solves t = T(|target(t0 + t) - from|).

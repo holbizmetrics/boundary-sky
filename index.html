@@ -232,6 +232,7 @@
       <option value="s:thin">solar sail, 1 g/m² (none built; to stars only)</option>
       <option value="s:ikaros">solar sail, IKAROS as flown (2010)</option>
       <option value="l:starshot">laser sail, Starshot design (0.2 c; from Earth, to stars)</option>
+      <option value="b:heller">braking sail, stops on the star's light (none built; to stars only)</option>
     </select></label>
     <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
     <div style="margin-top:6px">
@@ -351,7 +352,7 @@ setTimeout(function () { if (!window.__bsStarted) window.__bsFallback(); }, 1500
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
-import { EpsteinDrive, WarpDrive, SolarSail, LaserSail, intercept, aberrate, dopplerFactor } from './ship.js';
+import { EpsteinDrive, WarpDrive, SolarSail, LaserSail, BrakingSail, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
 import { Constellations } from './constellation.js';
@@ -1206,7 +1207,7 @@ const shStatus = document.getElementById('sh-status');
 shDrive.addEventListener('change', () => { document.getElementById('sh-mass-row').style.display = shDrive.value.startsWith('e:') ? '' : 'none'; });
 function shipDrive() {               // throws a RangeError with a readable reason
   const [k, v] = shDrive.value.split(':');
-  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : k === 's' ? new SolarSail({ preset: v }) : k === 'l' ? new LaserSail() : new WarpDrive({ factor: +v });
+  return k === 'e' ? new EpsteinDrive({ accelG: +v, massT: parseFloat(shMass.value) }) : k === 's' ? new SolarSail({ preset: v }) : k === 'l' ? new LaserSail() : k === 'b' ? new BrakingSail() : new WarpDrive({ factor: +v });
 }
 // A destination: a body (moves; aim where it WILL be) or a star (fixed; the ship stops 1 AU short of it,
 // so the star stays a direction in the drawn sky instead of a point at zero distance).
@@ -1227,6 +1228,13 @@ function shipPlanText(drv, plan, toName) {
     `a ${drv.laserGW} GW laser on Earth pushes a ${drv.massG} g chip on a ${drv.sailM} m sail to ${drv.cruiseC} c (${Math.round(plan.cruiseKmS).toLocaleString('en')} km/s) in 9 minutes, ` +
     `then it coasts. ${(plan.days / 365.25).toFixed(1)} years to ${toName} on Earth's clock, ${(plan.shipDays / 365.25).toFixed(1)} years on board (relativity). ` +
     `No people: the craft weighs ${drv.massG} g. It has no brakes, so it flies past, and its pictures need another ${(plan.lightHomeDays / 365.25).toFixed(1)} years to reach Earth at the speed of light.`;
+  if (drv.kind === 'brake') return `Braking sail (design assumed: ${drv.source}; nothing built; trip derived from their equations): ` +
+    `it dives to ${drv.dipRadii} radii of the Sun and leaves on sunlight at up to ${Math.round(plan.departKmS).toLocaleString('en')} km/s; ` +
+    `at ${toName} the starlight can take away at most ${Math.round(plan.stopKmS).toLocaleString('en')} km/s in one dive to ${drv.dipRadii} stellar radii. ` +
+    `So it cruises at ${Math.round(plan.cruiseKmS).toLocaleString('en')} km/s (${(plan.cruiseKmS / C_KM_S * 100).toFixed(2)}% of light; ` +
+    `${plan.limitedBy === 'braking' ? `${toName}'s light is the limit` : 'the Sun\'s light is the limit'}): ${fmtDur(plan.days)} to ${toName}, and it STOPS there. ` +
+    `Not counted: the fall to the Sun before leaving (about ${Math.round(plan.fallDays)} days from where it starts). ` +
+    `No people: ${drv.massG} g, ${drv.payloadG} g of it payload.`;
   if (drv.kind === 'sail') return `Solar sail, ${drv.label} (push ${drv.tier}: ${drv.source}; trip derived): sunlight pushes it ` +
     `${plan.beta.toFixed(2)} times as hard as the Sun pulls, so it leaves the Sun at ${plan.vInfKmS.toFixed(1)} km/s and needs no fuel. ` +
     `${fmtDur(plan.days)} to ${toName}. Braking is not modelled, so it does not stop: it flies past ` +
@@ -1257,6 +1265,10 @@ document.getElementById('sh-launch').addEventListener('click', () => {
     if (fromKey !== 'earth') { shStatus.textContent = 'The Starshot laser is on Earth: launch the laser sail from Earth.'; return; }
     if (!target.star) { shStatus.textContent = 'The laser sail is built for the stars. Aimed at a planet it would flash past in minutes at 0.2 c, with no brakes; that is not modelled. Pick a star.'; return; }
   }
+  if (drv.kind === 'brake') {          // it stops on the target star's light: needs that star's luminosity, radius and mass
+    if (!target.star) { shStatus.textContent = 'The braking sail stops on a star\'s light. A planet gives no light to brake on; pick a star.'; return; }
+    try { drv = drv.forStar(starPhysics(toKey)).startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
+  }
   if (drv.kind === 'sail') {           // pushed only away from the Sun: to the stars, from where it starts
     if (!target.star) { shStatus.textContent = 'A solar sail is pushed only away from the Sun. Between planets it spirals for months, tacking against sunlight; that is not modelled here. Pick a star.'; return; }
     try { drv = drv.startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
@@ -1278,7 +1290,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   let opt = focusSel.querySelector('option[value="craft:ship"]');
   if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
   focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
-  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : ' The ship stops 1 AU short of the star.') : '');
+  ship.planText = shipPlanText(drv, ship.plan, target.name) + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : drv.kind === 'brake' ? ' It ends on an orbit close to the star; it is drawn 1 AU short.' : ' The ship stops 1 AU short of the star.') : '');
   shStatus.textContent = ship.planText + ' ' + ship.rateNote;
 });
 const watchText = secs => secs < 60 ? secs.toFixed(1) + ' s' : secs < 3600 ? (secs / 60).toFixed(1) + ' min' : (secs / 3600).toFixed(1) + ' h';
@@ -1328,7 +1340,7 @@ function shipFrame(t) {
 // they have no real directions to bend. Warp gets no effect: nobody knows what a warp crew sees.
 const SHIP_EYE = 0.001;
 function shipBoost(t) {               // { n, beta } while the crew's sky is shifted, else null
-  if (!(ship.flying && ship.view === 'board' && followCraft === 'ship' && (ship.drive.kind === 'epstein' || ship.drive.kind === 'laser'))) return null;
+  if (!(ship.flying && ship.view === 'board' && followCraft === 'ship' && (ship.drive.kind === 'epstein' || ship.drive.kind === 'laser' || ship.drive.kind === 'brake'))) return null;
   const e = t - ship.t0; if (e <= 0 || e >= ship.days) return null;
   const a = ship.fromKm, b = ship.aimKm, n = skyDir(a, b);
   return { n, beta: ship.drive.velocityC(ship.dKm, e) };
@@ -1506,6 +1518,14 @@ try { const r = await fetch('data/near-stars.json'); if (!r.ok) throw new Error(
 // how big each nearest star is (tools/build-star-radii.py): only used to draw the disc of a star you arrive at
 let radiiData = null, radiiErr = '';
 try { const r = await fetch('data/star-radii.json'); if (!r.ok) throw new Error('HTTP ' + r.status); radiiData = await r.json(); } catch (e) { radiiErr = String(e); }
+// what a braking sail needs from its star: luminosity, radius, mass (null fields are refused by BrakingSail)
+function starPhysics(key) {
+  const name = starTarget(key).name;
+  const id = key === 'star:proxima' ? PROXIMA_GAIA : key.startsWith('near:') ? key.slice(5) : null;
+  const x = id && radiiData && radiiData.radii[id];
+  if (!radiiData) return { name: `${name} (data/star-radii.json did not load: ${radiiErr})` };
+  return { name, lLsun: x && x.l_lsun ? x.l_lsun.value : null, rRsun: x ? x.r_rsun : null, mMsun: x && x.m_msun ? x.m_msun.value : null };
+}
 const radiusKmOf = id => { const x = radiiData && radiiData.radii[id]; return x ? x.r_rsun * HostStars.R_SUN_KM : null; };
 const nearSky = nearData ? new NearStars(nearData, { THREE, scene, starDir, skyDir, u, shell: STAR_SHELL }, { exclude: [PROXIMA_GAIA] }) : null;
 const nearStars = nearSky ? nearSky.stars : [], nearNamed = nearSky ? nearSky.named : [];

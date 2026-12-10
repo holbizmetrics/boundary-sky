@@ -4,6 +4,16 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: "braking sail: the star's gravity helps the brake (added, not subtracted)", caughtBy: 't-brake.mjs',
+    edits: { 'ship.js': sub('const v2 = 2 * ePerKg - gravity;', 'const v2 = 2 * ePerKg + gravity;') } },
+  { name: 'braking sail cruises faster than it can stop (max instead of min)', caughtBy: 't-brake.mjs',
+    edits: { 'ship.js': sub('const cruiseKmS = Math.min(departKmS, stopKmS);', 'const cruiseKmS = Math.max(departKmS, stopKmS);') } },
+  { name: 'braking sail: Eq. 3 without its factor 3 (three times the light)', caughtBy: 't-brake.mjs',
+    edits: { 'ship.js': sub('(3 * Math.PI * C_KM_S * 1000 * Rm * sigma)', '(Math.PI * C_KM_S * 1000 * Rm * sigma)') } },
+  { name: "data: Proxima's cited mass dropped (no braking there)", caughtBy: 't-brake.mjs',
+    edits: { 'data/star-radii.json': t => { const d = JSON.parse(t); delete d.radii['gaia:5853498713190525696'].m_msun; return JSON.stringify(d); } } },
+  { name: 'braking sail may be aimed at a planet', caughtBy: 't-brake.mjs',
+    edits: { 'index.html': sub("    if (!target.star) { shStatus.textContent = 'The braking sail", "    if (false) { shStatus.textContent = 'The braking sail") } },
   { name: 'Sirius B back on its own Gaia parallax (data: 6,856 AU from A)', caughtBy: 't-stars.mjs',
     edits: { 'data/near-stars.json': t => { const d = JSON.parse(t), b = d.stars.find(s => s.name === 'Sirius B'); b.parallax_mas = b.parallax_own_mas; return JSON.stringify(d); } } },
   { name: 'laser sail: on-board clock without relativity', caughtBy: 't-sail.mjs',
