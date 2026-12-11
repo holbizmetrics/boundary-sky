@@ -242,6 +242,7 @@ export class LaserSail {
 // planet on that circular orbit at that point (small for a slow spiral: it can stay; large for a fast sail: it flies
 // past), and where the real planet is then (phasing, i.e. waiting for the right launch date, is not modelled).
 export class SailSpiral {
+  static MAX_STEPS = 400000;          // IKAROS to Mars takes 58,000
   static coneFor(phi) {                // the cone angle (from the sunline, toward the velocity) that pumps energy fastest
     const t = Math.tan(phi);
     if (!isFinite(t) || Math.abs(t) > 1e12) return Math.atan(Math.SQRT2 / 2);
@@ -285,6 +286,9 @@ export class SailSpiral {
       track.push([t / DAY_S, x, y]);
       const rn = Math.hypot(x, y);
       if (out ? rn >= target : rn <= target) break;
+      // guards: a sail that is not getting there must end with a reason, not run (or fill memory) forever
+      if (rn < 0.01 * AU_KM) throw new RangeError('The sail fell into the Sun on the way: this steering cannot get it there.');
+      if (track.length > SailSpiral.MAX_STEPS) throw new RangeError(`the spiral needed more than ${SailSpiral.MAX_STEPS.toLocaleString('en')} steps without reaching the orbit: not flown`);
       if (t / DAY_S > this.maxDays) throw new RangeError(`the sail needs more than ${Math.round(this.maxDays / 365.25).toLocaleString('en')} years to get there`);
     }
     const r = Math.hypot(x, y), v = Math.hypot(vx, vy), hz = x * vy - y * vx, en = v * v / 2 - mu / r;

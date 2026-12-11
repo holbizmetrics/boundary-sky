@@ -39,6 +39,10 @@ export default async ({ browser, base }) => {
   let m1 = ''; try { new SolarSail({ preset: 'thin' }).startingAt(AU).toOrbit(0.723 * AU); } catch (e) { m1 = e.message; }
   let m2 = ''; try { new SolarSail({ preset: 'thin' }).startingAt(AU).toOrbit(AU * 1.001); } catch (e) { m2 = e.message; }
   out.push(check('inward with a sail pushed harder than the Sun pulls is refused; so is a trip to the same distance', /as hard as the Sun pulls/.test(m1) && /same distance/.test(m2), m1 + ' | ' + m2));
+  // the guards: a sail steered the wrong way must stop with a reason, not run forever (found when a planted bug filled memory)
+  let m3 = ''; const back = class extends S { _acc(x, y, vx, vy, o) { super._acc(x, y, -vx, -vy, o); } };
+  try { new back({ accel1AU: 1e-4, r0Km: AU, r1Km: rM }); } catch (e) { m3 = e.message; }
+  out.push(check('a sail steered the wrong way ends with a reason (fell into the Sun, or too many steps), not a hang', /fell into the Sun|more than 400,000 steps/.test(m3), m3));
   const ven = new S({ accel1AU: 1e-4, r0Km: AU, r1Km: 0.723332 * AU }).result;
   out.push(check(`inward works for a gentle sail: 0.1 mm/s² to Venus' orbit ${(ven.days / 365.25).toFixed(2)} years, ending inside`, ven.rKm <= 0.723332 * AU && ven.days > 365, String(ven.days)));
 
