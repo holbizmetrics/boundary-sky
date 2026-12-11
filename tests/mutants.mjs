@@ -4,6 +4,16 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'sail spiral: the wrong root of the steering equation (half of each orbit pushes the wrong way)', caughtBy: 't-spiral.mjs',
+    edits: { 'ship.js': sub('(-3 + (t > 0 ? 1 : -1) * Math.sqrt(9 + 8 * t * t))', '(-3 + Math.sqrt(9 + 8 * t * t))') } },
+  { name: 'sail spiral: the sail turned away from the flight direction', caughtBy: 't-spiral.mjs',
+    edits: { 'ship.js': sub("side = (phi >= 0 ? 1 : -1) * (outward ? 1 : -1);", "side = (phi >= 0 ? 1 : -1) * (outward ? -1 : 1);") } },
+  { name: 'sail spiral: full push at any tilt (cos^2 forgotten)', caughtBy: 't-spiral.mjs',
+    edits: { 'ship.js': sub('f = this.accel1AU / 1000 * (AU_KM / r) ** 2 * ca * ca;', 'f = this.accel1AU / 1000 * (AU_KM / r) ** 2;') } },
+  { name: 'sail spiral drawn at the planet, not on its spiral', caughtBy: 't-spiral.mjs',
+    edits: { 'index.html': sub('  if (ship.spiral) return spiralKm(t);   // a sail between planets', '  if (false) return spiralKm(t);   // a sail between planets') } },
+  { name: 'a sail pushed harder than the Sun pulls may be sent inward', caughtBy: 't-spiral.mjs',
+    edits: { 'ship.js': sub('if (r1Km < this.r0Km && this.beta >= 1)', 'if (false)') } },
   { name: 'laser-launched chain flies at sunlight speed (the launch ignored)', caughtBy: 't-brake.mjs',
     edits: { 'ship.js': sub('const departKmS = this.launchKmS ?? BrakingSail.stopSpeedKmS(BrakingSail.SUN)', 'const departKmS = BrakingSail.stopSpeedKmS(BrakingSail.SUN)') } },
   { name: 'laser-launched chain may launch away from the laser', caughtBy: 't-brake.mjs',
@@ -38,8 +48,8 @@ export const MUTANTS = [
     edits: { 'ship.js': sub('if (!(this.beta > 0.5)) throw', 'if (!(this.beta > 0)) throw') } },
   { name: 'sail: the Sun\'s gravity forgotten (only the push)', caughtBy: 't-sail.mjs',
     edits: { 'ship.js': sub('2 * mu * (1 - this.beta) * (1 / r - 1 / r0)', '2 * mu * (-this.beta) * (1 / r - 1 / r0)') } },
-  { name: 'sail allowed to fly straight to a planet', caughtBy: 't-sail.mjs',
-    edits: { 'index.html': sub("    if (!target.star) { shStatus.textContent = 'A solar sail", "    if (false) { shStatus.textContent = 'A solar sail") } },
+  { name: 'sail to a planet drawn flying straight instead of spiralling', caughtBy: 't-spiral.mjs',
+    edits: { 'index.html': sub('if (ship.spiral) return spiralKm(t);', 'if (false) return spiralKm(t);') } },
   { name: 'constellation looked up in J2000 coordinates (no precession to 1875)', caughtBy: 't-constellation.mjs',
     edits: { 'constellation.js': sub('    const p = Constellations.toB1875(raDeg, decDeg), h = p.ra / 15;', '    const p = { ra: raDeg, dec: decDeg }, h = p.ra / 15;') } },
   { name: 'constellation: the LAST matching strip wins, not the first', caughtBy: 't-constellation.mjs',

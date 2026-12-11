@@ -131,6 +131,11 @@ from `holbizmetrics/Researches`. The physics is in `ship.js` (no drawing; the te
   perfect mirror (β = 1.53); the trip is `derived` by energy conservation, sail facing the Sun from a circular
   orbit, to stars only, flying past (no braking modelled). `tests/t-sail.mjs` checks the time against its own
   step-by-step simulation (29,764 years to Proxima from 1 AU, both). The EmDrive is named as refused, not flown.
+  **Between planets** (`SailSpiral`): it spirals, RK4, tilted at every moment to gain (or shed) orbital energy fastest
+  (locally optimal, not time-optimal); stops on crossing the target's orbit and reports the speed off a planet's
+  motion there and the planet's actual phase. IKAROS to Mars: ~203 years, 145 turns, 0.02 km/s off; thin sail ~2
+  months, flies past; inward refused for β ≥ 1. `tests/t-spiral.mjs`: tilt vs brute force, a slow spiral vs a hand
+  formula (71.8 vs 72.0 years), a leapfrog integrator in the test (within 0.1%).
 - **Laser sail** (propellantless; design `assumed`: Parkin 2018, Starshot system model, Table 2: 3.6 g, 4.1 m
   sail, 200 GW, 0.2 c after 550 s at 0.13 AU): trip `derived`, boost then coast at 0.2 c, on-board clock by
   special relativity (21.2 years to Proxima on Earth, 20.8 on board). From Earth only, to stars only, flying past.

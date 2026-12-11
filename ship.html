@@ -133,7 +133,24 @@ every distance, and the trip time follows.</p>
 </ul>
 <p>What is left out: a sail only goes outward and cannot brake, so it flies <b>past</b> the star (it is drawn
 where it passes, 1 AU away). Its real path curves out from the Sun; it is drawn straight. Between planets a
-sail spirals for months, tacking against sunlight; that is not modelled, so the panel refuses it.
+sail spirals (next section).</p>
+<h2>Sails between planets <span class="tier derived">derived</span> (it spirals)</h2>
+<p>Aimed at a planet, the sail spirals out (or in), round and round the Sun. The page flies it step by step (RK4) and
+tilts it at every moment to gain orbital energy as fast as it can, or to shed it when it is going inward: on a circular
+orbit that is 35.26° off the sunline, toward the direction of flight. This is <b>locally optimal</b>, not the fastest
+possible trip (that needs the whole path optimised at once). It stops where it crosses the planet's orbit and tells you
+how far its speed is off a planet's own motion there: slow sails arrive matched and can stay, fast ones fly past.</p>
+<ul>
+  <li><b>IKAROS as flown</b>, Earth to Mars: about <b>203 years</b>, 145 times around the Sun, arriving 0.02 km/s off.
+    The sail that could not leave the Sun can still reach Mars, very slowly;</li>
+  <li><b>thin sail</b> (1 g/m²): Mars in about <b>2 months</b>, 32 km/s too fast to stay. It is pushed 1.53 times as hard
+    as the Sun pulls, so it cannot be steered inward with this law; Venus is refused, with that reason.</li>
+</ul>
+<p>Checks: the tilt equals a brute-force search over all angles; a gentle 0.01 mm/s² sail matches a formula derived
+by hand for slow, near-circular spirals (71.8 years against 72.0); a 0.1 mm/s² trip flown by a different integrator
+written in the test agrees within 0.1% (7.48 years). Left out: the planets' tilts and ellipses (circles in one plane),
+the planets' pull, and phasing. The panel says where the planet actually is when the sail arrives; waiting for the
+launch date that would put it there is not modelled.
 Not here as drives: "reactionless" drives such as the EmDrive. Its claimed thrust was traced to measurement
 error in careful tests (Tajmar, Neunzig &amp; Weikert, TU Dresden, 2021:
 <a href="https://link.springer.com/article/10.1007/s12567-021-00385-1">High-accuracy thrust measurements of the EMDrive
@@ -208,7 +225,6 @@ the check can fail:</p>
 <ul>
   <li>Gravity on the ship (the Sun and planets pulling it off the straight line), and coasting.</li>
   <li>A view from the ship, like the station's inside view.</li>
-  <li>Sails between planets (spiralling).
 </ul>
 </div>
 </main>
