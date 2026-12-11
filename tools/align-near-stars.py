@@ -21,7 +21,7 @@ Runs on data/near-stars.json after tools/build-near-stars.py. Idempotent: a seco
    is A's Hipparcos value (379.21 mas, van Leeuwen 2007); an independent HST study of the system (Bond et
    al. 2017, arXiv:1703.10625) gives 378.9 +- 1.4. A test of "do the parallaxes agree" was NOT used: the
    closest real pairs (Wolf 424, AT Mic, G 9-38) disagree by 8-11 sigma and would have been left apart.
-   Residual: "brightest" compares Gaia G with SIMBAD V where a system mixes the two (only Sirius does).
+   Residual: "brightest" compares Gaia G with SIMBAD V where a system mixes the two (Sirius and HD 156384 do).
 
 Run:  python3 tools/align-near-stars.py   (needs the network for step 1)
 """

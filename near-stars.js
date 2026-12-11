@@ -85,7 +85,8 @@ export class NearStars {
     a.needsUpdate = true; col.needsUpdate = true;
   }
 
-  // decidable self-check: the data says what it should, and parallax comes out as measured.
+  // decidable self-check: the data says what it should, and parallax comes out as adopted
+  // (measured for single stars; the brightest member's for system members).
   // proxima: { id, starPosition } -- the app's own Proxima (bodies.json) against its Gaia row.
   selfCheck({ proxima, angleRad, auKm }) {
     const { starDir, skyDir } = this.env;
@@ -99,7 +100,12 @@ export class NearStars {
     const plxGap = Math.abs(appPlx - g.parallax_mas) / g.parallax_mas, dirGap = angleRad(starDir(sp), starDir(g)) * 180 / Math.PI * 60;
     const proxOK = plxGap < 1e-4 && dirGap < 2;            // < 2 arcmin: Gaia is epoch 2016, the app 2000
     const plantedCaught = !(Math.abs(appPlx - 2 * g.parallax_mas) / g.parallax_mas < 1e-4);   // a parallax x2 must fail
-    // move the observer 1 AU at right angles; each star must shift by its own measured parallax
+    // move the observer 1 AU at right angles; each star must shift by the parallax the app ADOPTED for it.
+    // For a multiple-system member that is the brightest member's parallax, not its own measurement
+    // (its own stays in parallax_own_mas), so this checks the geometry, not the measurement.
+    const own = all.filter(s => s.parallax_own_mas !== undefined && s.parallax_own_mas !== s.parallax_mas);
+    let ownWorst = 0, ownWorstName = '';
+    for (const s of own) { const r = Math.abs(s.parallax_mas - s.parallax_own_mas) / s.parallax_own_mas; if (r > ownWorst) { ownWorst = r; ownWorstName = s.name; } }
     let worst = 0, worstName = '';
     for (const st of this.stars) {
       const c = starDir(st), up = Math.abs(c.y) < 0.9 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
@@ -114,7 +120,8 @@ export class NearStars {
       lines: [
         `${all.length} stars (Gaia DR3 ${nG} + SIMBAD ${nS}, e.g. ${ex ? ex.name + ' at ' + (1000 / ex.parallax_mas * 3.26156).toFixed(2) + ' ly' : '?'}; ids unique, all within 10 pc) (${countOK && rangeOK ? 'OK' : 'FAIL'})`,
         `Proxima: app ${appPlx.toFixed(2)} vs Gaia ${g.parallax_mas.toFixed(2)} mas, direction ${dirGap.toFixed(2)}' apart (${proxOK ? 'OK' : 'FAIL'}); planted x2 parallax caught (${plantedCaught ? 'OK' : 'FAIL'})`,
-        `1 AU sideways shifts every star by its measured parallax, worst ${(worst * 100).toFixed(3)}% (${worstName}) (${parOK ? 'OK' : 'FAIL'})`],
+        `1 AU sideways shifts every star by its adopted parallax, worst ${(worst * 100).toFixed(3)}% (${worstName}) (${parOK ? 'OK' : 'FAIL'})`,
+        `not its own measurement for ${own.length} system members: adopted differs from own by up to ${(ownWorst * 100).toFixed(1)}% (${ownWorstName}); one distance per system, by design (README)`],
     };
   }
 }

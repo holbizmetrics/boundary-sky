@@ -77,7 +77,7 @@ Why: a parallax error of 0.2 mas at 10 pc is ~4,000 AU along the line of sight, 
 thousands of AU apart in depth: Wolf 424 A and B 30,515 AU, now 5 AU; Sirius A and B 6,856 AU, now 19.1.
 Not used: "keep apart if the parallaxes disagree", because the closest real pairs (Wolf 424, AT Mic,
 G 9-38) disagree by 8 to 11 σ. Residual: "brightest" compares Gaia G with SIMBAD V where a system mixes
-the two (only Sirius does).
+the two (Sirius and HD 156384 do; checked 2026-12-11 with `systems()` in `tools/align-near-stars.py`).
 
 The stars, their drawing and self-check are the class `NearStars` in `near-stars.js`; `index.html` only wires it in.
 

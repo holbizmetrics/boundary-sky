@@ -598,7 +598,8 @@ document.getElementById('bodies-panel').innerHTML =
            `${tierBadge(b.distance_provenance.tier)}<br>&nbsp;&nbsp;${b.distance_provenance.note}</div>`;
     for (const ap of b.render_approximations ?? [])
       s += `<div class="note">↳ ${ap.what} ${tierBadge(ap.tier)}<br>` +
-           `&nbsp;&nbsp;fix: ${ap.correction_path}</div>`;
+           (ap.correction_path ? `&nbsp;&nbsp;fix: ${ap.correction_path}</div>`
+                               : `&nbsp;&nbsp;fix: none recorded</div>`);
     return `<div style="margin-bottom:6px">${s}</div>`;
   }).join('');
 
