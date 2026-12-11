@@ -1,7 +1,7 @@
 // The solar sail (ship.js, class SolarSail): the push, the escape limit, and the trip time. The time is
 // checked against a DIFFERENT method written here: a step-by-step (RK4) simulation of the sail's motion,
 // r'' = (beta - 1) GM / r^2, started at the circular-orbit speed, not the page's energy integral.
-// Then the panel: a sail to Proxima flies past; IKAROS and a sail to Mars are refused with the reason.
+// Then the panel: a sail to Proxima flies past; IKAROS to a star is refused with the reason (sails to planets: t-spiral.mjs).
 // The laser sail (class LaserSail, Starshot design of Parkin 2018): its energy against the paper's 1.9 GWh,
 // both clocks, the coast, and the panel's refusals (not from Earth, not to a planet).
 import { open, ready3d, closeCard, check, DESKTOP } from './lib.mjs';
@@ -63,8 +63,6 @@ export default async ({ browser, base }) => {
   await page.click('#sh-stop'); await page.waitForTimeout(300);
   const s2 = await go('s:ikaros', 'star:proxima'), f2 = await page.evaluate(() => window.boundarySkyShip().flying);
   out.push(check('IKAROS to Proxima is refused, with the reason, and nothing flies', /cannot leave the Sun/.test(s2) && !f2, s2));
-  const s3 = await go('s:thin', 'mars'), f3 = await page.evaluate(() => window.boundarySkyShip().flying);
-  out.push(check('a sail to Mars is refused: it is pushed only away from the Sun, and spiralling is not modelled', /only away from the Sun/.test(s3) && !f3, s3));
   const s4 = await go('l:starshot', 'star:proxima'), k4 = await page.evaluate(() => window.boundarySkyShip().kind);
   out.push(check('the laser sail to Proxima: 21.2 years on Earth, 20.8 on board, flies past, pictures 4.2 years more',
     k4 === 'laser' && /21\.2 years to Proxima[^.]*on Earth's clock, 20\.8 years on board/.test(s4) && /flies past/.test(s4) && /another 4\.2 years/.test(s4), s4));

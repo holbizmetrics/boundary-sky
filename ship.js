@@ -20,8 +20,7 @@
 //                 and energy conservation gives its speed at every distance (light pressure and gravity both
 //                 fall as 1/r^2, so the sail feels a gravity scaled by (1 - beta), beta = push / pull). It only
 //                 goes OUTWARD and cannot brake, so it flies to stars and PAST them; the real path curves away
-//                 from the Sun, and it is drawn straight. Between planets a sail spirals for months: not modelled,
-//                 refused with that reason.
+//                 from the Sun, and it is drawn straight. Between planets it SPIRALS (class SailSpiral below).
 //   LaserSail     propellantless, pushed by a laser on Earth (Breakthrough Starshot). The DESIGN is ASSUMED:
 //                 Parkin 2018 (Acta Astronautica 152, 370; arXiv:1805.01306) point design, Table 2: a 3.6 g
 //                 sailcraft, 4.1 m sail, 200 GW laser, 0.2 c reached after 550 s at 0.13 AU. Nothing is built.
@@ -159,6 +158,14 @@ export class SolarSail {
     Object.freeze(this);
   }
   startingAt(r0Km) { return new SolarSail({ preset: this.preset, r0Km }); }
+  // between planets: spiral from the start's distance to the target's (class SailSpiral). Inward needs beta < 1:
+  // a sail pushed harder than the Sun pulls would need a steering law this page does not have.
+  toOrbit(r1Km) {
+    if (this.r0Km === null) throw new RangeError('a sail trip needs its starting distance from the Sun');
+    if (Math.abs(r1Km / this.r0Km - 1) < 0.01) throw new RangeError('Start and destination are the same distance from the Sun: a sail spiral cannot help there.');
+    if (r1Km < this.r0Km && this.beta >= 1) throw new RangeError(`This sail is pushed ${this.beta.toFixed(2)} times as hard as the Sun pulls. Steering it inward needs a law this page does not have (it would have to hold its sail far off the sunline the whole way); not modelled.`);
+    return new SailSpiral({ accel1AU: this.accel1AU, r0Km: this.r0Km, r1Km });
+  }
   // speed (km/s) at r km from the Sun: energy, starting on a circular orbit at r0
   speedAt(r) {
     const mu = GM_SUN_KM3_S2, r0 = this.r0Km;
@@ -224,6 +231,80 @@ export class LaserSail {
     return Math.min(s, dKm);
   }
   velocityC(dKm, tDays) { const t = tDays * DAY_S; return t <= 0 ? 0 : t < this.boostS ? this.cruiseC * t / this.boostS : this.cruiseC; }
+}
+
+// A sail between planets: it SPIRALS. Planar, heliocentric, the planets on circular coplanar orbits at their
+// semi-major axes. Steering is LOCALLY OPTIMAL, not time-optimal: at every moment the sail is turned to raise
+// (or lower) the orbit's energy as fast as it can. With the velocity at angle phi from the sunline, the ideal-sail
+// force a(r) cos^2(alpha) along the normal at cone angle alpha does work at the rate cos^2(alpha) cos(phi - alpha),
+// largest where 2 tan(phi) T^2 + 3 T - tan(phi) = 0, T = tan(alpha): 35.26 degrees on a circular orbit.
+// It stops when the sail CROSSES the target's orbit. What is left over is reported, not hidden: its speed relative to a
+// planet on that circular orbit at that point (small for a slow spiral: it can stay; large for a fast sail: it flies
+// past), and where the real planet is then (phasing, i.e. waiting for the right launch date, is not modelled).
+export class SailSpiral {
+  static coneFor(phi) {                // the cone angle (from the sunline, toward the velocity) that pumps energy fastest
+    const t = Math.tan(phi);
+    if (!isFinite(t) || Math.abs(t) > 1e12) return Math.atan(Math.SQRT2 / 2);
+    if (Math.abs(t) < 1e-12) return 0;
+    // d/d(alpha) of cos^2(alpha) cos(phi - alpha) = 0  <=>  2 tan(phi) T^2 + 3 T - tan(phi) = 0, T = tan(alpha);
+    // the root that lies between 0 and phi: '+' while the ship moves away from the Sun (phi < 90 deg), '-' while toward it
+    return Math.atan((-3 + (t > 0 ? 1 : -1) * Math.sqrt(9 + 8 * t * t)) / (4 * t));
+  }
+  // accel1AU: the push at 1 AU on a sail facing the Sun (m/s^2); r0Km, r1Km: circular start and target orbits
+  constructor({ accel1AU, r0Km, r1Km, stepsPerOrbit = 400, maxDays = 365.25 * 1e6 }) {
+    if (!(accel1AU > 0)) throw new RangeError('the sail needs a push above 0');
+    if (!(r0Km > 0 && r1Km > 0) || r0Km === r1Km) throw new RangeError('start and target orbits must differ and be above 0');
+    Object.assign(this, { accel1AU, r0Km, r1Km, stepsPerOrbit, maxDays });
+    this.result = this._fly();
+    Object.freeze(this);
+  }
+  _acc(x, y, vx, vy, out) {             // km/s^2
+    const r2 = x * x + y * y, r = Math.sqrt(r2), g = -GM_SUN_KM3_S2 / (r2 * r);
+    const ux = x / r, uy = y / r, phi = Math.atan2(ux * vy - uy * vx, ux * vx + uy * vy);   // the velocity's angle from the sunline, signed
+    // outward: the normal turned from the sunline TOWARD the velocity, cone angle for phi;
+    // inward: turned AWAY from it, cone angle for pi - phi (the work is then as negative as it can be)
+    const outward = this.r1Km > this.r0Km, p = Math.abs(phi), side = (phi >= 0 ? 1 : -1) * (outward ? 1 : -1);
+    const al = SailSpiral.coneFor(outward ? p : Math.PI - p), ca = Math.cos(al), sa = Math.sin(al) * side;
+    const Nx = ca * ux - sa * uy, Ny = ca * uy + sa * ux, f = this.accel1AU / 1000 * (AU_KM / r) ** 2 * ca * ca;
+    out[0] = g * x + f * Nx; out[1] = g * y + f * Ny;
+  }
+  _fly() {
+    const mu = GM_SUN_KM3_S2, r0 = this.r0Km;
+    let x = r0, y = 0, vx = 0, vy = Math.sqrt(mu / r0), t = 0;
+    const k1 = [0, 0], k2 = [0, 0], k3 = [0, 0], k4 = [0, 0], track = [[0, x, y]];
+    const target = this.r1Km, out = target > r0;
+    for (;;) {
+      const r = Math.hypot(x, y), h = 2 * Math.PI * Math.sqrt(r ** 3 / mu) / this.stepsPerOrbit;
+      this._acc(x, y, vx, vy, k1);
+      this._acc(x + h / 2 * vx, y + h / 2 * vy, vx + h / 2 * k1[0], vy + h / 2 * k1[1], k2);
+      this._acc(x + h / 2 * (vx + h / 2 * k1[0]), y + h / 2 * (vy + h / 2 * k1[1]), vx + h / 2 * k2[0], vy + h / 2 * k2[1], k3);
+      this._acc(x + h * (vx + h / 2 * k2[0]), y + h * (vy + h / 2 * k2[1]), vx + h * k3[0], vy + h * k3[1], k4);
+      const nx = x + h * (vx + h / 6 * (k1[0] + k2[0] + k3[0])), ny = y + h * (vy + h / 6 * (k1[1] + k2[1] + k3[1]));
+      const nvx = vx + h / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), nvy = vy + h / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      x = nx; y = ny; vx = nvx; vy = nvy; t += h;
+      track.push([t / DAY_S, x, y]);
+      const rn = Math.hypot(x, y);
+      if (out ? rn >= target : rn <= target) break;
+      if (t / DAY_S > this.maxDays) throw new RangeError(`the sail needs more than ${Math.round(this.maxDays / 365.25).toLocaleString('en')} years to get there`);
+    }
+    const r = Math.hypot(x, y), v = Math.hypot(vx, vy), hz = x * vy - y * vx, en = v * v / 2 - mu / r;
+    const e = Math.sqrt(Math.max(0, 1 + 2 * en * hz * hz / (mu * mu)));
+    const turns = track.reduce((acc, p, i) => i ? acc + Math.abs(Math.atan2(track[i - 1][1] * p[2] - track[i - 1][2] * p[1], track[i - 1][1] * p[1] + track[i - 1][2] * p[2])) : 0, 0) / (2 * Math.PI);
+    // a planet on the circular orbit at this point moves at sqrt(mu/r) along the counterclockwise tangent (-y, x)/r
+    const vc = Math.sqrt(mu / r), relKmS = Math.hypot(vx + vc * y / r, vy - vc * x / r);
+    return { days: t / DAY_S, endKm: { x, y }, endVel: { x: vx, y: vy }, rKm: r, ecc: e, vCircTarget: Math.sqrt(mu / target),
+      speedKmS: v, relKmS, turns, track };
+  }
+  // position (km, in the orbit plane; x toward the start point) at time tDays: linear between integration steps
+  at(tDays) {
+    const tr = this.result.track, n = tr.length - 1;
+    if (!(tDays > 0)) return { x: tr[0][1], y: tr[0][2] };
+    if (tDays >= tr[n][0]) return { x: tr[n][1], y: tr[n][2] };
+    let lo = 0, hi = n;
+    while (hi - lo > 1) { const m = (lo + hi) >> 1; if (tr[m][0] <= tDays) lo = m; else hi = m; }
+    const f = (tDays - tr[lo][0]) / (tr[hi][0] - tr[lo][0]);
+    return { x: tr[lo][1] + (tr[hi][1] - tr[lo][1]) * f, y: tr[lo][2] + (tr[hi][2] - tr[lo][2]) * f };
+  }
 }
 
 const L_SUN_W = 3.828e26;                   // IAU 2015 nominal

@@ -354,7 +354,7 @@ setTimeout(function () { if (!window.__bsStarted) window.__bsFallback(); }, 1500
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { DEG, makeOrbit, wAt, solveKepler, keplerPos, orbitAt } from './orbit.js';
-import { EpsteinDrive, WarpDrive, SolarSail, LaserSail, BrakingSail, intercept, aberrate, dopplerFactor } from './ship.js';
+import { EpsteinDrive, WarpDrive, SolarSail, SailSpiral, LaserSail, BrakingSail, intercept, aberrate, dopplerFactor } from './ship.js';
 import { NearStars } from './near-stars.js';
 import { SunAsStar } from './sun-star.js';
 import { Constellations } from './constellation.js';
@@ -1185,7 +1185,7 @@ focusSel.addEventListener('change', () => { if (station.view !== 'body') { stati
 // following it, and a self-check against the Researches note's own printed numbers.
 // The trip is a straight line aimed where the target WILL be at arrival (intercept). Only the drive
 // moves the ship: the Sun's and planets' pull on it is ignored (said on ship.html).
-const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, path: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '', view: 'outside' };
+const ship = { flying: false, drive: null, plan: null, fromKm: null, aimKm: null, path: null, spiral: null, toKey: null, t0: 0, days: 0, dKm: 0, rateNote: '', view: 'outside' };
 const shipMarker = new THREE.Points(
   new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([0, 0, 0]), 3)),
   new THREE.PointsMaterial({ color: 0xffb070, size: 7, sizeAttenuation: false }));
@@ -1222,13 +1222,19 @@ function shipTarget(key) {
 }
 function shipPosKm(t) {
   if (t <= ship.t0) return ship.fromKm;
+  if (ship.spiral) return spiralKm(t);   // a sail between planets: on its spiral, then where it crossed the orbit
   if (t - ship.t0 >= ship.days) return ship.target.star ? ship.aimKm : ship.target.at(t);   // arrived: parked, or riding with the body
   if (ship.path) return shipSeg(t).p;
   const f = ship.drive.distanceAt(ship.dKm, t - ship.t0) / ship.dKm, a = ship.fromKm, b = ship.aimKm;
   return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f, z: a.z + (b.z - a.z) * f };
 }
 // a trip past stars (the chained braking sail) is a path of straight legs; the leg the ship is on now, and where on it
+function spiralKm(t) {               // the spiral's plane point, laid into the ecliptic: x along the start, y along its motion
+  const { sp, u, w } = ship.spiral, q = sp.at(Math.max(0, t - ship.t0));
+  return { x: u.x * q.x + w.x * q.y, y: u.y * q.x + w.y * q.y, z: u.z * q.x + w.z * q.y };
+}
 function shipSeg(t) {
+  if (ship.spiral) return { a: spiralKm(t - 1), b: spiralKm(t + 1), p: spiralKm(t) };   // the local direction of the spiral
   if (!ship.path) return { a: ship.fromKm, b: ship.aimKm, p: shipPosKm(t) };
   let s = ship.drive.distanceAt(ship.dKm, Math.max(0, t - ship.t0)), i = 0;
   const P = ship.path, len = k => Math.hypot(P[k + 1].x - P[k].x, P[k + 1].y - P[k].y, P[k + 1].z - P[k].z);
@@ -1265,6 +1271,15 @@ function shipPlanText(drv, plan, toName, directKm = null) {   // directKm: the s
     `${plan.limitedBy === 'braking' ? `${toName}'s light is the limit` : 'the Sun\'s light is the limit'}): ${fmtDur(plan.days)} to ${toName}, and it STOPS there. ` +
     `Not counted: the fall to the Sun before leaving (about ${Math.round(plan.fallDays)} days from where it starts). ` +
     `No people: ${drv.massG} g, ${drv.payloadG} g of it payload.`;
+  if (drv.kind === 'sail' && drv.spiral) {
+    const stays = plan.relKmS < 1;
+    return `Solar sail, ${drv.label} (push ${drv.tier}: ${drv.source}; trip derived): between planets a sail spirals, ` +
+      `tilted to gain or shed orbital energy as fast as it can at every moment (locally optimal steering, not the fastest possible trip). ` +
+      `${fmtDur(plan.days)} to ${toName}'s orbit, ${plan.turns >= 2 ? `${plan.turns.toFixed(0)} times around the Sun` : `${(plan.turns * 360).toFixed(0)} degrees around the Sun`}. ` +
+      `It crosses that orbit ${plan.relKmS.toFixed(plan.relKmS < 1 ? 2 : 1)} km/s off a planet's own motion there: ${stays ? 'slow enough to stay with it' : 'too fast to stay: it flies past'}. ` +
+      `${toName} itself is ${plan.gapDeg.toFixed(0)} degrees away along its orbit then; waiting for the right launch date is not modelled. ` +
+      `Planets on circles in one plane; no fuel.`;
+  }
   if (drv.kind === 'sail') return `Solar sail, ${drv.label} (push ${drv.tier}: ${drv.source}; trip derived): sunlight pushes it ` +
     `${plan.beta.toFixed(2)} times as hard as the Sun pulls, so it leaves the Sun at ${plan.vInfKmS.toFixed(1)} km/s and needs no fuel. ` +
     `${fmtDur(plan.days)} to ${toName}. Braking is not modelled, so it does not stop: it flies past ` +
@@ -1304,12 +1319,23 @@ document.getElementById('sh-launch').addEventListener('click', () => {
       drv = drv.launchedAt(CHAIN_LAUNCH_KMS);
     }
   }
-  if (drv.kind === 'sail') {           // pushed only away from the Sun: to the stars, from where it starts
-    if (!target.star) { shStatus.textContent = 'A solar sail is pushed only away from the Sun. Between planets it spirals for months, tacking against sunlight; that is not modelled here. Pick a star.'; return; }
+  let spiral = null;
+  if (drv.kind === 'sail' && !target.star) {   // between planets: it spirals (SailSpiral), steered to gain or shed energy fastest
+    if (fromKey === 'station') { shStatus.textContent = 'Launch a sail from a body, not the station: the spiral starts on that body\'s orbit.'; return; }
+    const P = target.at(simDays), b = bodyPosAt(fromKey, simDays + 0.5), a0 = bodyPosAt(fromKey, simDays - 0.5);
+    const r0 = Math.hypot(fromKm.x, fromKm.y, fromKm.z), u = { x: fromKm.x / r0, y: 0, z: fromKm.z / r0 }, un = Math.hypot(u.x, u.z);
+    u.x /= un; u.z /= un;                     // the ecliptic plane (scene y is ecliptic north)
+    const vx = b.x - a0.x, vz = b.z - a0.z, along = vx * u.x + vz * u.z, wx = vx - along * u.x, wz = vz - along * u.z, wn = Math.hypot(wx, wz);
+    let sp; try { sp = drv.startingAt(r0).toOrbit(Math.hypot(P.x, P.y, P.z)); } catch (e) { shStatus.textContent = e.message; return; }
+    spiral = { sp, u, w: { x: wx / wn, y: 0, z: wz / wn } };
+  } else if (drv.kind === 'sail') {    // to the stars: pushed only away from the Sun, from where it starts
     try { drv = drv.startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
   }
   let ic;
-  if (target.star) {                    // a fixed point: no intercept; stop 1 AU short
+  if (spiral) {                          // the spiral sets the trip; it ends on the target's orbit, wherever the target is then
+    const R = spiral.sp.result, end = { x: spiral.u.x * R.endKm.x + spiral.w.x * R.endKm.y, y: 0, z: spiral.u.z * R.endKm.x + spiral.w.z * R.endKm.y };
+    ic = { aim: end, dKm: 1, days: R.days, converged: true };
+  } else if (target.star) {                    // a fixed point: no intercept; stop 1 AU short
     const P = target.at(), d = Math.hypot(P.x - fromKm.x, P.y - fromKm.y, P.z - fromKm.z), f = (d - STAR_STOP_KM) / d;
     const aim = { x: fromKm.x + (P.x - fromKm.x) * f, y: fromKm.y + (P.y - fromKm.y) * f, z: fromKm.z + (P.z - fromKm.z) * f };
     ic = { aim, dKm: d - STAR_STOP_KM, days: drv.plan(d - STAR_STOP_KM).days, converged: true };
@@ -1323,7 +1349,15 @@ document.getElementById('sh-launch').addEventListener('click', () => {
     catch (e) { shStatus.textContent = e.message; return; }
   }
   if (!ic.converged) { shStatus.textContent = `Could not aim: ${target.name} moves too far during the trip for a straight-line intercept with this drive.`; return; }
-  Object.assign(ship, { flying: true, drive: drv, fromKm, aimKm: ic.aim, path, toKey, target, t0: simDays, days: ic.days, dKm: ic.dKm, plan: drv.plan(ic.dKm) });
+  if (spiral) {                          // a drive face for the spiral: the rest of the page reads days and fractions from it
+    const R = spiral.sp.result, P1 = target.at(simDays + R.days), e1 = ic.aim;
+    const gapDeg = Math.acos(Math.max(-1, Math.min(1, (P1.x * e1.x + P1.z * e1.z) / Math.hypot(P1.x, P1.z) / Math.hypot(e1.x, e1.z)))) * 180 / Math.PI;
+    const summary = { days: R.days, turns: R.turns, relKmS: R.relKmS, ecc: R.ecc, gapDeg, beta: drv.beta, spiral: true };
+    const sail = drv;
+    drv = { kind: 'sail', label: sail.label, tier: sail.tier, source: sail.source, beta: sail.beta, spiral: true,
+      plan: () => summary, distanceAt: (d, t) => d * Math.min(1, Math.max(0, t / R.days)), velocityC: () => 0 };
+  }
+  Object.assign(ship, { flying: true, drive: drv, fromKm, aimKm: ic.aim, path, spiral, toKey, target, t0: simDays, days: ic.days, dKm: ic.dKm, plan: drv.plan(ic.dKm) });
   // a time rate slow enough to watch: the fastest at which the trip still takes >= 10 seconds
   const rs = document.getElementById('rate-select'), vals = [...rs.options].map(o => parseFloat(o.value));
   let i = 0; for (let k = 0; k < vals.length; k++) if (ic.days / vals[k] >= 10) i = k;
@@ -1333,7 +1367,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   let opt = focusSel.querySelector('option[value="craft:ship"]');
   if (!opt) { opt = document.createElement('option'); opt.value = 'craft:ship'; opt.textContent = 'the ship'; focusSel.appendChild(opt); }
   focusSel.value = 'craft:ship'; focusSel.dispatchEvent(new Event('change'));
-  ship.planText = shipPlanText(drv, ship.plan, target.name, path ? directKm : null) + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : drv.kind === 'brake' ? ' It ends on an orbit close to the star; it is drawn 1 AU short.' : ' The ship stops 1 AU short of the star.') : '');
+  ship.planText = shipPlanText(drv, ship.plan, target.name, path ? directKm : null) + (spiral ? ' It is drawn where it crosses the orbit.' : '') + (target.star ? (drv.kind === 'sail' || drv.kind === 'laser' ? ' It is drawn where it passes, 1 AU from the star.' : drv.kind === 'brake' ? ' It ends on an orbit close to the star; it is drawn 1 AU short.' : ' The ship stops 1 AU short of the star.') : '');
   shStatus.textContent = ship.planText + ' ' + ship.rateNote;
 });
 const watchText = secs => secs < 60 ? secs.toFixed(1) + ' s' : secs < 3600 ? (secs / 60).toFixed(1) + ' min' : (secs / 3600).toFixed(1) + ' h';
