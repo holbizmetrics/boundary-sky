@@ -258,22 +258,28 @@ export class BrakingSail {
   }
   // via: stars passed on the way (fly-bys, each taking what it can, first come first), legsKm: the straight legs
   // (from the start to via[0], ..., from the last via to the end). Without via, one leg.
-  constructor(star = null, r0Km = null, via = [], legsKm = null) {
-    Object.assign(this, { kind: 'brake', tier: 'assumed', ...BrakingSail.DESIGN, star, r0Km, via, legsKm });
+  // launchKmS: null = it leaves on sunlight (the Sun's Eq. 4); a number = launched at that speed by something else
+  // (the paper's chain: 13,800 km/s, "a laser launch system or alternative technologies"; no design is modelled)
+  constructor(star = null, r0Km = null, via = [], legsKm = null, launchKmS = null) {
+    Object.assign(this, { kind: 'brake', tier: 'assumed', ...BrakingSail.DESIGN, star, r0Km, via, legsKm, launchKmS });
     Object.freeze(this);
   }
-  forStar(star) { return new BrakingSail(star, this.r0Km, this.via, this.legsKm); }
-  startingAt(r0Km) { return new BrakingSail(this.star, r0Km, this.via, this.legsKm); }
+  forStar(star) { return new BrakingSail(star, this.r0Km, this.via, this.legsKm, this.launchKmS); }
+  startingAt(r0Km) { return new BrakingSail(this.star, r0Km, this.via, this.legsKm, this.launchKmS); }
   routed(via, legsKm) {
     if (legsKm.length !== via.length + 1 || !legsKm.every(d => d > 0)) throw new RangeError(`a route past ${via.length} stars needs ${via.length + 1} legs, each above 0 km`);
-    return new BrakingSail(this.star, this.r0Km, via, legsKm);
+    return new BrakingSail(this.star, this.r0Km, via, legsKm, this.launchKmS);
+  }
+  launchedAt(kmS) {
+    if (!(kmS > 0 && kmS < C_KM_S)) throw new RangeError(`launch speed ${kmS} km/s: must be above 0 and below light`);
+    return new BrakingSail(this.star, this.r0Km, this.via, this.legsKm, kmS);
   }
   plan(dKm) {
     if (!(dKm > 0)) throw new RangeError(`distance ${dKm} km: must be above 0`);
     if (!this.star) throw new RangeError('a braking sail needs the star it will stop at');
     const legs = this.via.length ? this.legsKm : [dKm];
     if (Math.abs(legs.reduce((a, b) => a + b, 0) / dKm - 1) > 1e-9) throw new RangeError(`the legs add up to ${legs.reduce((a, b) => a + b, 0)} km, not the trip's ${dKm} km`);
-    const departKmS = BrakingSail.stopSpeedKmS(BrakingSail.SUN), stopKmS = BrakingSail.stopSpeedKmS(this.star);
+    const departKmS = this.launchKmS ?? BrakingSail.stopSpeedKmS(BrakingSail.SUN), stopKmS = BrakingSail.stopSpeedKmS(this.star);
     const budgets = this.via.map(s => BrakingSail.photonV2(s));
     // the fastest arrival the fly-bys plus the final stop can absorb: an UPPER bound (frontal dives; the real
     // dives must also turn the sail toward the next star, which costs some of it)
@@ -286,9 +292,10 @@ export class BrakingSail {
     }
     const legDays = legs.map((d, i) => d / speeds[i] / DAY_S);
     // falling from rest straight into the Sun from r0 takes (pi/2) sqrt(r0^3 / 2GM); shown, not counted
-    const fallDays = this.r0Km > 0 ? Math.PI / 2 * Math.sqrt(this.r0Km ** 3 / (2 * GM_SUN_KM3_S2)) / DAY_S : null;
+    const fallDays = this.r0Km > 0 && this.launchKmS === null ? Math.PI / 2 * Math.sqrt(this.r0Km ** 3 / (2 * GM_SUN_KM3_S2)) / DAY_S : null;
     return { days: legDays.reduce((a, b) => a + b, 0), cruiseKmS, departKmS, stopKmS, absorbKmS,
-      limitedBy: absorbKmS < departKmS ? 'braking' : 'departure', flyby: false, fallDays,
+      limitedBy: absorbKmS < departKmS ? 'braking' : 'departure', launched: this.launchKmS !== null, flyby: false, fallDays,
+      kineticGWh: 0.5 * this.massG / 1000 * (cruiseKmS * 1000) ** 2 / 3.6e12,
       legs: legs.map((km, i) => ({ km, kmS: speeds[i], days: legDays[i] })), used };
   }
   distanceAt(dKm, tDays) {

@@ -234,6 +234,7 @@
       <option value="l:starshot">laser sail, Starshot design (0.2 c; from Earth, to stars)</option>
       <option value="b:heller">braking sail, stops on the star's light (none built; to stars only)</option>
       <option value="b:chain">braking sail via α Cen A and B, to Proxima</option>
+      <option value="b:chainlaser">braking sail via α Cen A and B, laser-launched at 13,800 km/s (the paper's), to Proxima</option>
     </select></label>
     <label id="sh-mass-row">ship mass <input id="sh-mass" type="number" min="1" step="any" value="500" style="width:80px;background:#16202e;color:#e8eef6;border:1px solid #2a3a52;border-radius:4px"> t</label>
     <div style="margin-top:6px">
@@ -1213,6 +1214,7 @@ function shipDrive() {               // throws a RangeError with a readable reas
 // A destination: a body (moves; aim where it WILL be) or a star (fixed; the ship stops 1 AU short of it,
 // so the star stays a direction in the drawn sky instead of a point at zero distance).
 const STAR_STOP_KM = 149597870.7;
+const CHAIN_LAUNCH_KMS = 13800;   // Heller & Hippke 2017: the fastest injection at alpha Cen A for the chain (their simulation)
 const CHAIN_A = 'near:simbad:3396054', CHAIN_B = 'near:simbad:3396297';   // Rigel Kentaurus (alpha Cen A), Toliman (B)
 function shipTarget(key) {
   if (key.startsWith('star:') || key.startsWith('near:')) { const t = starTarget(key); return { name: t.name, star: true, at: () => t.km }; }
@@ -1245,13 +1247,16 @@ function shipPlanText(drv, plan, toName, directKm = null) {   // directKm: the s
     const passes = drv.via.map((v, i) => plan.used[i] > 0
       ? `${v.name}'s light takes it from ${km(plan.legs[i].kmS)} to ${km(plan.legs[i + 1].kmS)} km/s (${(plan.used[i] * 100).toFixed(0)}% of what a frontal dive there can take)`
       : `${v.name} is passed without braking: not needed at this speed`).join('; ');
-    return `Braking sail via α Cen A and B (design assumed: ${drv.source}; route of Heller & Hippke 2017; trip derived): ` +
-      `leaves the Sun at ${km(l0.kmS)} km/s (${plan.limitedBy === 'departure' ? 'the Sun\'s light is the limit' : 'the fly-bys and the stop are the limit'}), ` +
+    return `Braking sail via α Cen A and B${plan.launched ? ', laser-launched' : ''} (design assumed: ${drv.source}; route of Heller & Hippke 2017; trip derived): ` +
+      (plan.launched ? `launched by a laser at ${km(plan.departKmS)} km/s, the paper's speed (the paper names no laser design, so none is modelled; ` +
+        `its motion at ${km(l0.kmS)} km/s holds ${plan.kineticGWh.toFixed(2)} GWh; the Starshot chip's at 0.2 c, ${new LaserSail().plan(1e9).kineticGWh.toFixed(2)})` +
+        (plan.limitedBy === 'braking' ? `, but it can only stop from ${km(l0.kmS)} km/s, so it flies that fast, ` : ', ')
+       : `leaves the Sun at ${km(l0.kmS)} km/s (${plan.limitedBy === 'departure' ? 'the Sun\'s light is the limit' : 'the fly-bys and the stop are the limit'}), `) +
       `${fmtDur(l0.days)} to α Cen A. ${passes}. Then ${km(rest[rest.length - 1].km / 149597870.7)} AU to ${toName} at ${km(rest[rest.length - 1].kmS)} km/s, ` +
       `the most ${toName}'s light can stop: ${fmtDur(rest.reduce((a, b) => a + b.days, 0))}. In all ${fmtDur(plan.days)}, and it STOPS at ${toName}; ` +
       `straight there (${toName}'s light the only brake) it would take ${fmtDur(directKm / Math.min(plan.departKmS, plan.stopKmS) / 86400)}. ` +
       `The fly-by share is an upper bound (frontal dives); the paper's simulation, which also turns the sail toward the next star, gets less. ` +
-      `Not counted: the fall to the Sun before leaving (about ${Math.round(plan.fallDays)} days). No people: ${drv.massG} g.`;
+      (plan.fallDays ? `Not counted: the fall to the Sun before leaving (about ${Math.round(plan.fallDays)} days). ` : '') + `No people: ${drv.massG} g.`;
   }
   if (drv.kind === 'brake') return `Braking sail (design assumed: ${drv.source}; nothing built; trip derived from their equations): ` +
     `it dives to ${drv.dipRadii} radii of the Sun and leaves on sunlight at up to ${Math.round(plan.departKmS).toLocaleString('en')} km/s; ` +
@@ -1293,7 +1298,11 @@ document.getElementById('sh-launch').addEventListener('click', () => {
   if (drv.kind === 'brake') {          // it stops on the target star's light: needs that star's luminosity, radius and mass
     if (!target.star) { shStatus.textContent = 'The braking sail stops on a star\'s light. A planet gives no light to brake on; pick a star.'; return; }
     try { drv = drv.forStar(starPhysics(toKey)).startingAt(Math.hypot(fromKm.x, fromKm.y, fromKm.z)); drv.plan(1); } catch (e) { shStatus.textContent = e.message; return; }
-    if (shDrive.value === 'b:chain' && toKey !== 'star:proxima') { shStatus.textContent = 'The chain is Heller & Hippke\'s route to Proxima: past α Cen A and B, then a stop at Proxima. Pick Proxima Centauri.'; return; }
+    if (shDrive.value.startsWith('b:chain') && toKey !== 'star:proxima') { shStatus.textContent = 'The chain is Heller & Hippke\'s route to Proxima: past α Cen A and B, then a stop at Proxima. Pick Proxima Centauri.'; return; }
+    if (shDrive.value === 'b:chainlaser') {   // the paper's launch speed; it names a laser but no design, so none is modelled
+      if (fromKey !== 'earth') { shStatus.textContent = 'This sail is launched by a laser on Earth: launch it from Earth.'; return; }
+      drv = drv.launchedAt(CHAIN_LAUNCH_KMS);
+    }
   }
   if (drv.kind === 'sail') {           // pushed only away from the Sun: to the stars, from where it starts
     if (!target.star) { shStatus.textContent = 'A solar sail is pushed only away from the Sun. Between planets it spirals for months, tacking against sunlight; that is not modelled here. Pick a star.'; return; }
@@ -1306,7 +1315,7 @@ document.getElementById('sh-launch').addEventListener('click', () => {
     ic = { aim, dKm: d - STAR_STOP_KM, days: drv.plan(d - STAR_STOP_KM).days, converged: true };
   } else ic = intercept(drv, fromKm, t => bodyPosAt(toKey, t), simDays);
   let path = null; const directKm = ic.dKm;
-  if (shDrive.value === 'b:chain') {   // past alpha Cen A, then B, then 1 AU short of Proxima; each leg straight
+  if (shDrive.value.startsWith('b:chain')) {   // past alpha Cen A, then B, then 1 AU short of Proxima; each leg straight
     const via = [CHAIN_A, CHAIN_B].map(k => ({ key: k, km: starTarget(k).km, phys: starPhysics(k) }));
     path = [fromKm, ...via.map(v => v.km), ic.aim];
     const legs = path.slice(1).map((q, i) => Math.hypot(q.x - path[i].x, q.y - path[i].y, q.z - path[i].z));

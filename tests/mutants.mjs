@@ -4,6 +4,10 @@
 // itself an error (prepareSite throws), so a mutant cannot silently rot when the code moves.
 const sub = (a, b) => t => t.split(a).join(b);
 export const MUTANTS = [
+  { name: 'laser-launched chain flies at sunlight speed (the launch ignored)', caughtBy: 't-brake.mjs',
+    edits: { 'ship.js': sub('const departKmS = this.launchKmS ?? BrakingSail.stopSpeedKmS(BrakingSail.SUN)', 'const departKmS = BrakingSail.stopSpeedKmS(BrakingSail.SUN)') } },
+  { name: 'laser-launched chain may launch away from the laser', caughtBy: 't-brake.mjs',
+    edits: { 'index.html': sub("      if (fromKey !== 'earth') { shStatus.textContent = 'This sail is launched", "      if (false) { shStatus.textContent = 'This sail is launched") } },
   { name: 'chained sail: the fly-bys forgotten (cruises at what Proxima alone can stop)', caughtBy: 't-brake.mjs',
     edits: { 'ship.js': sub('const absorbKmS = Math.sqrt(stopKmS ** 2 + budgets.reduce((a, b) => a + b, 0));', 'const absorbKmS = stopKmS;') } },
   { name: 'chained sail: passes the stars without braking', caughtBy: 't-brake.mjs',
